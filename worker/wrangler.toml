@@ -1,0 +1,9 @@
+name = "jonblocked-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGIN = "https://jonlockyer.github.io"
