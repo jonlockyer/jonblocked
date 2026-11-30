@@ -6,13 +6,14 @@
 <meta name="theme-color" content="#16080d">
 <meta name="description" content="Jonblocked — a hand-picked library of free browser games.">
 <title>Jonblocked — Play something good.</title>
+<link rel="icon" type="image/png" href="logo.png">
 <style>
 :root{color-scheme:dark;--bg:#10070b;--panel:rgba(40,13,23,.78);--panel2:#28101a;--text:#fff2f5;--muted:#c29da8;--line:rgba(255,215,225,.13);--red:#c52d50;--pink:#f16b89;--gold:#ffc77a;--shadow:0 24px 70px #0008;--safe:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#4b1428 0,transparent 38%),radial-gradient(ellipse at 100% 45%,#31101f 0,transparent 35%),var(--bg);color:var(--text);font:500 16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:hidden}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:radial-gradient(#fff 0.6px,transparent .6px);background-size:24px 24px;mask-image:linear-gradient(to bottom,#000,transparent 80%)}
 button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min(1180px,calc(100% - 36px));margin:auto}
 .topbar{height:74px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:#13080ddd;backdrop-filter:blur(20px);display:flex;align-items:center}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:-.7px;font-size:21px;text-decoration:none}.brandmark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#fa7894,#8e1737);box-shadow:0 8px 26px #d52f5744;font-size:20px}.navright{display:flex;align-items:center;gap:10px}.search{width:min(290px,35vw);border:1px solid var(--line);background:#ffffff0b;color:var(--text);padding:10px 14px;border-radius:13px;outline:none}.search:focus{border-color:#e65b7b;box-shadow:0 0 0 3px #e65b7b22}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:-.7px;font-size:21px;text-decoration:none}.brandmark{width:42px;height:42px;display:block;flex:none;border:1px solid #ffffff30;border-radius:12px}.navright{display:flex;align-items:center;gap:10px}.search{width:min(290px,35vw);border:1px solid var(--line);background:#ffffff0b;color:var(--text);padding:10px 14px;border-radius:13px;outline:none}.search:focus{border-color:#e65b7b;box-shadow:0 0 0 3px #e65b7b22}
 .btn{border:1px solid var(--line);border-radius:13px;padding:10px 15px;color:var(--text);background:#ffffff0b;font-weight:750;transition:.18s transform,.18s background,.18s border-color}.btn:hover{transform:translateY(-2px);border-color:#e65b7b77;background:#ffffff13}.btn.primary{border:0;background:linear-gradient(135deg,#e84d70,#a91e40);box-shadow:0 8px 25px #bc244644}.btn.small{padding:8px 11px;font-size:13px}
 .hero{padding:76px 0 50px;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:36px}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#ff9db1;font-size:12px;font-weight:900;letter-spacing:1.7px;text-transform:uppercase}.pulse{width:7px;height:7px;border-radius:50%;background:#ff7390;box-shadow:0 0 0 5px #ff739022;animation:pulse 1.8s infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px #ff739000}}
 h1{font-size:clamp(44px,7vw,78px);line-height:.98;letter-spacing:-4px;margin:17px 0 18px;font-weight:950;max-width:720px}h1 span{background:linear-gradient(90deg,#fff,#ff91aa 60%,#d63b61);background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:18px;max-width:530px;margin:0 0 25px}.actions{display:flex;gap:11px;flex-wrap:wrap}.hero-art{min-height:300px;position:relative;display:grid;place-items:center}.orb{width:min(290px,70vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffb5c4,#d33c63 35%,#57172e 68%,#190a12 72%);box-shadow:0 0 90px #d72c5844,inset -25px -30px 50px #230711;animation:float 6s ease-in-out infinite}.orb:before,.orb:after{content:"";position:absolute;border:1px solid #ffb5c455;border-radius:50%;width:350px;height:130px;transform:rotate(-28deg);top:90px;left:50%;translate:-50% 0}.orb:after{transform:rotate(35deg);width:390px;height:150px}.orbicon{position:absolute;font-size:100px;filter:drop-shadow(0 18px 18px #30061488);animation:float 6s ease-in-out infinite reverse}@keyframes float{50%{transform:translateY(-13px) rotate(3deg)}}
@@ -21,16 +22,27 @@ h1{font-size:clamp(44px,7vw,78px);line-height:.98;letter-spacing:-4px;margin:17p
 .feature{margin:55px 0 30px;padding:24px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(110deg,#55162b99,#1c0b13cc);display:flex;align-items:center;justify-content:space-between;gap:20px}.feature h2{margin:0;font-size:22px}.feature p{margin:5px 0 0;color:var(--muted);font-size:14px}.featureicon{font-size:48px}
 footer{padding:28px 0 calc(35px + var(--safe));color:#987782;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:55px}
 .overlay{position:fixed;inset:0;z-index:40;background:#050205dd;backdrop-filter:blur(12px);display:grid;place-items:center;padding:14px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + var(--safe))}.overlay[hidden]{display:none}.gamewindow{width:min(1100px,100%);height:min(820px,100%);border:1px solid #ffffff25;border-radius:22px;background:#160910;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}.gamebar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px 10px 17px;background:#25101a;border-bottom:1px solid var(--line)}.gamebar strong{font-size:14px}.gamebar .tools{display:flex;gap:7px}.framewrap{flex:1;min-height:0;position:relative;background:#090509}.framewrap iframe{width:100%;height:100%;border:0;display:block;background:#090509}.touchhint{display:none}
-.chatlaunch{position:fixed;right:22px;bottom:calc(22px + var(--safe));z-index:30;width:58px;height:58px;border:0;border-radius:20px;color:white;background:linear-gradient(145deg,#f06a88,#a91c3d);box-shadow:0 12px 36px #d52e5b66;font-size:24px;transition:.2s transform}.chatlaunch:hover{transform:translateY(-4px) rotate(-4deg)}.chatpanel{position:fixed;right:22px;bottom:calc(92px + var(--safe));z-index:31;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 130px));border:1px solid #ffffff25;border-radius:23px;background:#1a0b12f5;backdrop-filter:blur(22px);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}.chatpanel[hidden]{display:none}.chathead{padding:15px 16px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(100deg,#57172e,#28101b);border-bottom:1px solid var(--line)}.chathead b{display:block}.chathead small{color:#eab3c0}.chatmessages{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:11px;flex:1}.bubble{max-width:90%;padding:11px 13px;border-radius:16px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.bot{align-self:flex-start;background:#ffffff0e;border:1px solid var(--line);color:#fbeaf0;border-bottom-left-radius:5px}.bubble.user{align-self:flex-end;background:#a92546;color:white;border-bottom-right-radius:5px}.bubble .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.pickbtn{border:1px solid #ffffff44;background:#ffffff12;color:white;border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#130810}.chatform input{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;background:#ffffff0c;color:white;padding:11px 12px;outline:none}.chatform input:focus{border-color:#e65b7b}.chatnote{padding:0 13px 9px;color:#9e7d87;font-size:10px}
+.chatlaunch{position:fixed;right:22px;bottom:calc(22px + var(--safe));z-index:30;display:inline-flex;align-items:center;gap:9px;min-height:56px;padding:0 20px;border:1px solid #ffccd8;border-radius:999px;color:#260912;background:#ff91ad;box-shadow:0 8px 30px #e7427077,0 3px 12px #0008;font-weight:900;transition:.2s transform,.2s background}
+.chatlaunch:hover{transform:translateY(-3px);background:#ffb1c5}
+.chatlaunch span{font-size:22px;line-height:1}
+.chatlaunch:focus-visible,.chathead button:focus-visible{outline:3px solid white;outline-offset:3px}
+.chatpanel{position:fixed;right:22px;bottom:calc(90px + var(--safe));z-index:31;width:min(480px,calc(100% - 44px));height:min(650px,calc(100dvh - 102px - var(--safe) - env(safe-area-inset-top,0px)));border:1px solid #ff91ad;border-radius:24px;background:#1e0b15;box-shadow:0 24px 72px #000b,0 0 28px #ed4e793b;display:flex;flex-direction:column;overflow:hidden}
+.chatpanel[hidden]{display:none}
+.chathead{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(110deg,#a52a50,#57172e);border-bottom:1px solid #ff91ad55}
+.chathead b{display:block;font-size:20px;line-height:1.2}
+.chathead small{display:block;margin-top:4px;color:#ffe2ea;font-size:13px}
+.chathead .btn{min-width:44px;min-height:44px;background:#23091066}
+.chatmessages{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:11px;flex:1;min-height:0}
+.bubble{max-width:90%;padding:12px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.bot{align-self:flex-start;background:#ffffff0e;border:1px solid var(--line);color:#fbeaf0;border-bottom-left-radius:5px}.bubble.user{align-self:flex-end;background:#a92546;color:white;border-bottom-right-radius:5px}.bubble .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.pickbtn{border:1px solid #ffffff44;background:#ffffff12;color:white;border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#130810}.chatform input{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;background:#ffffff0c;color:white;padding:11px 12px;outline:none}.chatform input:focus{border-color:#e65b7b}.chatnote{padding:0 13px 9px;color:#9e7d87;font-size:10px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding:53px 0 33px;gap:0}.hero-art{min-height:180px}.orb{width:165px}.orb:before{width:205px;height:75px;top:50px}.orb:after{width:225px;height:90px;top:50px}.orbicon{font-size:62px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cardbody{padding:11px}.cardbody h3{font-size:15px}.cardbody p{font-size:12px}.cover .emoji{font-size:52px}.sectionhead{align-items:start;flex-direction:column}.feature{padding:18px}.search{width:min(180px,38vw)}}
-@media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.search{width:130px;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.25}.cover .emoji{font-size:45px}.cardbody h3{font-size:14px}.category{font-size:9px;padding:3px 6px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:14px;bottom:calc(14px + var(--safe));width:54px;height:54px}.chatpanel{right:10px;bottom:calc(78px + var(--safe));width:calc(100vw - 20px);height:min(570px,calc(100dvh - 100px))}}
+@media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.search{width:130px;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.25}.cover .emoji{font-size:45px}.cardbody h3{font-size:14px}.category{font-size:9px;padding:3px 6px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:12px;bottom:calc(12px + var(--safe))}.chatpanel{right:12px;bottom:calc(80px + var(--safe));width:calc(100% - 24px);height:min(650px,calc(100dvh - 92px - var(--safe) - env(safe-area-inset-top,0px)))}}
 @media(orientation:landscape) and (max-height:500px){.gamewindow{height:100%}.gamebar{padding:6px 10px}.overlay{padding:6px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="shell nav">
-<a class="brand" href="#"><span class="brandmark">J</span> Jonblocked</a>
+<a class="brand" href="#"><img class="brandmark" src="logo.png" alt="" width="42" height="42"> Jonblocked</a>
 <div class="navright"><input id="search" class="search" type="search" placeholder="Search games…" aria-label="Search games"><button class="btn small" id="allGames">Games</button></div>
 </div></header>
 <main class="shell">
@@ -43,13 +55,13 @@ footer{padding:28px 0 calc(35px + var(--safe));color:#987782;font-size:13px;disp
 <div class="filters" id="filters" aria-label="Game categories"></div>
 <div class="grid" id="grid"></div>
 </section>
-<section class="feature"><div><div class="eyebrow">MEET YOUR SIDEKICK</div><h2>Not sure what to play?</h2><p>Ask the Jonblocked AI for game picks, tips, or just about anything.</p><button class="btn primary small" id="openAssistant" style="margin-top:12px">Chat with Jonblocked AI ↗</button></div><div class="featureicon">🤖</div></section>
+<section class="feature"><div><div class="eyebrow">MEET YOUR SIDEKICK</div><h2>Not sure what to play?</h2><p>Ask the Jonblocked AI for game picks, tips, or just about anything.</p><button class="btn primary small" id="openAssistant" aria-controls="chatPanel" aria-expanded="false" style="margin-top:12px">Chat with Jonblocked AI ↗</button></div><div class="featureicon">🤖</div></section>
 <footer><span>© <span id="year"></span> Jonblocked. Made for the love of games.</span><span><a id="repoLink" href="https://github.com/" target="_blank" rel="noopener">Open-source project</a> · No account required</span></footer>
 </main>
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar"><strong id="gameTitle">Game</strong><div class="tools"><button class="btn small" id="fullscreen">Fullscreen</button><button class="btn primary small" id="closeGame">Close ✕</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
-<button class="chatlaunch" id="chatLaunch" aria-label="Open Jonblocked AI">✦</button>
-<aside class="chatpanel" id="chatPanel" hidden aria-label="Jonblocked AI chat">
-<div class="chathead"><div><b>✦ Jonblocked AI</b><small>Game guide + general chat</small></div><button class="btn small" id="closeChat" aria-label="Close chat">✕</button></div>
+<button class="chatlaunch" id="chatLaunch" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask JonAI</button>
+<aside class="chatpanel" id="chatPanel" hidden aria-labelledby="chatTitle">
+<div class="chathead"><div><b id="chatTitle"><span aria-hidden="true">✦</span> Jonblocked AI</b><small>Game guide + general chat</small></div><button class="btn small" id="closeChat" aria-label="Close chat">✕</button></div>
 <div class="chatmessages" id="messages"><div class="bubble bot">What's up! I can recommend something from the library, help you choose a game, or answer general questions. What are we playing?</div></div>
 <form class="chatform" id="chatForm"><input id="chatInput" maxlength="1200" placeholder="Ask me anything…" autocomplete="off" aria-label="Message Jonblocked AI"><button class="btn primary small" type="submit">Send</button></form>
 <div class="chatnote">AI responses can be wrong. Don't share personal information.</div>
@@ -109,10 +121,31 @@ $("#allGames").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#surprise").onclick=()=>{let list=games.filter(g=>!g.soon);launch(list[Math.random()*list.length|0].id)};
 $("#closeGame").onclick=closeGame;$("#overlay").onclick=e=>{if(e.target===$("#overlay"))closeGame()};
 $("#fullscreen").onclick=()=>{let f=$("#gameFrame");(f.requestFullscreen||f.webkitRequestFullscreen||(()=>{})).call(f)};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#overlay").hidden)closeGame()});
-$("#chatLaunch").onclick=()=>{$("#chatPanel").hidden=!$("#chatPanel").hidden;if(!$("#chatPanel").hidden)$("#chatInput").focus()};
-$("#openAssistant").onclick=()=>{$("#chatPanel").hidden=false;$("#chatInput").focus()};
-$("#closeChat").onclick=()=>$("#chatPanel").hidden=true;
+const chatPanel = $("#chatPanel");
+const chatLaunch = $("#chatLaunch");
+const assistantButton = $("#openAssistant");
+let chatOpener = chatLaunch;
+
+function setChatOpen(open, opener = chatOpener) {
+  chatPanel.hidden = !open;
+  chatLaunch.setAttribute("aria-expanded", String(open));
+  assistantButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    chatOpener = opener;
+    $("#chatInput").focus({preventScroll: true});
+  } else {
+    chatOpener.focus({preventScroll: true});
+  }
+}
+
+chatLaunch.onclick = () => setChatOpen(chatPanel.hidden, chatLaunch);
+assistantButton.onclick = () => setChatOpen(true, assistantButton);
+$("#closeChat").onclick = () => setChatOpen(false);
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  if (!$("#overlay").hidden) closeGame();
+  else if (!chatPanel.hidden) setChatOpen(false);
+});
 $("#chatForm").onsubmit=e=>{e.preventDefault();sendChat($("#chatInput").value)};
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
