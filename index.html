@@ -47,7 +47,7 @@ footer{padding:28px 0 calc(35px + var(--safe));color:#987782;font-size:13px;disp
 </div></header>
 <main class="shell">
 <section class="hero">
-<div><div class="eyebrow"><i class="pulse"></i> YOUR NEXT GAME IS HERE</div><h1>Less scrolling.<br><span>More playing.</span></h1><p>A hand-picked library of browser games. Jump in on desktop or mobile, find a new favorite, and ask the Jonblocked AI for a recommendation.</p><div class="actions"><button class="btn primary" id="surprise">Pick a game for me ↗</button><button class="btn" id="browse">Browse the library</button></div></div>
+<div><div class="eyebrow"><i class="pulse"></i> YOUR NEXT GAME IS HERE</div><h1>Less scrolling.<br><span>More playing.</span></h1><p>A hand-picked library of browser games. Jump in on desktop or mobile, find a new favorite, and ask the Jonblocked AI for a recommendation.</p><div class="actions"><button class="btn primary" id="surprise">Pick a game for me ↗</button><button class="btn" id="browse">Browse the library</button><button class="btn" id="playBlackjack"><span aria-hidden="true">♠ </span>Play Blackjack</button></div></div>
 <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="orbicon">🎮</div></div>
 </section>
 <section id="library">
@@ -117,6 +117,7 @@ catch(e){pending.remove();message("bot","The AI isn't connected yet. The site st
 $("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
 $("#grid").onclick=e=>{let b=e.target.closest("[data-play]");if(b)launch(b.dataset.play)};
 $("#search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+$("#playBlackjack").onclick=()=>launch("blackjack");
 $("#browse").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#allGames").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#surprise").onclick=()=>{let list=games.filter(g=>!g.soon);launch(list[Math.random()*list.length|0].id)};
