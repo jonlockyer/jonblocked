@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackjack</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a201a; color: #fff9e8; font: 16px/1.5 system-ui, sans-serif; }
+  main { width: min(680px, 100% - 24px); margin: 20px auto; padding: clamp(14px, 4vw, 28px); background: #123c30; border: 1px solid #559480; border-radius: 20px; }
+  h1, h2, p { margin: 0; }
+  h1 { font: bold clamp(32px, 8vw, 52px) Georgia, serif; }
+  h2 { display: flex; gap: 10px; align-items: baseline; font-size: 17px; }
+  output, header p, details { color: #c4e4d8; }
+  output { font-size: 14px; font-weight: normal; }
+  section { margin-top: 18px; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 6px 0 0; list-style: none; min-height: 82px; }
+  li { display: grid; align-content: center; justify-items: center; flex: 0 0 54px; height: 82px; background: #fff9e8; color: #142e27; border-radius: 8px; font: bold 21px/1.12 Georgia, serif; }
+  .red { color: #a4203b; }
+  .back { background: repeating-linear-gradient(45deg, #183f34 0 5px, #295b4b 5px 10px); border: 2px solid #a4ccbf; color: #fff9e8; }
+  #status { min-height: 3em; margin-top: 16px; color: #ffe1a2; font-weight: 700; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  button { border: 1px solid transparent; border-radius: 9px; background: #ffe1a2; color: #1b2922; min-height: 44px; padding: 8px 18px; font: inherit; font-weight: 750; cursor: pointer; }
+  button:disabled { background: #244d40; border-color: #568875; color: #c4e4d8; cursor: default; }
+  button:focus-visible, summary:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Blackjack</h1><p>Get closer to 21 than the dealer without going over.</p></header>
+  <section aria-labelledby="dealer-title">
+    <h2 id="dealer-title">Dealer <output id="dealer-total"></output></h2>
+    <ul id="dealer-cards" aria-label="Dealer cards"></ul>
+  </section>
+  <section aria-labelledby="player-title">
+    <h2 id="player-title">Your hand <output id="player-total"></output></h2>
+    <ul id="player-cards" aria-label="Your cards"></ul>
+  </section>
+  <p id="status" role="status"></p>
+  <div class="controls">
+    <button type="button" id="deal">Deal</button>
+    <button type="button" id="hit" disabled>Hit</button>
+    <button type="button" id="stand" disabled>Stand</button>
+  </div>
+  <details>
+    <summary>How to play</summary>
+    <p>Hit to take another card or stand to keep your total. Face cards count as 10. Aces count as 11 unless that would take you over 21, then they count as 1. The dealer draws until reaching 17. An ace and a ten-value card on the opening deal is blackjack. Equal hands tie.</p>
+  </details>
+</main>
+<script>
+const suits = [
+  {symbol: "♠", name: "spades", red: false},
+  {symbol: "♥", name: "hearts", red: true},
+  {symbol: "♣", name: "clubs", red: false},
+  {symbol: "♦", name: "diamonds", red: true}
+];
+const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+const rankNames = {A: "Ace", J: "Jack", Q: "Queen", K: "King"};
+const byId = id => document.getElementById(id);
+const deal = byId("deal");
+const hit = byId("hit");
+const stand = byId("stand");
+let deck = [], player = [], dealer = [], playing = false;
+
+function shuffledDeck() {
+  const cards = suits.flatMap(suit => ranks.map(rank => ({rank, suit})));
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+function total(cards) {
+  let points = 0;
+  let aces = 0;
+  for (const {rank} of cards) {
+    points += rank === "A" ? 11 : Number(rank) || 10;
+    if (rank === "A") aces++;
+  }
+  while (points > 21 && aces > 0) {
+    points -= 10;
+    aces--;
+  }
+  return points;
+}
+
+function renderHand(id, cards, hideCard = false) {
+  const visible = hideCard ? cards.slice(0, 1) : cards;
+  const items = visible.map(({rank, suit}) => {
+    const card = document.createElement("li");
+    if (suit.red) card.className = "red";
+    const face = document.createElement("span");
+    face.setAttribute("aria-hidden", "true");
+    face.append(rank, document.createElement("br"), suit.symbol);
+    card.append(face);
+    card.setAttribute("aria-label", (rankNames[rank] || rank) + " of " + suit.name);
+    return card;
+  });
+  if (hideCard) {
+    const back = document.createElement("li");
+    back.className = "back";
+    back.setAttribute("aria-label", "Face-down card");
+    items.push(back);
+  }
+  byId(id + "-cards").replaceChildren(...items);
+  byId(id + "-total").textContent = cards.length ? total(visible) + (hideCard ? " showing" : "") : "";
+}
+
+function render(message) {
+  renderHand("dealer", dealer, playing);
+  renderHand("player", player);
+  byId("status").textContent = message;
+  deal.disabled = playing;
+  hit.disabled = stand.disabled = !playing;
+}
+
+function finish(message) {
+  playing = false;
+  deal.textContent = "Deal again";
+  render(message);
+  deal.focus();
+}
+
+deal.onclick = () => {
+  deck = shuffledDeck();
+  player = [deck.pop()];
+  dealer = [deck.pop()];
+  player.push(deck.pop());
+  dealer.push(deck.pop());
+  const playerBlackjack = total(player) === 21;
+  const dealerBlackjack = total(dealer) === 21;
+  if (playerBlackjack && dealerBlackjack) return finish("Both hands have blackjack. Tie!");
+  if (playerBlackjack) return finish("Blackjack! You win.");
+  if (dealerBlackjack) return finish("Dealer has blackjack.");
+  playing = true;
+  render("Your turn. Hit or stand?");
+  hit.focus();
+};
+
+hit.onclick = () => {
+  player.push(deck.pop());
+  const points = total(player);
+  if (points > 21) return finish("You went over 21. Dealer wins.");
+  if (points === 21) return stand.click();
+  render("You have " + points + ". Hit or stand?");
+};
+
+stand.onclick = () => {
+  while (total(dealer) < 17) dealer.push(deck.pop());
+  const theirs = total(dealer);
+  const yours = total(player);
+  if (theirs > 21) return finish("Dealer went over 21. You win.");
+  if (yours > theirs) return finish("You win, " + yours + " to " + theirs + ".");
+  if (yours < theirs) return finish("Dealer wins, " + theirs + " to " + yours + ".");
+  finish("Both hands have " + yours + ". Tie!");
+};
+
+render("Deal to start a round.");
+</script>
+</body>
+</html>
