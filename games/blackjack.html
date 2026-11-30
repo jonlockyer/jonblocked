@@ -73,6 +73,19 @@
   @keyframes suit-rise { 0% { opacity: 0; transform: translateY(24px) scale(.5); } 24% { opacity: 1; } to { opacity: 0; transform: translateY(-43px) rotate(50deg) scale(1.2); } }
   @keyframes defeat-drop { 0% { opacity: 0; transform: translateY(-15px) scale(1.04); } 50% { transform: translateY(3px); } }
   @keyframes defeat-shake { 18%, 52% { transform: translateX(-8px) rotate(-1deg); } 35%, 69% { transform: translateX(8px) rotate(1deg); } }
+  .blackjack-celebration { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; overflow: hidden; isolation: isolate; pointer-events: none; background: radial-gradient(ellipse at center, #782448f2, #150612f5 74%); animation: celebration 2400ms both; }
+  .blackjack-celebration[hidden] { display: none; }
+  .celebration-title { position: relative; z-index: 1; color: #ffe5ad; font-size: clamp(32px, 12vw, 108px); letter-spacing: -.06em; line-height: 1; text-align: center; text-shadow: 0 4px #672442, 0 0 30px #ffa86580; animation: title-arrival 760ms cubic-bezier(.16,1,.3,1) both; }
+  .flying-card { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: clamp(32px, 10vw, 84px); aspect-ratio: 2 / 3; border: 1px solid #ffe5ad; border-radius: 8px; background: linear-gradient(140deg, #fff7e3,#f2bbc9); color: #791e48; box-shadow: 0 10px 25px #09010b88; font: bold clamp(18px, 5vw, 42px) Georgia, serif; animation: card-flight 1750ms var(--delay) cubic-bezier(.18,.56,.3,1) both; }
+  .flying-card:nth-of-type(even) { background: repeating-linear-gradient(45deg,#ffffff1a 0 1px, transparent 1px 7px), #6e2147; }
+  .flying-card img { width: 61%; border-radius: 50%; }
+  @keyframes celebration { 0%,100% { opacity: 0; } 10%,82% { opacity: 1; } }
+  @keyframes title-arrival { from { opacity: 0; transform: scale(.55); } }
+  @keyframes card-flight {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.15); }
+    16%, 68% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--spin)) scale(1.22); }
+  }
   details { margin: 12px 4px; color: var(--muted); font-size: 14px; }
   details p { margin-top: 6px; }
   summary { cursor: pointer; }
@@ -126,6 +139,10 @@
     <p class="cash-rules">Cash is your score on this device. A win earns 100 Cash and a blackjack win earns 150.</p>
   </details>
 </main>
+<div class="blackjack-celebration" id="blackjack-celebration" aria-hidden="true" hidden>
+  <strong class="celebration-title">Blackjack!</strong>
+  <div id="flying-cards"></div>
+</div>
 <script>
 const suits = [
   {symbol: "♠", name: "spades", red: false},
@@ -145,6 +162,8 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const cashDisplay = byId("cash");
 const status = byId("status");
 const table = byId("table");
+const celebration = byId("blackjack-celebration");
+const flyingCards = byId("flying-cards");
 const root = document.documentElement;
 const settingsKey = "jonblocked.blackjack.settings";
 const cardMotion = byId("card-motion");
@@ -170,6 +189,7 @@ function applySettings() {
   root.toggleAttribute("data-result-effects", resultEffects.checked);
   root.toggleAttribute("data-hide-cash", !showCash.checked);
   if (!resultEffects.checked || !showCash.checked) cashAnimation?.cancel();
+  if (!resultEffects.checked) endCelebration();
   if (table.dataset.result) renderResult();
 }
 applySettings();
@@ -267,6 +287,41 @@ function renderResult() {
   status.textContent = roundAward && showCash.checked ? roundMessage + " +" + roundAward + " Cash." : roundMessage;
 }
 
+function endCelebration() {
+  celebration.hidden = true;
+  flyingCards.replaceChildren();
+}
+
+celebration.addEventListener("animationend", event => {
+  if (event.target === celebration) endCelebration();
+});
+reducedMotion.addEventListener("change", event => {
+  if (event.matches) endCelebration();
+});
+
+function celebrateBlackjack() {
+  if (!resultEffects.checked || reducedMotion.matches) return;
+  for (let i = 0; i < 16; i++) {
+    const card = document.createElement("span");
+    card.className = "flying-card";
+    const angle = i * Math.PI / 8;
+    card.style.setProperty("--x", Math.cos(angle) * 62 + "vw");
+    card.style.setProperty("--y", Math.sin(angle) * 64 + "vh");
+    card.style.setProperty("--spin", (i % 2 ? -1 : 1) * (120 + i * 12) + "deg");
+    card.style.setProperty("--delay", (i % 4) * 65 + "ms");
+    if (i % 2) {
+      const logo = document.createElement("img");
+      logo.src = "../logo.png";
+      logo.alt = "";
+      card.append(logo);
+    } else {
+      card.textContent = suits[(i / 2) % suits.length].symbol;
+    }
+    flyingCards.append(card);
+  }
+  celebration.hidden = false;
+}
+
 function finish(result, message, award = 0) {
   if (award) {
     // Read the latest total in case another game tab has added to it.
@@ -298,6 +353,7 @@ function finish(result, message, award = 0) {
 }
 
 deal.onclick = async () => {
+  endCelebration();
   deal.disabled = true;
   delete table.dataset.result;
   status.removeAttribute("data-win");
@@ -319,7 +375,11 @@ deal.onclick = async () => {
   if (!playerBlackjack && !dealerBlackjack) return playerTurn();
   await revealDealer();
   if (playerBlackjack && dealerBlackjack) return finish("tie", "Both hands have blackjack. Tie!");
-  if (playerBlackjack) return finish("win", "Blackjack! You win.", 150);
+  if (playerBlackjack) {
+    finish("win", "Blackjack! You win.", 150);
+    celebrateBlackjack();
+    return;
+  }
   finish("defeat", "Dealer has blackjack.");
 };
 
