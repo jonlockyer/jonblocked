@@ -57,14 +57,22 @@
   .table[data-result="win"] { border-color: #ffd08b; }
   .table[data-result="defeat"] { border-color: #fa8eae; }
   #status[data-defeat] { color: #ffb6cb; }
-  html[data-result-effects] .table[data-result="win"] { animation: win-glow 780ms ease-out; }
-  html[data-result-effects] .table[data-result="win"] #status { animation: win-rise 460ms ease-out; }
-  html[data-result-effects] .table[data-result="defeat"] #player-cards { animation: defeat-shake 440ms ease-in-out; }
-  html[data-result-effects] .table[data-result="defeat"] #status { animation: defeat-fade 500ms ease-out; }
-  @keyframes win-glow { 35% { box-shadow: inset 0 0 50px #ffd08b45, 0 0 30px #ffd08b50; } }
-  @keyframes win-rise { from { opacity: .45; transform: translateY(7px); } }
-  @keyframes defeat-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
-  @keyframes defeat-fade { from { opacity: .45; } }
+  .result-banner { display: none; position: relative; isolation: isolate; overflow: hidden; margin-top: 14px; padding: 10px; border: 1px solid currentColor; border-radius: 14px; text-align: center; font-size: clamp(23px, 7vw, 38px); font-weight: 950; letter-spacing: -.04em; }
+  .table[data-result="win"] .result-banner { display: block; color: #ffe1a8; background: linear-gradient(120deg, #51232a, #78452d, #51232a); }
+  .table[data-result="defeat"] .result-banner { display: block; color: #ffd0de; background: linear-gradient(120deg, #42122b, #84294e, #42122b); }
+  .result-banner::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; background: linear-gradient(110deg, transparent 30%, #fff4ce60 50%, transparent 70%); transform: translateX(-100%); }
+  .suit-burst { position: absolute; inset: 0; pointer-events: none; }
+  .suit-burst span { position: absolute; top: 50%; left: var(--left); opacity: 0; font-size: 18px; }
+  html[data-result-effects] .table[data-result="win"] .result-banner { animation: result-pop 800ms cubic-bezier(.16,1,.3,1); }
+  html[data-result-effects] .table[data-result="win"] .result-banner::before { animation: gold-sweep 1150ms ease-out; }
+  html[data-result-effects] .table[data-result="win"] .suit-burst span { animation: suit-rise 1050ms var(--delay) ease-out; }
+  html[data-result-effects] .table[data-result="defeat"] .result-banner { animation: defeat-drop 680ms ease-out; }
+  html[data-result-effects] .table[data-result="defeat"] #player-cards { animation: defeat-shake 580ms ease-in-out; }
+  @keyframes result-pop { 0% { opacity: 0; transform: scale(.72); } 38% { transform: scale(1.04); } }
+  @keyframes gold-sweep { 20%, 65% { opacity: 1; } to { transform: translateX(100%); } }
+  @keyframes suit-rise { 0% { opacity: 0; transform: translateY(24px) scale(.5); } 24% { opacity: 1; } to { opacity: 0; transform: translateY(-43px) rotate(50deg) scale(1.2); } }
+  @keyframes defeat-drop { 0% { opacity: 0; transform: translateY(-15px) scale(1.04); } 50% { transform: translateY(3px); } }
+  @keyframes defeat-shake { 18%, 52% { transform: translateX(-8px) rotate(-1deg); } 35%, 69% { transform: translateX(8px) rotate(1deg); } }
   details { margin: 12px 4px; color: var(--muted); font-size: 14px; }
   details p { margin-top: 6px; }
   summary { cursor: pointer; }
@@ -94,6 +102,17 @@
       <h2 id="player-title">Your hand <span class="total" id="player-total"></span></h2>
       <ul id="player-cards" aria-label="Your cards"></ul>
     </section>
+    <div class="result-banner" aria-hidden="true">
+      <span id="result-title"></span>
+      <div class="suit-burst">
+        <span style="--left:7%;--delay:60ms">♠</span>
+        <span style="--left:14%;--delay:170ms">♥</span>
+        <span style="--left:21%;--delay:90ms">♣</span>
+        <span style="--left:76%;--delay:120ms">♦</span>
+        <span style="--left:85%;--delay:210ms">♠</span>
+        <span style="--left:92%;--delay:70ms">♥</span>
+      </div>
+    </div>
     <p id="status" role="status"></p>
     <div class="controls">
       <button type="button" id="deal">Deal</button>
@@ -265,6 +284,7 @@ function finish(result, message, award = 0) {
       ], {duration: 480, easing: "ease-out"});
     }
   }
+  byId("result-title").textContent = result === "win" ? "You win" : "Defeat";
   table.dataset.result = result;
   status.toggleAttribute("data-win", result === "win");
   status.toggleAttribute("data-defeat", result === "defeat");
