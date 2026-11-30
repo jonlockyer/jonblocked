@@ -48,7 +48,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:#987782;
 </div></header>
 <main class="shell">
 <section class="hero">
-<div><div class="eyebrow"><i class="pulse"></i> YOUR NEXT GAME IS HERE</div><h1>Less scrolling.<br><span>More playing.</span></h1><p>A hand-picked library of browser games. Jump in on desktop or mobile, find a new favorite, and ask the Jonblocked AI for a recommendation.</p><div class="actions"><button class="btn primary" id="surprise">Pick a game for me ↗</button><button class="btn" id="browse">Browse the library</button><button class="btn" id="playBlackjack"><span aria-hidden="true">♠ </span>Play Blackjack</button></div></div>
+<div><div class="eyebrow"><i class="pulse"></i> YOUR NEXT GAME IS HERE</div><h1>Less scrolling.<br><span>More playing.</span></h1><p>A hand-picked library of browser games. Jump in on desktop or mobile, find a new favorite, and ask the Jonblocked AI for a recommendation.</p><div class="actions"><button class="btn primary" id="surprise">Pick a game for me ↗</button><button class="btn" id="browse">Browse the library</button><button class="btn" id="playBlackjack"><span aria-hidden="true">♠ </span>Play Blackjack</button><button class="btn" id="devMode" type="button">Dev Mode</button></div></div>
 <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="orbicon">🎮</div></div>
 </section>
 <section id="library">
@@ -120,6 +120,25 @@ $("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.
 $("#grid").onclick=e=>{let b=e.target.closest("[data-play]");if(b)launch(b.dataset.play)};
 $("#search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
 $("#playBlackjack").onclick=()=>launch("blackjack");
+$("#devMode").onclick = () => {
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) {
+    window.alert("Allow pop-ups for Jonblocked to open Dev Mode.");
+    return;
+  }
+
+  tab.opener = null;
+  const preview = tab.document;
+  preview.title = "Jonblocked Dev Mode";
+  preview.body.style.margin = "0";
+
+  const frame = preview.createElement("iframe");
+  frame.title = "Jonblocked Dev Mode preview";
+  frame.src = window.location.href;
+  frame.allow = "fullscreen; gamepad; autoplay";
+  frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
+  preview.body.append(frame);
+};
 $("#browse").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#allGames").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#surprise").onclick=()=>{let list=games.filter(g=>!g.soon);launch(list[Math.random()*list.length|0].id)};
