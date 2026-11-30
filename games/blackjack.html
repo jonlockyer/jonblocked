@@ -24,8 +24,8 @@
   .total { color: var(--muted); font-size: 13px; font-weight: 650; }
   ul { display: flex; flex-wrap: wrap; gap: clamp(6px, 2vw, 12px); padding: 0; margin: 8px 0 0; list-style: none; min-height: clamp(77px, 21vw, 120px); }
   ul:empty::before { content: ""; width: clamp(52px, 14vw, 82px); border: 1px dashed #ffb1c369; border-radius: 10px; }
-  .card { flex: 0 0 clamp(52px, 14vw, 82px); height: clamp(77px, 21vw, 120px); perspective: 650px; animation: deal-in 280ms ease-out both; }
-  .card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 280ms ease; }
+  .card { flex: 0 0 clamp(52px, 14vw, 82px); height: clamp(77px, 21vw, 120px); perspective: 650px; animation: deal-in 420ms ease-out both; }
+  .card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 460ms ease; }
   .card.is-face-up .card-inner { transform: rotateY(0); }
   .face, .back { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; backface-visibility: hidden; box-shadow: 0 5px 12px #09030988; }
   .face { background: linear-gradient(145deg, #fffafa, #f3d7df); border: 1px solid #ffe9ec; color: #301323; font-family: Georgia, serif; }
@@ -63,20 +63,20 @@
   .result-banner::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; background: linear-gradient(110deg, transparent 30%, #fff4ce60 50%, transparent 70%); transform: translateX(-100%); }
   .suit-burst { position: absolute; inset: 0; pointer-events: none; }
   .suit-burst span { position: absolute; top: 50%; left: var(--left); opacity: 0; font-size: 18px; }
-  html[data-result-effects] .table[data-result="win"] .result-banner { animation: result-pop 800ms cubic-bezier(.16,1,.3,1); }
-  html[data-result-effects] .table[data-result="win"] .result-banner::before { animation: gold-sweep 1150ms ease-out; }
-  html[data-result-effects] .table[data-result="win"] .suit-burst span { animation: suit-rise 1050ms var(--delay) ease-out; }
-  html[data-result-effects] .table[data-result="defeat"] .result-banner { animation: defeat-drop 680ms ease-out; }
-  html[data-result-effects] .table[data-result="defeat"] #player-cards { animation: defeat-shake 580ms ease-in-out; }
+  html[data-result-effects] .table[data-result="win"] .result-banner { animation: result-pop 1200ms cubic-bezier(.16,1,.3,1); }
+  html[data-result-effects] .table[data-result="win"] .result-banner::before { animation: gold-sweep 1900ms ease-out; }
+  html[data-result-effects] .table[data-result="win"] .suit-burst span { animation: suit-rise 1650ms var(--delay) ease-out; }
+  html[data-result-effects] .table[data-result="defeat"] .result-banner { animation: defeat-drop 1400ms ease-out; }
+  html[data-result-effects] .table[data-result="defeat"] #player-cards { animation: defeat-shake 950ms ease-in-out; }
   @keyframes result-pop { 0% { opacity: 0; transform: scale(.72); } 38% { transform: scale(1.04); } }
   @keyframes gold-sweep { 20%, 65% { opacity: 1; } to { transform: translateX(100%); } }
   @keyframes suit-rise { 0% { opacity: 0; transform: translateY(24px) scale(.5); } 24% { opacity: 1; } to { opacity: 0; transform: translateY(-43px) rotate(50deg) scale(1.2); } }
   @keyframes defeat-drop { 0% { opacity: 0; transform: translateY(-15px) scale(1.04); } 50% { transform: translateY(3px); } }
   @keyframes defeat-shake { 18%, 52% { transform: translateX(-8px) rotate(-1deg); } 35%, 69% { transform: translateX(8px) rotate(1deg); } }
-  .blackjack-celebration { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; overflow: hidden; isolation: isolate; pointer-events: none; background: radial-gradient(ellipse at center, #782448f2, #150612f5 74%); animation: celebration 2400ms both; }
+  .blackjack-celebration { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; overflow: hidden; isolation: isolate; pointer-events: none; background: radial-gradient(ellipse at center, #782448f2, #150612f5 74%); animation: celebration 4000ms both; }
   .blackjack-celebration[hidden] { display: none; }
-  .celebration-title { position: relative; z-index: 1; color: #ffe5ad; font-size: clamp(32px, 12vw, 108px); letter-spacing: -.06em; line-height: 1; text-align: center; text-shadow: 0 4px #672442, 0 0 30px #ffa86580; animation: title-arrival 760ms cubic-bezier(.16,1,.3,1) both; }
-  .flying-card { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: clamp(32px, 10vw, 84px); aspect-ratio: 2 / 3; border: 1px solid #ffe5ad; border-radius: 8px; background: linear-gradient(140deg, #fff7e3,#f2bbc9); color: #791e48; box-shadow: 0 10px 25px #09010b88; font: bold clamp(18px, 5vw, 42px) Georgia, serif; animation: card-flight 1750ms var(--delay) cubic-bezier(.18,.56,.3,1) both; }
+  .celebration-title { position: relative; z-index: 1; color: #ffe5ad; font-size: clamp(32px, 12vw, 108px); letter-spacing: -.06em; line-height: 1; text-align: center; text-shadow: 0 4px #672442, 0 0 30px #ffa86580; animation: title-arrival 1100ms cubic-bezier(.16,1,.3,1) both; }
+  .flying-card { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: clamp(32px, 10vw, 84px); aspect-ratio: 2 / 3; border: 1px solid #ffe5ad; border-radius: 8px; background: linear-gradient(140deg, #fff7e3,#f2bbc9); color: #791e48; box-shadow: 0 10px 25px #09010b88; font: bold clamp(18px, 5vw, 42px) Georgia, serif; animation: card-flight 3200ms var(--delay) cubic-bezier(.18,.56,.3,1) both; }
   .flying-card:nth-of-type(even) { background: repeating-linear-gradient(45deg,#ffffff1a 0 1px, transparent 1px 7px), #6e2147; }
   .flying-card img { width: 61%; border-radius: 50%; }
   @keyframes celebration { 0%,100% { opacity: 0; } 10%,82% { opacity: 1; } }
@@ -143,6 +143,7 @@
   <strong class="celebration-title">Blackjack!</strong>
   <div id="flying-cards"></div>
 </div>
+<script src="cash.js"></script>
 <script>
 const suits = [
   {symbol: "♠", name: "spades", red: false},
@@ -157,7 +158,6 @@ const deal = byId("deal");
 const hit = byId("hit");
 const stand = byId("stand");
 const hands = {player: [], dealer: []};
-const cashKey = "jonblocked.blackjack.cash";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const cashDisplay = byId("cash");
 const status = byId("status");
@@ -194,16 +194,12 @@ function applySettings() {
 }
 applySettings();
 let deck = [];
-let cash = 0;
+let handId;
 let dealerHidden = false;
 
-try {
-  const saved = Number(localStorage.getItem(cashKey));
-  if (Number.isSafeInteger(saved) && saved >= 0) cash = saved;
-} catch {
-  // Play still works when browser storage is unavailable.
-}
-cashDisplay.textContent = cash.toLocaleString();
+JonblockedCash.subscribe(balance => {
+  cashDisplay.textContent = balance === null ? "—" : balance.toLocaleString();
+});
 
 function shuffledDeck() {
   const cards = suits.flatMap(suit => ranks.map(rank => ({rank, suit})));
@@ -262,17 +258,17 @@ async function draw(hand, hidden = false) {
       </div>
     </div>`;
   byId(hand + "-cards").append(card);
-  await pause(140);
+  await pause(hidden ? 420 : 240);
   if (!hidden) {
     reveal(card);
-    await pause(140);
+    await pause(460);
   }
   updateTotal(hand);
 }
 
 async function revealDealer() {
   reveal(byId("dealer-cards").children[1]);
-  await pause(280);
+  await pause(460);
   dealerHidden = false;
   updateTotal("dealer");
 }
@@ -322,17 +318,15 @@ function celebrateBlackjack() {
   celebration.hidden = false;
 }
 
-function finish(result, message, award = 0) {
+async function finish(result, message, award = 0, naturalBlackjack = false) {
   if (award) {
-    // Read the latest total in case another game tab has added to it.
     try {
-      const saved = Number(localStorage.getItem(cashKey));
-      if (Number.isSafeInteger(saved) && saved > cash) cash = saved;
-    } catch {}
-    cash = Math.min(Number.MAX_SAFE_INTEGER, cash + award);
-    try { localStorage.setItem(cashKey, String(cash)); } catch {}
-    cashDisplay.textContent = cash.toLocaleString();
-    if (resultEffects.checked && showCash.checked && !reducedMotion.matches) {
+      if (!await JonblockedCash.award(handId, award)) award = 0;
+    } catch {
+      message += " Cash could not be saved.";
+      award = 0;
+    }
+    if (award && resultEffects.checked && showCash.checked && !reducedMotion.matches) {
       cashAnimation = cashDisplay.animate([
         {transform: "translateY(-3px) scale(1.12)", textShadow: "0 0 16px #ffc875"},
         {transform: "none", textShadow: "none"}
@@ -348,8 +342,17 @@ function finish(result, message, award = 0) {
   renderResult();
   hit.disabled = stand.disabled = true;
   deal.textContent = "Deal again";
+  if (naturalBlackjack) celebrateBlackjack();
+  const animations = [
+    ...table.getAnimations({subtree: true}),
+    ...celebration.getAnimations()
+  ];
+  if (animations.length) {
+    await Promise.allSettled(animations.map(animation => animation.finished));
+  }
   deal.disabled = false;
-  deal.focus();
+  // Keep focus in Settings if the player changes a preference during the animation.
+  if (document.activeElement === document.body) deal.focus({preventScroll: true});
 }
 
 deal.onclick = async () => {
@@ -359,6 +362,7 @@ deal.onclick = async () => {
   status.removeAttribute("data-win");
   status.removeAttribute("data-defeat");
   status.textContent = "Dealing…";
+  handId = "blackjack:" + JonblockedCash.newId();
   deck = shuffledDeck();
   dealerHidden = true;
   for (const hand of ["player", "dealer"]) {
@@ -375,12 +379,8 @@ deal.onclick = async () => {
   if (!playerBlackjack && !dealerBlackjack) return playerTurn();
   await revealDealer();
   if (playerBlackjack && dealerBlackjack) return finish("tie", "Both hands have blackjack. Tie!");
-  if (playerBlackjack) {
-    finish("win", "Blackjack! You win.", 150);
-    celebrateBlackjack();
-    return;
-  }
-  finish("defeat", "Dealer has blackjack.");
+  if (playerBlackjack) return finish("win", "Blackjack! You win.", 150, true);
+  return finish("defeat", "Dealer has blackjack.");
 };
 
 async function dealerTurn() {
@@ -392,7 +392,7 @@ async function dealerTurn() {
   if (theirs > 21) return finish("win", "Dealer went over 21. You win.", 100);
   if (yours > theirs) return finish("win", "You win, " + yours + " to " + theirs + ".", 100);
   if (yours < theirs) return finish("defeat", "Dealer wins, " + theirs + " to " + yours + ".");
-  finish("tie", "Both hands have " + yours + ". Tie!");
+  return finish("tie", "Both hands have " + yours + ". Tie!");
 }
 
 hit.onclick = async () => {

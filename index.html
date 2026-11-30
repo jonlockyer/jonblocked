@@ -70,6 +70,7 @@ footer{padding:28px 0 calc(35px + var(--safe));color:#987782;font-size:13px;disp
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
 const API_URL = "/api/chat"; // Change this to your deployed Worker URL if hosted separately.
 const games = [
+{id:"lan-poker",title:"LAN Poker",cat:"Card",emoji:"♦️",c1:"#e6759d",c2:"#542343",desc:"Host a Texas Hold’em table for friends on the same Wi-Fi.",tags:["cards","multiplayer","lan","strategy"],url:"games/poker.html"},
 {id:"blackjack",title:"Blackjack",cat:"Card",emoji:"♠️",c1:"#eb7098",c2:"#53182f",desc:"Hit or stand to finish closer to 21 than the dealer.",tags:["cards","strategy","21"],url:"games/blackjack.html"},
 {id:"burgundy-tap",title:"Burgundy Tap",cat:"Arcade",emoji:"🎯",c1:"#f16b89",c2:"#501226",desc:"Hit the moving targets before the timer runs out.",tags:["quick","reflex","casual","tap"],kind:"tap"},
 {id:"snake",title:"Snake",cat:"Arcade",emoji:"🐍",c1:"#69e7a5",c2:"#123b2c",desc:"Eat, grow, and chase a new high score.",tags:["classic","arcade","quick","retro"],kind:"snake"},
@@ -108,7 +109,7 @@ function gameDoc(kind){
  };
  return common+`<script>${scripts[kind]}<\/script>`;
 }
-function launch(id){let g=games.find(x=>x.id===id);if(!g||g.soon)return;currentGame=g;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden"}
+function launch(id){let g=games.find(x=>x.id===id);if(!g||g.soon)return;currentGame=g;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden"}
 function closeGame(){let f=$("#gameFrame");$("#overlay").hidden=true;f.src="about:blank";f.removeAttribute("srcdoc");document.body.style.overflow=""}
 function message(role,text,picks=[]){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;if(picks.length){let wrap=document.createElement("div");wrap.className="picks";picks.forEach(p=>{let b=document.createElement("button");b.className="pickbtn";b.textContent="▶ "+p.title;b.onclick=()=>{launch(p.id);$("#chatPanel").hidden=true};wrap.append(b)});d.append(wrap)}$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
 async function sendChat(text){if(!text.trim())return;message("user",text);history.push({role:"user",content:text});$("#chatInput").value="";let pending=document.createElement("div");pending.className="bubble bot";pending.textContent="Thinking…";$("#messages").append(pending);$("#messages").scrollTop=$("#messages").scrollHeight;

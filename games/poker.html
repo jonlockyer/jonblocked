@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16080d">
+<title>LAN Poker · Jonblocked</title>
+<link rel="icon" href="../logo.png">
+<link rel="stylesheet" href="poker.css">
+<script src="cash.js" defer></script>
+<script src="poker.js" defer></script>
+</head>
+<body>
+<main class="shell">
+  <header class="mast">
+    <a class="brand" href="../"><img src="../logo.png" width="42" height="42" alt=""> Jonblocked</a>
+    <div class="header-tools">
+      <div class="cash-balance" id="cash-balance"><span>Cash</span><strong id="cash">0</strong></div>
+      <button id="settings-button" type="button">Settings</button>
+      <button id="fullscreen" type="button" title="Fullscreen is recommended">⛶ Fullscreen</button>
+    </div>
+  </header>
+  <p class="fullscreen-note" id="fullscreen-note">Fullscreen recommended for the best view of the table and cards.</p>
+
+  <section class="lobby" id="lobby" aria-labelledby="title">
+    <div class="lobby-intro">
+      <div class="lobby-art" aria-hidden="true">
+        <span class="hero-card hero-back"><img src="../logo.png" alt=""></span>
+        <span class="hero-card hero-face"><b>A</b>♠</span>
+      </div>
+      <p class="eyebrow">Texas Hold’em · 2–6 players</p>
+      <h1 id="title">LAN Poker</h1>
+      <p>Deal in friends on the same Wi-Fi. Play for hands won.</p>
+    </div>
+    <div class="lobby-panel" id="connecting">Finding the LAN server…</div>
+    <section class="lobby-panel" id="setup" hidden aria-labelledby="setup-title">
+      <h2 id="setup-title">Start a LAN table</h2>
+      <p>From the Jonblocked folder on your computer, run the command below. Open the host link in the terminal and select Create table. The invite appears right away.</p>
+      <code>npm start</code>
+      <p>Node.js 18 or newer is required. Keep the terminal running while you play.</p>
+      <a href="https://github.com/jonlockyer/jonblocked#lan-poker" target="_blank" rel="noopener">Open setup instructions ↗</a>
+      <button id="retry-server" type="button">Check connection</button>
+    </section>
+    <form class="lobby-panel" id="room-form" hidden>
+      <label for="player-name">Player name</label>
+      <input id="player-name" maxlength="20" placeholder="Your name" autocomplete="nickname" required>
+      <fieldset>
+        <legend>Join a table</legend>
+        <div class="field-row">
+          <input id="room-code" maxlength="6" aria-label="Room code" placeholder="Room code" autocomplete="off" spellcheck="false">
+          <button name="action" value="join" type="submit">Join</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Host a table</legend>
+        <details class="host-settings"><summary>Table options</summary>
+        <div class="host-options">
+          <label>Seats <select id="seat-count"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option></select></label>
+          <label>Turn timer <select id="turn-time"><option value="20">20 sec</option><option value="35" selected>35 sec</option><option value="60">60 sec</option></select></label>
+        </div>
+        </details>
+        <button class="primary" name="action" value="create" type="submit">Create table</button>
+      </fieldset>
+    </form>
+  </section>
+
+  <section id="game" hidden aria-labelledby="room-title">
+    <div class="room-bar">
+      <div><p class="eyebrow">Texas Hold’em</p><h2 id="room-title">Table <span id="code"></span></h2></div>
+      <div class="header-tools"><button id="invite" type="button">Invite</button><button id="leave" type="button">Leave</button></div>
+    </div>
+    <div class="game-layout">
+      <section class="felt" id="felt" aria-label="Poker table">
+        <div class="felt-center">
+          <div class="stage-heading"><span id="stage">Lobby</span><span id="hand-number"></span></div>
+          <div class="board" id="board" aria-label="Community cards"></div>
+          <p class="winner" id="winner" role="status" hidden></p>
+        </div>
+        <div class="seats" id="seats" aria-label="Players"></div>
+      </section>
+      <aside class="rail">
+        <section class="panel" id="score-panel"><h3>Hands won</h3><ol id="scores"></ol></section>
+        <section class="panel" id="history-panel"><h3>Table activity</h3><ol id="activity"></ol></section>
+      </aside>
+    </div>
+    <section class="controls" aria-label="Hand controls">
+      <div><p id="turn-status" role="status"></p><div class="clock-track" id="clock" hidden><div id="clock-fill"></div></div><span id="clock-text" aria-hidden="true"></span></div>
+      <div class="action-buttons">
+        <button class="primary" id="deal" type="button" hidden>Deal hand</button>
+        <button class="primary" id="check" type="button" hidden>Check</button>
+        <button id="fold" type="button" hidden>Fold</button>
+      </div>
+    </section>
+  </section>
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <details class="rules">
+    <summary>How to play</summary>
+    <p>Make your best five-card hand from your two private cards and the five community cards. After each player checks or folds, the dealer reveals the next cards. Check to stay in the hand, or fold to sit out until the next deal. On timeout, a connected player checks and a disconnected player folds. Matching hands share the win.</p>
+    <p>Each poker win earns 100 Cash. Blackjack and Poker share this score when you play both from the same host address.</p>
+    <p>Strongest to weakest: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card.</p>
+  </details>
+</main>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog">
+    <div class="room-bar"><h2 id="settings-title">Settings</h2><button type="submit" autofocus>Done</button></div>
+    <fieldset class="preferences">
+      <legend>On this device</legend>
+      <label><input type="checkbox" id="motion" checked> Card and table animations</label>
+      <label><input type="checkbox" id="effects" checked> Showdown effects</label>
+      <label><input type="checkbox" id="sound"> Card and result sounds</label>
+      <label><input type="checkbox" id="contrast"> High-contrast suits</label>
+      <label><input type="checkbox" id="activity-visible" checked> Show table activity</label>
+      <label><input type="checkbox" id="scores-visible" checked> Show hands won</label>
+      <label><input type="checkbox" id="cash-visible" checked> Show Cash</label>
+    </fieldset>
+  </form>
+</dialog>
+<dialog id="invite-panel" aria-labelledby="invite-title">
+  <form method="dialog">
+    <div class="room-bar"><h2 id="invite-title">Invite friends</h2><button type="submit" autofocus>Done</button></div>
+    <p>Send this link to players on the same Wi-Fi.</p>
+    <label for="invite-url">Table link</label>
+    <select id="invite-address" aria-label="Host address" hidden></select>
+    <div class="field-row"><input id="invite-url" readonly><button type="button" id="copy-invite">Copy</button></div>
+    <p id="copy-status" role="status"></p>
+  </form>
+</dialog>
+</body>
+</html>

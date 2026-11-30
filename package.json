@@ -1,0 +1,10 @@
+{
+  "name": "jonblocked",
+  "private": true,
+  "scripts": {
+    "start": "node poker/server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
