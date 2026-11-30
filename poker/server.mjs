@@ -1,16 +1,11 @@
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
-import {networkInterfaces} from "node:os";
 import {GameError, runCommand} from "./rooms.mjs";
 
 const port = Number(process.env.PORT ?? 8787);
-const bindAddress = process.env.POKER_BIND ?? "0.0.0.0";
-const addresses = Object.values(networkInterfaces()).flat()
-  .filter(info => info.family === "IPv4" && !info.internal)
-  .map(info => info.address);
+const bindAddress = "127.0.0.1";
 const home = "http://localhost:" + port;
-const links = addresses.map(address => "http://" + address + ":" + port);
-const hosts = new Set(["localhost", "127.0.0.1", ...addresses]);
+const hosts = new Set(["localhost", "127.0.0.1"]);
 
 const files = new Map([
   ["/", ["index.html", "text/html"]],
@@ -63,11 +58,11 @@ const server = createServer(async (request, response) => {
     const origin = "http://" + request.headers.host;
     const hostname = new URL(origin).hostname;
     if (!hosts.has(hostname) || (request.headers.origin && request.headers.origin !== origin)) {
-      return json(response, 403, {error: "Open the table using the host’s LAN link."});
+      return json(response, 403, {error: "Open the local preview from localhost."});
     }
     const path = new URL(request.url, home).pathname;
     if (path === "/poker-api" && request.method === "GET") {
-      return json(response, 200, {game: "jonblocked-poker", links});
+      return json(response, 200, {game: "jonblocked-poker"});
     }
     if (path === "/poker-api" && request.method === "POST") return await command(request, response);
     const file = files.get(path);
@@ -84,8 +79,5 @@ const server = createServer(async (request, response) => {
 
 server.requestTimeout = 10_000;
 server.listen(port, bindAddress, () => {
-  console.log("Jonblocked LAN Poker");
-  console.log("Host Poker: " + home + "/games/poker.html");
-  console.log("Both games: " + home + "/");
-  for (const link of links) console.log("Share on your Wi-Fi: " + link + "/games/poker.html");
+  console.log("Jonblocked local preview: " + home);
 });

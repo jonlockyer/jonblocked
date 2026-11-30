@@ -4,7 +4,7 @@ import {bestHand, compareHands, handNames, shuffledDeck} from "./hand.mjs";
 const rooms = new Map();
 const stages = ["Preflop", "Flop", "Turn", "River"];
 const offlineAfter = 15_000;
-const roomLifetime = 30 * 60_000;
+export const roomLifetime = 30 * 60_000;
 
 export class GameError extends Error {}
 
@@ -157,23 +157,26 @@ function view(room, viewer, now) {
   };
 }
 
-export function runCommand(input, now = Date.now()) {
+export function makeRoomCode() {
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  return Array.from({length: 6}, () => alphabet[randomInt(alphabet.length)]).join("");
+}
+
+export function runCommand(input, now = Date.now(), storage = rooms, assignedCode) {
   const {action, name, token, turnId} = input;
   const code = typeof input.code === "string" ? input.code.trim().toUpperCase() : "";
-  for (const [key, room] of rooms) {
-    if (now - room.lastSeen > roomLifetime) rooms.delete(key);
+  for (const [key, room] of storage) {
+    if (now - room.lastSeen > roomLifetime) storage.delete(key);
   }
 
   if (action === "create") {
-    ensure(rooms.size < 16, "The server has too many open rooms.");
+    ensure(storage.size < 16, "The server has too many open rooms.");
     const seats = Number(input.seats);
     const seconds = Number(input.seconds);
     ensure(Number.isInteger(seats) && seats >= 2 && seats <= 6 && [20, 35, 60].includes(seconds), "Choose valid room settings.");
-    let newCode;
-    do {
-      const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-      newCode = Array.from({length: 6}, () => alphabet[randomInt(alphabet.length)]).join("");
-    } while (rooms.has(newCode));
+    let newCode = assignedCode ?? makeRoomCode();
+    while (!assignedCode && storage.has(newCode)) newCode = makeRoomCode();
+    ensure(!storage.has(newCode), "That room code is already active.");
     const room = {
       code: newCode, id: randomBytes(16).toString("hex"), seats, seconds, players: [], nextSeat: 1, host: 1,
       dealer: null, round: 0, stage: -1, board: [], checked: new Set(),
@@ -181,11 +184,11 @@ export function runCommand(input, now = Date.now()) {
     };
     const player = addPlayer(room, name, input.device, now);
     event(room, player.name + " opened the table.");
-    rooms.set(newCode, room);
+    storage.set(newCode, room);
     return {token: player.token, room: view(room, player, now)};
   }
 
-  const room = rooms.get(code);
+  const room = storage.get(code);
   ensure(room, "That room is closed or the code is incorrect.");
   if (action === "join") {
     tick(room, now);

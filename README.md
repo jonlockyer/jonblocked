@@ -10,15 +10,18 @@ Enable Cloudflare Workers AI, install Wrangler, run `wrangler login`, then from 
 
 The AI service is not deployed yet. Third-party games depend on their external providers. Review usage limits and add server-side rate limiting before public AI deployment.
 
-## LAN Poker
+## Online Poker
 
-1. Install Node.js 18 or newer, then run `npm start` (no packages to install) from the repository root.
-2. On the host computer, open the localhost link printed in the terminal and create a table. Choose 2–6 seats and a turn timer.
-3. Share the Wi-Fi link shown after creating the table, or give friends the printed network URL and the six-character room code. Reopen the link with **Invite**. Everyone needs to connect to the same local network.
-4. Once at least two players have joined, the host can deal. Open **Fullscreen** for the best view of the table.
+Open **Online Poker** in the game library, enter a name, and choose **Create table**. Share the invite link or the six-character code. Up to six players can join from any network, and only the host can deal. Players check or fold across four streets and score by hands won. Blackjack and Poker share Cash within the same browser profile and site address.
 
-The GitHub Pages game tile opens setup instructions. The host’s LAN server provides the playable table and keeps rooms and scores in memory until it stops. If players cannot connect, check that the host’s firewall allows Node.js on the private network and that the Wi-Fi allows devices to talk to one another. Use a trusted private network. To use another port, set the `PORT` environment variable before starting the server.
+### Enable online tables
 
-This is a hands-won version of Texas Hold’em. Players check or fold across four streets, then the server compares the best five-card hands. Sound, card motion, showdown effects, contrast, activity, and the scoreboard can be adjusted on each device.
+The site maintainer deploys a separate Cloudflare Worker once. From the repository root, sign in with Wrangler and run:
 
-Cash is a local score shared by Blackjack and Poker on the same browser profile and host address. Open both from the LAN server’s homepage for a shared balance. Browsers keep the public GitHub Pages balance separate from the LAN address.
+```sh
+npx wrangler deploy --config poker/wrangler.toml
+```
+
+Set the `jonblocked-poker-api` meta tag in `games/poker.html` to the deployed Worker URL ending in `/poker-api`, then publish the updated frontend. The Worker configuration allows requests from `https://jonlockyer.github.io`. Change `ALLOWED_ORIGIN` if the site moves to another origin.
+
+For local development, run `npm start` with Node.js 18 or newer and open the printed localhost link. This preview uses in-memory tables on the developer's computer.

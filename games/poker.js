@@ -1,7 +1,9 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
-const api = new URL("../poker-api", location.href);
+const configuredApi = document.querySelector('meta[name="jonblocked-poker-api"]').content.trim();
+const localPreview = ["localhost", "127.0.0.1"].includes(location.hostname);
+const api = configuredApi || (localPreview ? new URL("../poker-api", location.href) : null);
 const sessionKey = "jonblocked.poker.session";
 const preferencesKey = "jonblocked.poker.preferences";
 const suitSymbols = {s: "♠", h: "♥", c: "♣", d: "♦"};
@@ -12,7 +14,6 @@ const preferenceIds = ["motion", "effects", "sound", "contrast", "activity-visib
 const seatNodes = new Map();
 let session = readStorage("sessionStorage", sessionKey);
 let room;
-let lanLinks = [];
 let clockOffset = 0;
 let audioContext;
 let pollTimer;
@@ -320,7 +321,7 @@ async function send(body) {
 
 function schedulePoll() {
   clearTimeout(pollTimer);
-  if (session) pollTimer = setTimeout(poll, 800);
+  if (session) pollTimer = setTimeout(poll, 1400);
 }
 
 async function poll() {
@@ -343,7 +344,7 @@ async function poll() {
     } else {
       disconnected = true;
       refreshControls();
-      message("Connection interrupted. Trying the LAN server again…");
+      message("Connection interrupted. Reconnecting to the table…");
     }
   } finally {
     schedulePoll();
@@ -355,14 +356,17 @@ async function connect() {
   byId("setup").hidden = true;
   byId("room-form").hidden = true;
   try {
+    if (!api) throw new Error();
     const response = await fetch(api, {signal: AbortSignal.timeout(3500)});
     if (!response.ok) throw new Error();
     const server = await response.json();
     if (server.game !== "jonblocked-poker") throw new Error();
-    lanLinks = server.links;
     byId("room-form").hidden = false;
     if (session) await poll();
   } catch {
+    text(byId("setup-title"), api ? "Online tables unavailable" : "Coming soon · 78% finished");
+    text(byId("setup-status"), api ? "The Poker service is temporarily unavailable." : "Online tables haven’t been connected to this site yet.");
+    byId("retry-server").hidden = !api;
     byId("setup").hidden = false;
   } finally {
     byId("connecting").hidden = true;
@@ -407,7 +411,7 @@ byId("room-form").addEventListener("submit", async event => {
     byId("room-title").focus({preventScroll: true});
     if (action === "create") openInvite();
   } catch (error) {
-    message(error.fromTable ? error.message : "Could not reach the LAN server. Try again.");
+    message(error.fromTable ? error.message : "Could not reach the Poker service. Try again.");
   } finally {
     busy = false;
     refreshControls();
@@ -457,29 +461,14 @@ document.addEventListener("fullscreenchange", () => {
   text(byId("fullscreen"), document.fullscreenElement ? "Exit fullscreen" : "⛶ Fullscreen");
 });
 
-function updateInvite() {
-  const address = byId("invite-address").value;
-  const link = new URL("/games/poker.html", address || location.origin);
+function openInvite() {
+  const link = new URL(location.pathname, location.origin);
   link.searchParams.set("room", room.code);
   byId("invite-url").value = link.href;
   text(byId("copy-status"), "");
-}
-
-function openInvite() {
-  const addresses = /^localhost$|^127\./.test(location.hostname) ? lanLinks : [location.origin];
-  const select = byId("invite-address");
-  select.replaceChildren(...addresses.map(address => {
-    const option = node("option", "", address);
-    option.value = address;
-    return option;
-  }));
-  select.hidden = addresses.length <= 1;
-  updateInvite();
-  if (!addresses.length) text(byId("copy-status"), "No Wi-Fi address detected. Check the host computer’s network connection.");
   byId("invite-panel").showModal();
 }
 byId("invite").addEventListener("click", openInvite);
-byId("invite-address").addEventListener("change", updateInvite);
 byId("copy-invite").addEventListener("click", async () => {
   const input = byId("invite-url");
   try {

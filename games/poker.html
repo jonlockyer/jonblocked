@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16080d">
-<title>LAN Poker · Jonblocked</title>
+<meta name="jonblocked-poker-api" content="">
+<title>Online Poker · Jonblocked</title>
 <link rel="icon" href="../logo.png">
 <link rel="stylesheet" href="poker.css">
 <script src="cash.js" defer></script>
@@ -29,16 +30,13 @@
         <span class="hero-card hero-face"><b>A</b>♠</span>
       </div>
       <p class="eyebrow">Texas Hold’em · 2–6 players</p>
-      <h1 id="title">LAN Poker</h1>
-      <p>Deal in friends on the same Wi-Fi. Play for hands won.</p>
+      <h1 id="title">Online Poker</h1>
+      <p>Create a table, share an invite link, and play for hands won.</p>
     </div>
-    <div class="lobby-panel" id="connecting">Finding the LAN server…</div>
+    <div class="lobby-panel" id="connecting">Connecting to online tables…</div>
     <section class="lobby-panel" id="setup" hidden aria-labelledby="setup-title">
-      <h2 id="setup-title">Start a LAN table</h2>
-      <p>From the Jonblocked folder on your computer, run the command below. Open the host link in the terminal and select Create table. The invite appears right away.</p>
-      <code>npm start</code>
-      <p>Node.js 18 or newer is required. Keep the terminal running while you play.</p>
-      <a href="https://github.com/jonlockyer/jonblocked#lan-poker" target="_blank" rel="noopener">Open setup instructions ↗</a>
+      <h2 id="setup-title">Coming soon · 78% finished</h2>
+      <p id="setup-status">The Poker service is temporarily unavailable.</p>
       <button id="retry-server" type="button">Check connection</button>
     </section>
     <form class="lobby-panel" id="room-form" hidden>
@@ -97,7 +95,7 @@
   <details class="rules">
     <summary>How to play</summary>
     <p>Make your best five-card hand from your two private cards and the five community cards. After each player checks or folds, the dealer reveals the next cards. Check to stay in the hand, or fold to sit out until the next deal. On timeout, a connected player checks and a disconnected player folds. Matching hands share the win.</p>
-    <p>Each poker win earns 100 Cash. Blackjack and Poker share this score when you play both from the same host address.</p>
+    <p>Each poker win earns 100 Cash. Blackjack and Poker share this score on the same Jonblocked address and browser profile.</p>
     <p>Strongest to weakest: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card.</p>
   </details>
 </main>
@@ -120,9 +118,8 @@
 <dialog id="invite-panel" aria-labelledby="invite-title">
   <form method="dialog">
     <div class="room-bar"><h2 id="invite-title">Invite friends</h2><button type="submit" autofocus>Done</button></div>
-    <p>Send this link to players on the same Wi-Fi.</p>
+    <p>Send this link to friends. It opens the join screen with your room code filled in.</p>
     <label for="invite-url">Table link</label>
-    <select id="invite-address" aria-label="Host address" hidden></select>
     <div class="field-row"><input id="invite-url" readonly><button type="button" id="copy-invite">Copy</button></div>
     <p id="copy-status" role="status"></p>
   </form>

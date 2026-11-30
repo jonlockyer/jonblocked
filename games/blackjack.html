@@ -10,6 +10,8 @@
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 20% 0%, #52162e, transparent 60%), #10070b; color: #fff2f5; font: 16px/1.5 Inter, system-ui, sans-serif; }
   main { width: min(810px, calc(100% - 24px)); margin: clamp(10px, 3vw, 26px) auto; }
+  #table-access { width: min(520px, calc(100% - 24px)); margin: 24px auto; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: #250e1b; }
+  #table-access p { color: var(--muted); margin-top: 5px; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
   .identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .identity img { width: clamp(34px, 8vw, 56px); height: auto; border: 1px solid var(--line); border-radius: 12px; }
@@ -93,7 +95,11 @@
 </style>
 </head>
 <body>
-<main>
+<div id="table-access" role="status">
+  <strong id="access-title">Opening Blackjack…</strong>
+  <p id="access-message"></p>
+</div>
+<main id="blackjack-game" hidden inert>
   <header>
     <div class="identity"><img src="../logo.png" alt="" width="56" height="56"><div><span class="brand">Jonblocked</span><h1>Blackjack</h1></div></div>
     <div class="balance"><span class="cash-label">Cash</span><strong id="cash">0</strong></div>
@@ -195,6 +201,7 @@ function applySettings() {
 applySettings();
 let deck = [];
 let handId;
+let activeTable = false;
 let dealerHidden = false;
 
 JonblockedCash.subscribe(balance => {
@@ -319,6 +326,7 @@ function celebrateBlackjack() {
 }
 
 async function finish(result, message, award = 0, naturalBlackjack = false) {
+  if (!activeTable) return;
   if (award) {
     try {
       if (!await JonblockedCash.award(handId, award)) award = 0;
@@ -356,6 +364,7 @@ async function finish(result, message, award = 0, naturalBlackjack = false) {
 }
 
 deal.onclick = async () => {
+  if (!activeTable) return;
   endCelebration();
   deal.disabled = true;
   delete table.dataset.result;
@@ -396,6 +405,7 @@ async function dealerTurn() {
 }
 
 hit.onclick = async () => {
+  if (!activeTable) return;
   hit.disabled = stand.disabled = true;
   await draw("player");
   const points = total(hands.player);
@@ -408,11 +418,57 @@ hit.onclick = async () => {
 };
 
 stand.onclick = () => {
+  if (!activeTable) return;
   hit.disabled = stand.disabled = true;
   return dealerTurn();
 };
 
 status.textContent = "Deal to start a round.";
+
+function showAccess(title, message) {
+  byId("access-title").textContent = title;
+  byId("access-message").textContent = message;
+}
+
+async function openTable() {
+  const access = byId("table-access");
+  const game = byId("blackjack-game");
+  const request = new AbortController();
+  let release;
+  const lifetime = new Promise(resolve => { release = resolve; });
+  addEventListener("pagehide", () => {
+    activeTable = false;
+    request.abort();
+    release();
+  }, {once: true});
+  addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+  });
+
+  const waiting = setTimeout(() => {
+    showAccess("Blackjack is already open", "Close the other Blackjack tab or game window. This page will start automatically.");
+  }, 250);
+
+  try {
+    await navigator.locks.request("jonblocked.blackjack.table", {signal: request.signal}, async () => {
+      clearTimeout(waiting);
+      if (request.signal.aborted) return;
+      activeTable = true;
+      access.hidden = true;
+      game.hidden = false;
+      game.inert = false;
+      await lifetime;
+    });
+  } catch {
+    if (!request.signal.aborted) {
+      showAccess("Blackjack could not open", "Open Jonblocked over HTTPS in a browser that supports one active game across tabs.");
+    }
+  } finally {
+    clearTimeout(waiting);
+  }
+}
+
+openTable();
 </script>
 </body>
 </html>

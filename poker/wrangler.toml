@@ -1,0 +1,15 @@
+name = "jonblocked-poker"
+main = "online.mjs"
+compatibility_date = "2026-11-29"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGIN = "https://jonlockyer.github.io"
+
+[[durable_objects.bindings]]
+name = "TABLES"
+class_name = "PokerTable"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PokerTable"]
