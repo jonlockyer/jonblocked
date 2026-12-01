@@ -59,7 +59,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:#987782;
 <div>
 <h1>Find your<br><span>next game.</span></h1>
 <p>Play browser games on desktop or mobile. Pick a favorite or let Jonblocked surprise you.</p>
-<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button></div>
+<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button><button class="btn" id="urlHide" type="button">URLHide</button></div>
 </div>
 <aside class="featured-game" aria-labelledby="featured-title">
 <div class="featured-cards" aria-hidden="true"><span>♠</span><span>♥</span></div>
@@ -136,14 +136,9 @@ catch(e){pending.remove();message("bot","The AI isn't connected yet. The site st
 $("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
 $("#grid").onclick=e=>{let b=e.target.closest("[data-play]");if(b)launch(b.dataset.play)};
 $("#search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
-$("#urlHide")?.addEventListener("click", () => {
-  if (!window.confirm("This mode will enable the url to be hidden")) return;
-
+function openURLHide() {
   const tab = window.open("about:blank", "_blank");
-  if (!tab) {
-    window.alert("Allow pop-ups for Jonblocked to open URLHide.");
-    return;
-  }
+  if (!tab) return false;
 
   tab.opener = null;
   const preview = tab.document;
@@ -156,7 +151,20 @@ $("#urlHide")?.addEventListener("click", () => {
   frame.allow = "fullscreen; gamepad; autoplay";
   frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
   preview.body.append(frame);
-});
+  return true;
+}
+
+const urlHideButton = $("#urlHide");
+if (window.top === window.self) {
+  urlHideButton.onclick = () => {
+    if (window.confirm("This mode will enable the url to be hidden") && !openURLHide()) {
+      window.alert("Allow pop-ups for Jonblocked to open URLHide.");
+    }
+  };
+  window.addEventListener("load", () => openURLHide(), {once: true});
+} else {
+  urlHideButton.hidden = true;
+}
 $("#browse").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#allGames").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#surprise").onclick=()=>{let list=games.filter(g=>!g.soon);launch(list[Math.random()*list.length|0].id)};
