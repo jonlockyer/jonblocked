@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mechanic Simulator</title>
+<title>Jon Motor Works</title>
 <style>
 :root{color-scheme:dark;--bg:#101417;--surface:#1b2227;--line:#364249;--ink:#f5f1e9;--muted:#b5c0c4;--accent:#ffb655;--green:#9de5bf}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#293238,var(--bg) 64%);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:clamp(14px,3vw,34px)}
@@ -32,7 +32,7 @@ body{background:radial-gradient(ellipse at 25% -20%,#3a3e3b,transparent 54%),#10
 </head>
 <body>
 <main>
-<header><div><div class="label">Juniper Motor Works</div><h1>Mechanic Simulator</h1></div><div class="stats"><div class="stat"><small>Shop balance</small><strong id="cash"></strong></div><div class="stat"><small>Reputation</small><strong id="rep"></strong></div><div class="stat"><small>Rank</small><strong id="rank"></strong></div><div class="stat"><small>Jobs closed</small><strong id="jobs"></strong></div></div></header>
+<header><div><h1>Jon Motor Works</h1></div><div class="stats"><div class="stat"><small>Shop balance</small><strong id="cash"></strong></div><div class="stat"><small>Reputation</small><strong id="rep"></strong></div><div class="stat"><small>Rank</small><strong id="rank"></strong></div><div class="stat"><small>Jobs closed</small><strong id="jobs"></strong></div></div></header>
 <div class="layout">
 <section class="panel" aria-label="Service bay">
 <div class="row bayhead"><strong id="vehicle">Service bay</strong><span class="label" id="area">Bay 01 · Idle</span></div>
@@ -585,7 +585,7 @@ function paint(v,area,active,progress=0){
  }
  box(0,426,900,74,"#111a1e");
  if(progress)box(0,426,900*progress,3,"#ffb655");
- label(active?v.name.toUpperCase():"JUNIPER MOTOR WORKS",34,458,"#f0e9db");
+ label(active?v.name.toUpperCase():"JON MOTOR WORKS",34,458,"#f0e9db");
  label(area?area.toUpperCase():"BAY 01 AVAILABLE",34,482,"#f2b76a",13);
  label(progress?"TOOL ACTIVE  "+Math.round(progress*100)+"%":active?"WORK ORDER OPEN":"READY FOR INTAKE",665,480,progress?"#a4e6c0":"#a5b1b4",13);
 }
