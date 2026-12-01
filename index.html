@@ -47,6 +47,11 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:#987782;
 @media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.nav{gap:8px}.navright{flex:1;min-width:0}.search{flex:1;min-width:0;width:0;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.25}.cover .emoji{font-size:45px}.cardbody h3{font-size:14px}.category{font-size:9px;padding:3px 6px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:12px;bottom:calc(12px + var(--safe))}.chatpanel{right:12px;bottom:calc(80px + var(--safe));width:calc(100% - 24px);height:min(650px,calc(100dvh - 92px - var(--safe) - env(safe-area-inset-top,0px)))}}
 @media(orientation:landscape) and (max-height:500px){.gamewindow{height:100%}.gamebar{padding:6px 10px}.overlay{padding:6px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+.url-hide-prompt{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:var(--text);box-shadow:var(--shadow)}
+.url-hide-prompt::backdrop{background:#10070bcc}
+.url-hide-prompt h2{margin:0 0 8px}
+.url-hide-prompt p{margin:0 0 16px;color:var(--muted)}
+.url-hide-prompt [role=status]{margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -59,7 +64,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:#987782;
 <div>
 <h1>Find your<br><span>next game.</span></h1>
 <p>Play browser games on desktop or mobile. Pick a favorite or let Jonblocked surprise you.</p>
-<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button><button class="btn" id="urlHide" type="button">URLHide</button></div>
+<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button><button class="btn" id="urlHide" type="button" aria-haspopup="dialog">URLHide</button></div>
 </div>
 <aside class="featured-game" aria-labelledby="featured-title">
 <div class="featured-cards" aria-hidden="true"><span>♠</span><span>♥</span></div>
@@ -76,6 +81,12 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:#987782;
 <section class="feature"><div><div class="eyebrow">MEET YOUR SIDEKICK</div><h2>Not sure what to play?</h2><p>Ask the Jonblocked AI for game picks, tips, or just about anything.</p><button class="btn primary small" id="openAssistant" aria-controls="chatPanel" aria-expanded="false" style="margin-top:12px">Chat with Jonblocked AI ↗</button></div><div class="featureicon">🤖</div></section>
 <footer><span>© <span id="year"></span> Jonblocked. Made for the love of games.</span><a class="btn small suggest-game" href="mailto:support@jonblocked.com?subject=Game%20suggestion">Suggest game</a><span><a id="repoLink" href="https://github.com/" target="_blank" rel="noopener">Open-source project</a> · No account required</span></footer>
 </main>
+<dialog id="urlHidePrompt" class="url-hide-prompt" aria-labelledby="urlHideTitle" aria-describedby="urlHideDescription">
+<h2 id="urlHideTitle">Try URL Hide</h2>
+<p id="urlHideDescription">This mode will enable the url to be hidden.</p>
+<div class="actions"><button class="btn primary" id="enterURLHide" type="button">Enter URL Hide</button><button class="btn" id="stayHere" type="button" autofocus>Stay here</button></div>
+<p id="urlHideStatus" role="status" hidden></p>
+</dialog>
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar"><strong id="gameTitle">Game</strong><div class="tools"><button class="btn small" id="fullscreen">Fullscreen</button><button class="btn primary small" id="closeGame">Close ✕</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
 <button class="chatlaunch" id="chatLaunch" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask JonAI</button>
 <aside class="chatpanel" id="chatPanel" hidden aria-labelledby="chatTitle">
@@ -156,13 +167,23 @@ function openURLHide() {
 }
 
 const urlHideButton = $("#urlHide");
+const urlHidePrompt = $("#urlHidePrompt");
 if (window.top === window.self) {
+  const status = $("#urlHideStatus");
   urlHideButton.onclick = () => {
-    if (window.confirm("This mode will enable the url to be hidden") && !openURLHide()) {
-      window.alert("Allow pop-ups for Jonblocked to open URLHide.");
+    status.hidden = true;
+    urlHidePrompt.showModal();
+  };
+  $("#stayHere").onclick = () => urlHidePrompt.close();
+  $("#enterURLHide").onclick = () => {
+    if (openURLHide()) {
+      urlHidePrompt.close();
+    } else {
+      status.hidden = false;
+      status.textContent = "Your browser blocked the new tab. You can stay here or try again.";
     }
   };
-  window.addEventListener("load", () => openURLHide(), {once: true});
+  urlHidePrompt.showModal();
 } else {
   urlHideButton.hidden = true;
 }
