@@ -62,6 +62,13 @@ const orders = [
  {id:"suspension",title:"Suspension noise",rep:14,parts:148,labor:295,note:"A clunk comes from the front axle over uneven pavement."},
  {id:"certify",title:"Used-car condition report",rep:20,parts:174,labor:390,note:"A buyer requests a full inspection, a brake service and a current maintenance record."}
 ];
+const campaigns = [
+ {id:"recall-harness",title:"Recall JMW-41 · Harness retainer",vehicle:4,rep:2,parts:18,labor:86,note:"Silverpine campaign. An engine-bay wiring loom may rub against its support."},
+ {id:"recall-seal",title:"Recall JMW-52 · Rear body seal",vehicle:8,rep:5,parts:32,labor:115,note:"Portline campaign. Check the rear access panel for water intrusion."},
+ {id:"recall-module",title:"Recall JMW-63 · Instrument software",vehicle:9,rep:10,parts:0,labor:138,note:"Kestrel campaign. The service display can freeze after startup."}
+];
+const warranty = {id:"callback",title:"Customer callback · Warranty recheck",parts:18,labor:0,rep:0};
+const allOrders = [...orders,...campaigns,warranty];
 const tools = [
  {id:"meter",title:"Digital multimeter",cost:65,note:"Required for charging-system diagnosis."},
  {id:"lift",title:"Lift inspection lights",cost:115,note:"Adds a $15 labor credit to each completed brake or fleet order."},
@@ -79,28 +86,10 @@ const requiredTool = {charge:"meter",fleet:"scanner",tires:"alignment",cooling:"
 const get=id=>document.getElementById(id);
 const cash=n=>"$"+n.toLocaleString("en-US");
 const key="jonblocked.mechanic.v1";
-function newShop(){return {balance:210,rep:0,closed:0,sequence:0,equipment:[],active:null,last:null,history:[],perfect:0,profit:0}}
+function newShop(){return {balance:210,rep:0,closed:0,sequence:0,equipment:[],active:null,last:null,history:[],perfect:0,profit:0,callbacks:[],recalls:[],returns:0,warrantyCost:0}}
 let state=newShop(), storage=true, tab="board", message="";
 let selectedVehicle = null;
 let animation = null;
-try{
- const raw=localStorage.getItem(key);
- if(raw){
-  const saved=JSON.parse(raw);
-  if(saved.version===1 && ["balance","rep","closed","sequence"].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0)){
-   for(const k of ["balance","rep","closed","sequence"]) state[k]=saved[k];
-   state.equipment=tools.filter(tool=>saved.equipment?.includes(tool.id)).map(tool=>tool.id);
-   for(const field of ["perfect","profit"]) {
-    if(Number.isSafeInteger(saved[field])&&saved[field]>=0)state[field]=saved[field];
-   }
-   if(Array.isArray(saved.history))state.history=saved.history.filter(record=>record&&orders.some(o=>o.id===record.id)&&Number.isInteger(record.vehicle)&&vehicles[record.vehicle]&&Number.isSafeInteger(record.invoice)&&record.invoice>=0).slice(0,12).map(({id,vehicle,invoice})=>({id,vehicle,invoice}));
-   const job=saved.active;
-   if(job && orders.some(o=>o.id===job.id) && Number.isInteger(job.vehicle) && vehicles[job.vehicle] && Number.isInteger(job.step) && job.step>=0 && job.step<stepsFor(job).length){
-    state.active={id:job.id,vehicle:job.vehicle,step:job.step,mistakes:Number.isSafeInteger(job.mistakes)&&job.mistakes>=0?job.mistakes:0};
-   }
-  }
- }
-}catch{storage=false}
 function persist(){
  try{localStorage.setItem(key,JSON.stringify({version:1,...state,last:null}));storage=true}
  catch{storage=false}
@@ -170,24 +159,91 @@ function extraSteps(job){
   ];
  }
 }
-function stepsFor(job){
+function baseSteps(job){
  const v=vehicles[job.vehicle];
  if(job.id==="oil")return oil(v);
- if(job.id==="brakes")return brakes(v,true);
+ if(job.id==="brakes")return brakes(v,job.variant!==1);
  if(job.id==="charge")return charging(job);
+ if(job.variant===1 && alternateCases[job.id])return alternateCases[job.id](v);
  if(job.id!=="fleet")return extraSteps(job);
  return [...oil(v),...brakes(v,false),step("Inspection","Close the fleet inspection","The tablet shows no active faults. Check both services before handoff.","Attach the inspection report","Skip the fleet report","The fleet customer requires the readiness report.")];
 }
+const alternateCases = {
+ oil:v=>[
+  step("Engine","Check a top-up complaint","The customer reports a recent top-up. The dipstick shows above MAX and the service history is overdue.","Record overfill and quote an oil service","Top up again","The level is already above the simulated maximum."),
+  ...oil(v).slice(0,4),
+  step("Inspection","Check the level after settling","The engine is off and the recorded level is in range.","Document the corrected level","Deliver without recording the result","The intake complaint was an abnormal level.")
+ ],
+ tires:()=>[
+  step("Wheel","Check highway vibration","Wear is even and alignment is within spec. The balancer flags the left-front wheel.","Investigate wheel imbalance","Adjust toe first","The vibration and balancer readings favor imbalance."),
+  step("Wheel","Inspect the rim","The wheel is intact. A clean patch shows where an old weight detached.","Balance the wheel and verify the result","Replace the steering rack","The missing weight explains the measured imbalance."),
+  step("Inspection","Confirm highway-speed result","The simulated run shows the vibration has cleared.","Keep the final balance printout","Delete the balancing record","Record the result for the customer.")
+ ],
+ cooling:()=>[
+  step("Cooling","Compare data at idle and on the road","Temperature rises at idle but returns to range at speed. The cold pressure test holds.","Check whether the cooling fan responds","Order a radiator for a leak","The pressure test holds. The pattern points to airflow at idle."),
+  step("Electrical","Read the fan command test","The fan is commanded on. The connector fails the simulated continuity check.","Repair the damaged fan connector","Replace the thermostat first","The failed connector explains the missing fan response."),
+  step("Inspection","Repeat the idle test","The fan now cycles and temperature remains stable.","Record the stable idle temperature","Check only at highway speed","Verify the condition the driver reported.")
+ ]
+};
+const campaignSteps = {
+ "recall-harness":[
+  step("Electrical","Confirm bulletin applicability","The campaign list includes the simulated vehicle’s build range.","Open the matching campaign procedure","Use a generic maintenance schedule","The work needs the manufacturer campaign procedure."),
+  step("Engine","Inspect the loom","The loom has a polished contact mark. The simulated insulation test passes.","Fit the revised retainer and check clearance","Leave the loom against the bracket","The updated retainer keeps the loom clear of the contact point.")
+ ],
+ "recall-seal":[
+  step("Inspection","Trace the water path","The simulated water test leaves a trace at the rear access-panel edge.","Record the panel seal as the entry point","Quote a windshield seal","The trace is at the rear access panel."),
+  step("Inspection","Repeat the water test","The revised seal is installed and the new test shows a dry interior.","Record a dry verification pass","Release with no repeat check","The campaign requires a repeat water test.")
+ ],
+ "recall-module":[
+  step("Electrical","Compare software revisions","The scan tool shows the instrument module is on the affected revision.","Select the campaign update for this module","Update the audio module first","The bulletin applies to the instrument module."),
+  step("Electrical","Verify the update","The simulated update completed and the new version matches the bulletin.","Run a startup check and record the version","Close before confirming startup","Both the revision and startup behavior must be verified.")
+ ]
+};
+function stepsFor(job){
+ if(campaignSteps[job.id])return [...campaignSteps[job.id],step("Inspection","File the manufacturer claim","The work is complete. Recall coverage pays the shop directly.","Submit the claim with verification results","Bill the vehicle owner","The manufacturer covers the recall.")];
+ if(job.id==="callback")return [
+  step("Inspection","Review the customer’s return","The customer reports the concern has returned. The original order flagged a rework issue.","Review the prior notes and reproduce the complaint","Open a new customer-paid order","The existing order is covered by shop warranty."),
+  step("Inspection","Complete a second quality check","The corrected work now passes under the same conditions as the complaint.","Record the matching verification and close at no charge","Send out without logging the test","A warranty closure needs documented verification.")
+ ];
+ const steps=baseSteps(job);
+ if(job.variant==null)return steps;
+ return [...steps,step("Inspection","Final quality review","The primary checks passed. A second inspection can catch unresolved rework before delivery.","Run a second quality check","Release on the first checks","Skipping the final review can leave rework issues unresolved.")];
+}
+try{
+ const raw=localStorage.getItem(key);
+ if(raw){
+  const saved=JSON.parse(raw);
+  if(saved.version===1 && ["balance","rep","closed","sequence"].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0)){
+   for(const k of ["balance","rep","closed","sequence"]) state[k]=saved[k];
+   state.equipment=tools.filter(tool=>saved.equipment?.includes(tool.id)).map(tool=>tool.id);
+   for(const field of ["perfect","profit","returns","warrantyCost"]) {
+    if(Number.isSafeInteger(saved[field])&&saved[field]>=0)state[field]=saved[field];
+   }
+   if(Array.isArray(saved.history))state.history=saved.history.filter(record=>record&&allOrders.some(o=>o.id===record.id)&&Number.isInteger(record.vehicle)&&vehicles[record.vehicle]&&Number.isSafeInteger(record.invoice)&&record.invoice>=0).slice(0,12).map(({id,vehicle,invoice})=>({id,vehicle,invoice}));
+   if(Array.isArray(saved.recalls))state.recalls=campaigns.filter(c=>saved.recalls.includes(c.id)).map(c=>c.id);
+   if(Array.isArray(saved.callbacks))state.callbacks=saved.callbacks.filter(item=>item&&Number.isSafeInteger(item.ticket)&&item.ticket>0&&Number.isInteger(item.vehicle)&&vehicles[item.vehicle]&&orders.some(o=>o.id===item.original)).map(({ticket,vehicle,original})=>({ticket,vehicle,original}));
+   const job=saved.active;
+   if(job && allOrders.some(o=>o.id===job.id) && Number.isInteger(job.vehicle) && vehicles[job.vehicle] && Number.isInteger(job.step) && job.step>=0 && job.step<stepsFor(job).length){
+    state.active={id:job.id,vehicle:job.vehicle,step:job.step,mistakes:Number.isSafeInteger(job.mistakes)&&job.mistakes>=0?job.mistakes:0,variant:[0,1].includes(job.variant)?job.variant:null,ticket:Number.isSafeInteger(job.ticket)?job.ticket:0};
+   }
+  }
+ }
+}catch{storage=false}
+
 function locked(order){
  if(state.rep<order.rep)return "Requires "+order.rep+" reputation";
  const tool=tools.find(item=>item.id===requiredTool[order.id]);
  if(tool&&!state.equipment.includes(tool.id))return "Requires "+tool.title;
  return "";
 }
-function start(id){
- const order=orders.find(o=>o.id===id);
+function start(id,ticket=0){
+ const order=allOrders.find(o=>o.id===id);
+ const callback=state.callbacks.find(item=>item.ticket===ticket);
+ if(id==="callback"&&!callback||state.recalls.includes(id))return;
  if(!order||state.active||locked(order)||state.balance<order.parts)return;
- state.active={id,vehicle:selectedVehicle??state.sequence%vehicles.length,step:0,mistakes:0};
+ const vehicle=callback?.vehicle??order.vehicle??selectedVehicle??state.sequence%vehicles.length;
+ const variant=orders.includes(order)?Math.floor(state.sequence/2)%2:null;
+ state.active={id,vehicle,step:0,mistakes:0,variant,ticket:id==="callback"?ticket:state.sequence+1};
  state.sequence++;
  state.balance-=order.parts;
  state.last=null;
@@ -215,28 +271,38 @@ function choose(correct){
  const job=state.active;
  if(!job||tab!=="board")return;
  const steps=stepsFor(job);
- if(!correct){
+ const earlyRelease=!correct&&job.variant!=null&&job.step===steps.length-1;
+ if(!correct&&!earlyRelease){
   job.mistakes++;
   message=steps[job.step].feedback+" Recheck the work card and try again.";
   persist();get("feedback").textContent=message+(storage?"":" Progress could not be saved.");get("feedback").classList.remove("good");return;
  }
  job.step++;
  if(job.step===steps.length){
-  const order=orders.find(o=>o.id===job.id);
+  const order=allOrders.find(o=>o.id===job.id);
+  const recall=campaigns.includes(order), isReturn=order===warranty;
+  const callback=earlyRelease&&job.mistakes>0;
   const bonus=["brakes","fleet"].includes(job.id)&&state.equipment.includes("lift")?15:0;
-  const rework=Math.min(order.labor-12,job.mistakes*8);
+  const rework=Math.min(Math.max(0,order.labor-12),job.mistakes*8);
   const refund=job.id==="charge"&&job.vehicle%2===1?83:0;
-  const invoice=order.parts+order.labor+bonus-rework-refund;
+  const invoice=isReturn?0:order.parts+order.labor+bonus-rework-refund;
+  if(recall)state.recalls.push(job.id);
+  if(isReturn){
+   state.callbacks=state.callbacks.filter(item=>item.ticket!==job.ticket);
+   state.returns++;
+   state.warrantyCost+=order.parts;
+  }
+  if(callback)state.callbacks.push({ticket:job.ticket,vehicle:job.vehicle,original:job.id});
   state.balance+=invoice+refund;
-  state.rep+=job.mistakes===0?3:job.mistakes<3?2:1;
+  state.rep=Math.max(0,state.rep+(callback?-2:isReturn?1:job.mistakes===0?3:job.mistakes<3?2:1));
   state.closed++;
-  if(job.mistakes===0)state.perfect++;
-  state.profit+=invoice+refund-order.parts;
+  if(job.mistakes===0&&!isReturn)state.perfect++;
+  state.profit+=Math.max(0,invoice+refund-order.parts);
   state.history.unshift({id:job.id,vehicle:job.vehicle,invoice});
   state.history.length=Math.min(state.history.length,12);
   state.last={title:order.title,parts:order.parts-refund,labor:order.labor,bonus,rework,invoice,refund};
   state.active=null;
-  message="Vehicle released. Invoice paid.";
+  message=callback?"Customer called back. Reputation dropped by 2. A warranty recheck is waiting on the board.":isReturn?"Warranty recheck resolved. The shop covered the parts.":recall?"Manufacturer claim paid. Campaign closed.":"Vehicle released. Invoice paid.";
  }else{
   message="Step recorded. Continue the work order.";
  }
@@ -252,7 +318,7 @@ function workCard(v){
  return '<details><summary>Vehicle work card</summary><dl><dt>Engine oil</dt><dd>'+v.oil+'</dd><dt>Service fill</dt><dd>'+v.fill+'</dd><dt>Wheel torque</dt><dd>'+v.lug+'</dd><dt>Rotor discard limit</dt><dd>'+v.rotor+' mm</dd></dl><small>Specs belong to these fictional vehicles.</small></details>';
 }
 function render(){
- const job=state.active, order=orders.find(o=>o.id===job?.id), v=vehicles[job?.vehicle??selectedVehicle??state.sequence%vehicles.length];
+ const job=state.active, order=allOrders.find(o=>o.id===job?.id), v=vehicles[job?.vehicle??selectedVehicle??state.sequence%vehicles.length];
  const steps=job?stepsFor(job):[], task=steps[job?.step];
  get("cash").textContent=cash(state.balance);get("rep").textContent=state.rep;get("jobs").textContent=state.closed;
  get("vehicle").textContent=job?v.name+" · "+v.kind:"Service bay";
@@ -269,8 +335,8 @@ function render(){
  if(tab==="career"){
   const next=ranks.find(r=>r.rep>state.rep);
   html='<h2 tabindex="-1">Career record</h2><p class="muted">'+(next?(next.rep-state.rep)+' reputation to '+next.title:'Highest technician rank reached.')+'</p>'+
-   '<dl><dt>Perfect repairs recorded</dt><dd>'+state.perfect+'</dd><dt>Net job earnings recorded</dt><dd>'+cash(state.profit)+'</dd><dt>Equipment installed</dt><dd>'+state.equipment.length+' / '+tools.length+'</dd></dl>'+
-   '<h3>Recent repairs</h3><div class="stack">'+(state.history.map(record=>'<div class="card"><strong>'+vehicles[record.vehicle].name+'</strong><p class="muted">'+orders.find(o=>o.id===record.id).title+' · '+cash(record.invoice)+'</p></div>').join("")||'<p class="muted">Completed repairs will appear here.</p>')+'</div>';
+   '<dl><dt>Perfect repairs recorded</dt><dd>'+state.perfect+'</dd><dt>Paid job earnings before warranty costs</dt><dd>'+cash(state.profit)+'</dd><dt>Equipment installed</dt><dd>'+state.equipment.length+' / '+tools.length+'</dd><dt>Recalls closed</dt><dd>'+state.recalls.length+' / '+campaigns.length+'</dd><dt>Warranty returns resolved</dt><dd>'+state.returns+'</dd><dt>Warranty parts expense</dt><dd>'+cash(state.warrantyCost)+'</dd></dl>'+
+   '<h3>Recent repairs</h3><div class="stack">'+(state.history.map(record=>'<div class="card"><strong>'+vehicles[record.vehicle].name+'</strong><p class="muted">'+allOrders.find(o=>o.id===record.id).title+' · '+cash(record.invoice)+'</p></div>').join("")||'<p class="muted">Completed repairs will appear here.</p>')+'</div>';
  }else if(tab==="shop"){
   html='<h2 tabindex="-1">Shop equipment</h2><p class="muted">Buy tools with earnings to take on more work.</p><div class="stack">'+tools.map(t=>{
    const owned=state.equipment.includes(t.id);
@@ -278,14 +344,22 @@ function render(){
   }).join("")+'</div>';
  }else if(task){
   const flip=(job.step+job.vehicle)%2===1;
-  const choices=flip?[false,true]:[true,false];
-  html='<h2 tabindex="-1">'+order.title+'</h2><p class="muted">Step '+(job.step+1)+' of '+steps.length+'</p><progress aria-label="Work order progress" max="'+steps.length+'" value="'+job.step+'"></progress><div class="card"><h3>'+task.title+'</h3><p>'+task.detail+'</p></div><div class="stack choices">'+choices.map((correct,i)=>'<button data-choose="'+correct+'">'+(correct?task.answer:task.wrong)+'<kbd aria-hidden="true">'+(i+1)+'</kbd></button>').join("")+'</div>'+workCard(v)+'<details><summary>Job checklist</summary><ol>'+steps.map((s,i)=>'<li class="'+(i<job.step?'done':'')+'">'+s.title+(i<job.step?' ✓':'')+'</li>').join("")+'</ol></details>';
+  const review=job.variant!=null&&job.step===steps.length-1;
+  const choices=[{label:task.answer,value:"true"},{label:task.wrong,value:"false"}];
+  if(!review)choices.push({label:"Check the job notes",value:"notes"});
+  if(flip)[choices[0],choices[1]]=[choices[1],choices[0]];
+  html='<h2 tabindex="-1">'+order.title+'</h2><p class="muted">'+(job.id==="callback"?"Warranty recheck on "+(allOrders.find(o=>o.id===state.callbacks.find(item=>item.ticket===job.ticket)?.original)?.title??"the original repair"):order.note)+'</p><p class="muted">Step '+(job.step+1)+' of '+steps.length+' · '+job.mistakes+' rework flags</p><progress aria-label="Work order progress" max="'+steps.length+'" value="'+job.step+'"></progress><div class="card"><h3>'+task.title+'</h3><p>'+task.detail+'</p></div><div class="stack choices">'+choices.map((choice,i)=>'<button data-choose="'+choice.value+'">'+choice.label+'<kbd aria-hidden="true">'+(i+1)+'</kbd></button>').join("")+'</div>'+workCard(v)+'<details><summary>Job checklist</summary><ol>'+steps.map((s,i)=>'<li class="'+(i<job.step?'done':'')+'">'+s.title+(i<job.step?' ✓':'')+'</li>').join("")+'</ol></details>';
  }else{
   const receipt=state.last;
   html='<h2 tabindex="-1">Work orders</h2><p class="muted">Choose a job. Parts are reserved from your shop balance up front.</p>';
   if(receipt){
-   html+='<details class="card" open><summary>Paid invoice · '+receipt.title+'</summary><dl><dt>Parts</dt><dd>'+cash(receipt.parts)+'</dd><dt>Labor</dt><dd>'+cash(receipt.labor)+'</dd><dt>Equipment credit</dt><dd>'+cash(receipt.bonus)+'</dd><dt>Rework deduction</dt><dd>−'+cash(receipt.rework)+'</dd><dt class="total">Customer paid</dt><dd class="total">'+cash(receipt.invoice)+'</dd>'+(receipt.refund?'<dt>Unused parts refund</dt><dd>'+cash(receipt.refund)+'</dd>':'')+'</dl></details>';
+   html+='<details class="card" open><summary>Job statement · '+receipt.title+'</summary><dl><dt>Parts</dt><dd>'+cash(receipt.parts)+'</dd><dt>Labor</dt><dd>'+cash(receipt.labor)+'</dd><dt>Equipment credit</dt><dd>'+cash(receipt.bonus)+'</dd><dt>Rework deduction</dt><dd>−'+cash(receipt.rework)+'</dd><dt class="total">Customer paid</dt><dd class="total">'+cash(receipt.invoice)+'</dd>'+(receipt.refund?'<dt>Unused parts refund</dt><dd>'+cash(receipt.refund)+'</dd>':'')+'</dl></details>';
   }
+  if(state.callbacks.length)html+='<h3>Warranty callbacks</h3><div class="stack job-list">'+state.callbacks.map(item=>'<button data-start="callback" data-ticket="'+item.ticket+'" '+(state.balance<warranty.parts?'disabled':'')+'>'+vehicles[item.vehicle].name+'<small>'+orders.find(o=>o.id===item.original).title+' · Shop covers '+cash(warranty.parts)+' in parts</small></button>').join("")+'</div>';
+  html+='<h3>Manufacturer recalls</h3><div class="stack job-list">'+campaigns.map(c=>{
+   const reason=state.recalls.includes(c.id)?"Campaign closed":locked(c)||(state.balance<c.parts?"Not enough cash for parts":"Manufacturer pays "+cash(c.parts+c.labor));
+   return '<button data-start="'+c.id+'" '+(state.recalls.includes(c.id)||locked(c)||state.balance<c.parts?'disabled':'')+'>'+c.title+'<small>'+c.note+'</small><small>'+reason+'</small></button>';
+  }).join("")+'</div>';
   html+='<label class="vehicle-picker">Vehicle <select id="vehiclePicker"><option value="">Assign next arrival</option>'+vehicles.map((car,i)=>'<option value="'+i+'" '+(selectedVehicle===i?'selected':'')+'>'+car.name+' · '+car.kind+'</option>').join("")+'</select></label>';
   html+='<div class="stack job-list">'+orders.map(o=>{
    const reason=locked(o)||(state.balance<o.parts?"Not enough cash for parts":"Parts reserve "+cash(o.parts)+" · Base labor "+cash(o.labor));
@@ -412,12 +486,17 @@ get("work").onclick=event=>{
  const button=event.target.closest("button");
  if(!button||button.disabled)return;
  const {start:id,buy:tool,choose:answer}=button.dataset;
- if(id){start(id);get("bay").classList.add("arrival");get("work").querySelector("h2").focus()}
+ if(id){start(id,Number(button.dataset.ticket??0));get("bay").classList.add("arrival");get("work").querySelector("h2").focus()}
  if(tool){buy(tool);get("work").querySelector("h2").focus()}
- if(answer!==undefined)perform(answer==="true");
+ if(answer==="notes"){
+  const task=stepsFor(state.active)[state.active.step];
+  const notes=get("work").querySelector("details");
+  notes.open=true;
+  get("feedback").textContent=task.feedback;
+ }else if(answer!==undefined)perform(answer==="true");
 };
 document.addEventListener("keydown",event=>{
- if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||!["1","2"].includes(event.key))return;
+ if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||!["1","2","3"].includes(event.key))return;
  const button=get("work").querySelectorAll("[data-choose]")[Number(event.key)-1];
  if(button){event.preventDefault();button.click()}
 });
