@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jon Clicker</title>
+<style>
+:root{color-scheme:dark;--bg:#101321;--panel:#1a2034;--line:#353e59;--text:#faf4ea;--muted:#bbc3da;--mint:#9affd6;--peach:#ffbf94}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 20% 0%,#343250,transparent 54%),var(--bg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(12px,3vw,34px)}
+header,.row,.tabs{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{margin-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.05em;line-height:1.1}h2{font-size:19px}
+small,.label{color:var(--muted)}.label{font:700 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}
+button,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:#252c45;border-radius:10px}
+button{min-height:42px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:hover:not(:disabled),button[aria-pressed=true]{border-color:var(--mint)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(260px, .87fr) minmax(0,1.13fr);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:clamp(12px,2vw,19px);min-width:0}
+.hero{text-align:center;background:radial-gradient(ellipse at 50% 58%,#493e64,#1a2034 67%);position:relative;overflow:hidden}
+.total{font-size:clamp(31px,6vw,53px);font-weight:850;letter-spacing:-.04em;overflow-wrap:anywhere}
+.sub{display:flex;gap:8px 18px;justify-content:center;flex-wrap:wrap;color:var(--muted)}
+.stage{min-height:235px;display:grid;place-items:center;position:relative;isolation:isolate}
+.core{width:min(176px,65vw);aspect-ratio:1;padding:0;border-radius:50%;border:3px solid #ffe1bd;color:#382449;font-weight:950;font-size:63px;line-height:1;letter-spacing:-.09em;touch-action:manipulation;user-select:none;background:radial-gradient(circle at 34% 24%,#fff2d6,#ffbb98 47%,#dd83ae 84%);box-shadow:0 0 0 10px #ffd7bd22,0 0 0 25px #ffd7bd10,0 13px 52px #ff9dba55;transition:transform .12s}
+.core:hover:not(:disabled){transform:scale(1.04);border-color:#fff0d3}.core:active:not(:disabled){transform:scale(.94)}
+.gain{position:absolute;top:22%;left:50%;color:var(--mint);font-size:26px;font-weight:850;pointer-events:none;animation:rise .65s ease-out forwards}
+@keyframes rise{from{transform:translate(-50%,12px);opacity:1}to{transform:translate(-50%,-38px);opacity:0}}
+.focus{text-align:left;border-top:1px solid var(--line);padding-top:11px}.focus button{color:var(--mint)}
+progress{width:100%;height:12px;accent-color:var(--mint)}
+#notice{min-height:1.5em;color:var(--peach);margin-top:8px}
+.tabs{justify-content:flex-start;margin-bottom:12px}
+.tabs button{flex:1 1 auto}
+.items{display:grid;gap:8px;margin-top:10px}
+.item{padding:10px;border:1px solid var(--line);border-radius:12px;background:#13192a}
+.item>.row{flex-wrap:nowrap}
+.item strong{display:block}
+.item small{display:block}
+.item button{white-space:nowrap}
+.tag{color:var(--mint);font-size:12px}
+details{margin-top:12px;color:var(--muted)}summary{cursor:pointer;color:var(--text)}
+dialog{width:min(490px,calc(100% - 26px));max-height:calc(100% - 26px);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+dialog::backdrop{background:#0b0d19d9}
+dialog p{margin:8px 0}
+textarea{width:100%;min-height:115px;resize:vertical;padding:8px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:690px){.layout{grid-template-columns:1fr}.stage{min-height:207px}}
+@media(prefers-reduced-motion:reduce){.gain{animation:none}.core{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Jon Clicker</h1><p>Start with a spark. Build a studio.</p></div><button id="saveMenu">Saves &amp; stats</button></header>
+<div class="layout">
+<section class="panel hero" aria-label="Spark studio">
+<div class="label" id="era">Back room</div>
+<div class="total" id="balance">0 sparks</div>
+<div class="sub"><span id="rate">0 / sec</span><span id="tapRate">1 / tap</span></div>
+<div class="stage" id="stage"><button id="core" class="core" aria-label="Make sparks">J</button></div>
+<div class="focus">
+<div class="row"><div><strong>Focus burst</strong><br><small id="focusText">Tap the core to charge.</small></div><button id="burst" disabled>Activate 3×</button></div>
+<progress id="charge" max="30" value="0" aria-label="Focus charge"></progress>
+</div>
+<p id="notice" role="status"></p>
+</section>
+<section class="panel" aria-label="Studio management">
+<nav class="tabs" aria-label="Studio sections">
+<button data-view="machines" aria-pressed="true">Machines</button><button data-view="upgrades" aria-pressed="false">Upgrades</button><button data-view="milestones" aria-pressed="false">Milestones</button><button data-view="reboot" aria-pressed="false">Reboot</button>
+</nav>
+<div id="heading" class="row"><h2 id="section">Machines</h2><div id="quantities" aria-label="Purchase quantity"><button data-quantity="1" aria-pressed="true">1</button> <button data-quantity="10" aria-pressed="false">10</button> <button data-quantity="max" aria-pressed="false">Max</button></div></div>
+<p id="description"></p>
+<div id="items" class="items"></div>
+<details><summary>How to play</summary><p>Tap the core to make sparks. Machines generate sparks automatically, and upgrades increase tap power or improve specific machines. Every 30 taps charges a 15-second focus burst. A reboot spends your current studio to earn permanent blueprints. Your save earns up to eight hours of offline production.</p></details>
+</section>
+</div>
+</main>
+<dialog id="saves" aria-labelledby="saveTitle">
+<div class="row"><h2 id="saveTitle">Saves &amp; stats</h2><button id="closeSave" autofocus>Close</button></div>
+<p id="stats"></p><p id="saveStatus" role="status"></p>
+<label for="saveCode">Save code</label><textarea id="saveCode" spellcheck="false" autocapitalize="off"></textarea>
+<div class="row"><button id="saveNow">Save now</button><button id="export">Show export code</button><button id="import">Import code</button></div>
+</dialog>
+<dialog id="rebootDialog" aria-labelledby="rebootTitle">
+<h2 id="rebootTitle">Reboot studio?</h2><p id="rebootText"></p>
+<div class="row"><button id="cancelReboot" autofocus>Keep studio</button><button id="confirmReboot">Reboot studio</button></div>
+</dialog>
+<script>
+"use strict";
+const machines = [
+  {name:"Pocket Dynamo",base:15,rate:.5,note:"A hand-built generator that fits in a drawer."},
+  {name:"Desk Rig",base:110,rate:3,note:"A repurposed desktop with more fans than sense."},
+  {name:"Signal Rack",base:750,rate:16,note:"Routes sparks between benches without losing a packet."},
+  {name:"Neon Loom",base:4900,rate:78,note:"Weaves stray signals into a steady output."},
+  {name:"Relay Tower",base:31000,rate:360,note:"Pulls a clean signal out of the city's interference."},
+  {name:"Pulse Foundry",base:195000,rate:1700,note:"Forges raw energy into standardized spark cells."},
+  {name:"Sky Array",base:1250000,rate:8200,note:"Tracks ion trails above the weather."},
+  {name:"Aurora Engine",base:8200000,rate:42000,note:"Harvests the glow at the edge of the atmosphere."},
+  {name:"Fold Reactor",base:56000000,rate:220000,note:"Runs a second production line inside a folded signal."},
+  {name:"Beacon Fleet",base:390000000,rate:1200000,note:"Links orbital studios into a single network."}
+];
+const eras = [[0,"Back room"],[750,"Neighborhood workshop"],[30000,"City grid"],[1250000,"Upper atmosphere"],[56000000,"Orbital network"],[5000000000,"Deep-space studio"]];
+const tapUpgrades = [
+  {id:"grip",name:"Better contacts",cost:45,tap:1,note:"Gain 1 additional spark per tap."},
+  {id:"stylus",name:"Pulse stylus",cost:240,tap:3,note:"Gain 3 additional sparks per tap."},
+  {id:"loop",name:"Feedback loop",cost:2300,share:.06,note:"Add 6% of production per second to each tap."},
+  {id:"resonance",name:"Resonant core",cost:58000,share:.1,note:"Add another 10% of production per second to taps."},
+  {id:"engine",name:"Magnetic coupling",cost:3700000,share:.18,note:"Add another 18% of production per second to taps."},
+  {id:"star",name:"Stellar feedback",cost:240000000,share:.25,note:"Add another 25% of production per second to taps."}
+];
+const upgrades = [...tapUpgrades,...machines.flatMap((m,i)=>[5,15,35].map((count,tier)=>({
+  id:"m"+i+"-"+count,name:m.name+" · "+["Calibration","Overclock","Redesign"][tier],
+  cost:m.base*[8,36,260][tier],machine:i,count,note:"Doubles "+m.name+" production. Requires "+count+" owned."
+})))].sort((a,b)=>a.cost-b.cost);
+const compact = new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
+const milestoneList = [
+  ...[10,50,150,500,1500,5000].map(n=>({id:"t"+n,name:n+" core taps",test:s=>s.taps>=n})),
+  ...[100,1000,10000,100000,1000000,10000000,100000000,1000000000].map(n=>({id:"l"+n,name:format(n)+" lifetime sparks",test:s=>s.lifetime>=n})),
+  ...[5,20,50,100,250].map(n=>({id:"b"+n,name:"Own "+n+" machines at once",test:s=>machineCount(s)>=n})),
+  ...[1,3,10].map(n=>({id:"r"+n,name:n+(n===1?" studio reboot":" studio reboots"),test:s=>s.reboots>=n}))
+];
+const key = "jon-clicker-v1";
+const offlineCap = 8*60*60;
+const prestigeBase = 1000000;
+const maxNumber = 1e100;
+const maxOwned = 1000;
+const get = id=>document.getElementById(id);
+
+function format(n) {
+  if (n>=1e15) return n.toExponential(2);
+  if (n>=1e3) return compact.format(n);
+  return n.toLocaleString("en",{maximumFractionDigits:n<10?1:0});
+}
+function fresh(now=Date.now()) {
+  return {version:1,sparks:0,run:0,lifetime:0,taps:0,owned:machines.map(()=>0),upgrades:[],milestones:[],blueprints:0,reboots:0,focus:0,burstUntil:0,savedAt:now};
+}
+function validate(data) {
+  if (!data || data.version!==1 || !Array.isArray(data.owned) || data.owned.length!==machines.length || !Array.isArray(data.upgrades) || !Array.isArray(data.milestones)) throw Error("Invalid save format");
+  for (const field of ["sparks","run","lifetime","taps","blueprints","reboots","focus","burstUntil","savedAt"]) {
+    if (!Number.isFinite(data[field]) || data[field]<0 || data[field]>maxNumber) throw Error("Invalid save number");
+  }
+  for (const field of ["taps","blueprints","reboots","focus","burstUntil","savedAt"]) {
+    if (!Number.isInteger(data[field])) throw Error("Invalid save count");
+  }
+  if (data.focus>30 || data.sparks>data.run || data.run>data.lifetime || data.owned.some(n=>!Number.isInteger(n)||n<0||n>maxOwned)) throw Error("Invalid save progress");
+  const clean = {...fresh()};
+  for (const field of Object.keys(clean)) clean[field]=data[field];
+  clean.upgrades=[...new Set(data.upgrades)].filter(id=>upgrades.some(u=>u.id===id));
+  clean.milestones=[...new Set(data.milestones)].filter(id=>milestoneList.some(m=>m.id===id));
+  return clean;
+}
+function machineCount(s) {return s.owned.reduce((a,b)=>a+b,0)}
+function economy(s) {
+  const bought=new Set(s.upgrades);
+  const multipliers=machines.map(()=>1);
+  let flat=1,share=0;
+  for(const upgrade of upgrades) if(bought.has(upgrade.id)) {
+    if(upgrade.machine!==undefined) multipliers[upgrade.machine]*=2;
+    flat+=upgrade.tap??0;
+    share+=upgrade.share??0;
+  }
+  const bonus=1+s.blueprints*.12+s.milestones.length*.01;
+  const rates=machines.map((m,i)=>m.rate*multipliers[i]*bonus);
+  const rate=rates.reduce((sum,n,i)=>sum+n*s.owned[i],0);
+  return {rate,tap:flat*bonus+rate*share,rates};
+}
+function earn(s,n) {
+  s.sparks=Math.min(maxNumber,s.sparks+n);
+  s.run=Math.min(maxNumber,s.run+n);
+  s.lifetime=Math.min(maxNumber,s.lifetime+n);
+}
+function settle(s,now,offline=false,rate=economy(s).rate) {
+  const seconds=Math.min(offlineCap,Math.max(0,(now-s.savedAt)/1000));
+  if (now<s.savedAt) return 0;
+  const burstTime=offline?0:Math.min(seconds,Math.max(0,(s.burstUntil-s.savedAt)/1000));
+  const gained=rate*(seconds+2*burstTime);
+  earn(s,gained);
+  s.savedAt=now;
+  if(offline) s.burstUntil=0;
+  return gained;
+}
+function readSave() {
+  try {
+    const raw=localStorage.getItem(key);
+    if(raw)return validate(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+  return fresh();
+}
+const loaded=readSave();
+let state=loaded??fresh();
+let view="machines", quantity=1;
+let production=economy(state);
+let persisted=false;
+const notice=get("notice");
+function notify(message) {notice.textContent=message}
+function save(manual=false) {
+  try {
+    localStorage.setItem(key,JSON.stringify(state));
+    persisted=true;
+    if(manual)get("saveStatus").textContent="Saved in this browser.";
+  } catch {
+    persisted=false;
+    if(manual)get("saveStatus").textContent="Browser storage is unavailable. Use your export code to keep a backup.";
+    else if(!notice.textContent)notify("Browser storage unavailable. Export a save from Saves & stats.");
+  }
+}
+function batch(index,amount,balance=state.sparks,owned=state.owned[index]) {
+  let count=0,cost=0;
+  const limit=Math.min(maxOwned-owned,amount==="max"?maxOwned:amount);
+  while(count<limit) {
+    const next=Math.ceil(machines[index].base*1.15**(owned+count));
+    if(amount==="max" && cost+next>balance)break;
+    cost+=next;
+    count++;
+  }
+  return {cost,count};
+}
+function milestoneCheck() {
+  const newOnes=milestoneList.filter(m=>!state.milestones.includes(m.id)&&m.test(state));
+  if(!newOnes.length)return false;
+  state.milestones.push(...newOnes.map(m=>m.id));
+  notify("Milestone earned: "+newOnes.at(-1).name);
+  return true;
+}
+function refreshEconomy() {production=economy(state)}
+function advance(now=Date.now()) {
+  settle(state,now,false,production.rate);
+  if(milestoneCheck()) {
+    refreshEconomy();
+    save();
+  }
+}
+function buyMachine(index) {
+  advance();
+  const {cost,count}=batch(index,quantity);
+  if(!count||cost>state.sparks)return;
+  state.sparks-=cost;
+  state.owned[index]+=count;
+  notify("Added "+count+" × "+machines[index].name+".");
+  changed();
+}
+function available(upgrade) {return upgrade.machine===undefined||state.owned[upgrade.machine]>=upgrade.count}
+function buyUpgrade(upgrade) {
+  advance();
+  if(!available(upgrade)||state.sparks<upgrade.cost||state.upgrades.includes(upgrade.id))return;
+  state.sparks-=upgrade.cost;
+  state.upgrades.push(upgrade.id);
+  notify("Installed "+upgrade.name+".");
+  changed();
+}
+function changed() {
+  milestoneCheck();
+  refreshEconomy();
+  save();
+  sync();
+}
+function active(now=Date.now()) {return now<state.burstUntil}
+function tap() {
+  advance();
+  const n=production.tap*(active()?3:1);
+  earn(state,n);
+  state.taps++;
+  if(!active())state.focus=Math.min(30,state.focus+1);
+  const previous=get("stage").querySelector(".gain");
+  previous?.remove();
+  const pop=document.createElement("span");
+  pop.className="gain";
+  pop.setAttribute("aria-hidden","true");
+  pop.textContent="+"+format(n);
+  get("stage").append(pop);
+  setTimeout(()=>pop.remove(),650);
+  changed();
+}
+function burst() {
+  advance();
+  if(state.focus<30||active())return;
+  state.focus=0;
+  state.burstUntil=Date.now()+15000;
+  notify("Focus burst active. Taps and machines are running at 3×.");
+  changed();
+}
+function blueprintGain() {return Math.floor(Math.sqrt(state.run/prestigeBase))}
+function reboot() {
+  advance();
+  const gain=blueprintGain();
+  if(!gain)return;
+  const {lifetime,taps,milestones,blueprints,reboots}=state;
+  state={...fresh(),lifetime,taps,milestones,blueprints:blueprints+gain,reboots:reboots+1,sparks:15,run:0};
+  state.run=state.sparks;
+  state.lifetime=Math.min(maxNumber,state.lifetime+state.sparks);
+  get("rebootDialog").close();
+  notify("Reboot complete. "+gain+" permanent blueprint"+(gain===1?"":"s")+" added.");
+  changed();
+}
+const entries=new Map();
+function item(id,title,note,action) {
+  const node=document.createElement("article");
+  node.className="item";
+  const row=document.createElement("div");
+  row.className="row";
+  const info=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent=title;
+  const detail=document.createElement("small");
+  detail.textContent=note;
+  const tag=document.createElement("span");
+  tag.className="tag";
+  info.append(name,detail,tag);
+  row.append(info);
+  let button;
+  if(action) {
+    button=document.createElement("button");
+    button.onclick=action;
+    row.append(button);
+  }
+  node.append(row);
+  entries.set(id,{node,tag,button});
+  get("items").append(node);
+}
+function text(id,value) {
+  const node=get(id);
+  if(node.textContent!==value)node.textContent=value;
+}
+function entryText(node,value) {
+  if(node.textContent!==value)node.textContent=value;
+}
+function setView(next) {
+  view=next;
+  get("quantities").hidden=view!=="machines";
+  for(const tab of document.querySelectorAll("[data-view]"))tab.setAttribute("aria-pressed",String(tab.dataset.view===view));
+  text("section",{machines:"Machines",upgrades:"Upgrades",milestones:"Milestones",reboot:"Studio reboot"}[view]);
+  text("description",{
+    machines:"Build machines to generate sparks while you play or step away.",
+    upgrades:"Buy permanent improvements for this studio.",
+    milestones:"Each earned milestone adds a permanent 1% bonus to taps and machines.",
+    reboot:"Earn blueprints for a permanent 12% bonus each. A new studio starts with 15 sparks."
+  }[view]);
+  get("items").replaceChildren();
+  entries.clear();
+  if(view==="machines")machines.forEach((m,i)=>item(i,m.name,m.note,()=>buyMachine(i)));
+  if(view==="upgrades")upgrades.forEach(u=>item(u.id,u.name,u.note,()=>buyUpgrade(u)));
+  if(view==="milestones")milestoneList.forEach(m=>item(m.id,m.name,""));
+  if(view==="reboot")item("reboot","Blueprints","Reboot clears sparks, machines, upgrades and focus. Lifetime stats and milestones carry over.",()=>{
+    advance();
+    const gain=blueprintGain();
+    if(!gain)return;
+    text("rebootText","This studio will be replaced by a new one. You'll earn "+format(gain)+" permanent blueprint"+(gain===1?"":"s")+".");
+    get("rebootDialog").showModal();
+  });
+  sync();
+}
+function sync() {
+  const now=Date.now(), multiplier=active(now)?3:1;
+  text("balance",format(state.sparks)+" sparks");
+  text("rate",format(production.rate*multiplier)+" / sec");
+  text("tapRate",format(production.tap*multiplier)+" / tap");
+  text("era",[...eras].reverse().find(([n])=>state.run>=n)[1]);
+  text("focusText",active(now)?Math.ceil((state.burstUntil-now)/1000)+"s left at 3×":state.focus+"/30 taps");
+  get("charge").value=state.focus;
+  get("burst").disabled=active(now)||state.focus<30;
+  if(view==="machines")machines.forEach((m,i)=>{
+    const {node,tag,button}=entries.get(i);
+    node.hidden=state.owned[i]===0 && i>0 && state.run<m.base*.36 && state.owned[i-1]===0;
+    if(node.hidden)return;
+    const {count,cost}=batch(i,quantity);
+    entryText(tag,state.owned[i]+" owned · "+format(production.rates[i])+" / sec each");
+    button.disabled=!count||cost>state.sparks;
+    entryText(button,state.owned[i]>=maxOwned?"At capacity":count?"×"+count+" · "+format(cost):"Need "+format(batch(i,1).cost));
+  });
+  if(view==="upgrades")upgrades.forEach(u=>{
+    const {node,tag,button}=entries.get(u.id), bought=state.upgrades.includes(u.id), ready=available(u);
+    node.hidden=!bought && state.run<u.cost*.35 && !(u.machine!==undefined && ready);
+    if(node.hidden)return;
+    entryText(tag,bought?"Installed":ready?"Ready":"Locked");
+    button.disabled=bought||!ready||state.sparks<u.cost;
+    entryText(button,bought?"Installed":format(u.cost)+" sparks");
+  });
+  if(view==="milestones")milestoneList.forEach(m=>entryText(entries.get(m.id).tag,state.milestones.includes(m.id)?"Earned":"In progress"));
+  if(view==="reboot"){
+    const {tag,button}=entries.get("reboot"), gain=blueprintGain();
+    entryText(tag,format(state.blueprints)+" owned · "+format(state.reboots)+" reboots · "+format(state.run)+" sparks earned this run");
+    button.disabled=!gain;
+    entryText(button,gain?"Reboot · +"+format(gain):"Unlocks at 1M");
+  }
+  if(get("saves").open)text("stats",format(state.lifetime)+" lifetime sparks · "+format(state.taps)+" taps · "+state.milestones.length+"/"+milestoneList.length+" milestones");
+}
+const returned=settle(state,Date.now(),true,production.rate);
+if(returned>=1)notify("Welcome back. Your machines earned "+format(returned)+" sparks while you were away.");
+else if(!loaded)notify("The browser save couldn’t be read. You can restore a backup in Saves & stats.");
+milestoneCheck();
+refreshEconomy();
+if(loaded)save();
+setView(view);
+get("core").onclick=tap;
+get("burst").onclick=burst;
+for(const tab of document.querySelectorAll("[data-view]"))tab.onclick=()=>setView(tab.dataset.view);
+for(const button of document.querySelectorAll("[data-quantity]"))button.onclick=()=>{
+  quantity=button.dataset.quantity==="max"?"max":Number(button.dataset.quantity);
+  for(const other of document.querySelectorAll("[data-quantity]"))other.setAttribute("aria-pressed",String(other===button));
+  sync();
+};
+get("saveMenu").onclick=()=>{
+  get("saveStatus").textContent=persisted?"Progress autosaves in this browser.":"Export a code to back up your progress.";
+  get("saves").showModal();
+  sync();
+};
+get("closeSave").onclick=()=>get("saves").close();
+get("saveNow").onclick=()=>{advance();save(true);sync()};
+get("export").onclick=()=>{
+  advance();
+  get("saveCode").value=JSON.stringify(state);
+  get("saveCode").focus();
+  get("saveCode").select();
+  text("saveStatus","Copy this code somewhere safe.");
+};
+get("import").onclick=()=>{
+  const input=get("saveCode").value.trim();
+  let imported;
+  try {
+    if(input.length>20000)throw Error("Too long");
+    imported=validate(JSON.parse(input));
+  } catch {
+    text("saveStatus","That code is invalid. Your current save is still intact.");
+    return;
+  }
+  if(!window.confirm("Replace your current studio with this save?"))return;
+  settle(imported,Date.now(),true);
+  state=imported;
+  changed();
+  text("saveStatus",persisted?"Save imported.":"Save imported for this session. Browser storage is unavailable.");
+};
+get("cancelReboot").onclick=()=>get("rebootDialog").close();
+get("confirmReboot").onclick=reboot;
+setInterval(()=>{advance();sync()},200);
+setInterval(()=>{advance();save()},5000);
+window.addEventListener("pagehide",()=>{advance();save()});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){advance();save()}
+});
+</script>
+</body>
+</html>
