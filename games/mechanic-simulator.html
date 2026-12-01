@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechanic Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#101417;--surface:#1b2227;--line:#364249;--ink:#f5f1e9;--muted:#b5c0c4;--accent:#ffb655;--green:#9de5bf}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#293238,var(--bg) 64%);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:clamp(14px,3vw,34px)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,6vw,65px);line-height:.98;letter-spacing:-.065em}h2{font-size:23px;letter-spacing:-.035em}h3{font-size:17px}.label{font:700 11px/1.4 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}.muted,small{color:var(--muted)}
+header,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}header{margin-bottom:18px}.stats{display:flex;flex-wrap:wrap;gap:7px}.stat{padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.stat small{display:block}.stat strong{font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;align-items:start;gap:14px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.pad{padding:clamp(12px,2vw,19px)}.bayhead{padding:10px 14px}canvas{display:block;width:100%;height:auto;background:#101616}.readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:11px}.reading{padding:8px;background:#141a1e;border-radius:6px;overflow-wrap:anywhere}.reading small{display:block}
+.stack{display:grid;gap:9px;margin-top:12px}.card{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#161c20}.card p{margin:4px 0}.job-list button,.choices button{width:100%;text-align:left}.choices button{display:flex;align-items:center;justify-content:space-between;gap:10px}.choices kbd{font:inherit;color:var(--accent)}.job-list button small{display:block}
+button{border:1px solid var(--line);border-radius:7px;padding:9px 11px;min-height:42px;color:inherit;background:#252e34;font:700 14px system-ui;cursor:pointer;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--accent);background:#303941}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{cursor:default;opacity:.55}.primary{background:var(--accent);color:#28190a;border-color:transparent}.primary:hover:not(:disabled){background:#ffc97f}
+progress{width:100%;accent-color:var(--accent);height:10px}.feedback{margin-top:10px;min-height:1.5em;color:var(--accent)}.good{color:var(--green)}ol{margin:7px 0 0;padding-left:23px}li{padding:3px 0}.done{color:var(--green)}details{margin-top:12px}summary{cursor:pointer;font-weight:700}dl{display:grid;grid-template-columns:1fr auto;gap:3px 14px;margin:10px 0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.total{border-top:1px solid var(--line);padding-top:8px}.nav{margin:0 0 12px}.nav button[aria-pressed=true]{border-color:var(--accent)}[hidden]{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.readings{padding:8px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="label">Juniper Motor Works</div><h1>Mechanic Simulator</h1></div><div class="stats"><div class="stat"><small>Shop balance</small><strong id="cash"></strong></div><div class="stat"><small>Reputation</small><strong id="rep"></strong></div><div class="stat"><small>Jobs closed</small><strong id="jobs"></strong></div></div></header>
+<div class="layout">
+<section class="panel" aria-label="Service bay">
+<div class="row bayhead"><strong id="vehicle">Service bay</strong><span class="label" id="area">Bay 01 · Idle</span></div>
+<canvas id="bay" width="900" height="500" aria-hidden="true"></canvas>
+<div id="readings" class="readings"></div>
+</section>
+<section class="panel pad" aria-label="Shop workstation">
+<div class="row nav"><div class="label" id="workLabel">Workstation</div><div><button id="boardTab" aria-pressed="true">Work orders</button> <button id="shopTab" aria-pressed="false">Shop</button></div></div>
+<div id="work"></div>
+<p id="feedback" class="feedback" role="status"></p>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const vehicles = [
+ {name:"2018 Alder B4",kind:"2.0 L sedan",miles:68420,color:"#b76643",oil:"5W-30",fill:"4.6 L",lug:"108 N·m",rotor:23},
+ {name:"2021 Mesa Trail",kind:"2.4 L crossover",miles:41780,color:"#598c99",oil:"0W-20",fill:"5.1 L",lug:"120 N·m",rotor:25},
+ {name:"2016 Northline 150",kind:"3.5 L pickup",miles:108260,color:"#a6a16b",oil:"5W-30",fill:"5.7 L",lug:"135 N·m",rotor:28},
+ {name:"2023 Harbor S",kind:"1.5 L hatchback",miles:24210,color:"#9a789d",oil:"0W-16",fill:"3.8 L",lug:"103 N·m",rotor:21}
+];
+const orders = [
+ {id:"oil",title:"Oil & filter service",rep:0,parts:32,labor:56,note:"Maintenance reminder is on. Customer requests oil and filter."},
+ {id:"brakes",title:"Front brake service",rep:0,parts:104,labor:152,note:"Grinding under braking. Inspect both sides of the front axle."},
+ {id:"charge",title:"Charging-system diagnosis",rep:3,parts:112,labor:180,note:"Battery warning stays on while driving. Diagnose before ordering parts."},
+ {id:"fleet",title:"Fleet inspection & service",rep:8,parts:127,labor:252,note:"Fleet vehicle due for oil service. Driver reports a brake vibration."}
+];
+const tools = [
+ {id:"meter",title:"Digital multimeter",cost:65,note:"Required for charging-system diagnosis."},
+ {id:"lift",title:"Lift inspection lights",cost:115,note:"Adds a $15 labor credit to each completed brake or fleet order."},
+ {id:"scanner",title:"Fleet scan tablet",cost:180,note:"Required for fleet orders and their inspection report."}
+];
+const get=id=>document.getElementById(id);
+const cash=n=>"$"+n.toLocaleString("en-US");
+const key="jonblocked.mechanic.v1";
+function newShop(){return {balance:210,rep:0,closed:0,sequence:0,equipment:[],active:null,last:null}}
+let state=newShop(), storage=true, tab="board", message="";
+try{
+ const raw=localStorage.getItem(key);
+ if(raw){
+  const saved=JSON.parse(raw);
+  if(saved.version===1 && ["balance","rep","closed","sequence"].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0)){
+   for(const k of ["balance","rep","closed","sequence"]) state[k]=saved[k];
+   state.equipment=tools.filter(tool=>saved.equipment?.includes(tool.id)).map(tool=>tool.id);
+   const job=saved.active;
+   if(job && orders.some(o=>o.id===job.id) && Number.isInteger(job.vehicle) && vehicles[job.vehicle] && Number.isInteger(job.step) && job.step>=0 && job.step<stepsFor(job).length){
+    state.active={id:job.id,vehicle:job.vehicle,step:job.step,mistakes:Number.isSafeInteger(job.mistakes)&&job.mistakes>=0?job.mistakes:0};
+   }
+  }
+ }
+}catch{storage=false}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify({version:1,...state,last:null}));storage=true}
+ catch{storage=false}
+}
+function step(area,title,detail,answer,wrong,feedback){
+ return {area,title,detail,answer,wrong,feedback};
+}
+function oil(v){
+ return [
+  step("Engine","Inspect the service record","Match the new oil to this vehicle’s simulated work card.","Select "+v.oil,"Select "+(v.oil==="5W-30"?"0W-20":"5W-30"),"The grade on the work card is "+v.oil+"."),
+  step("Underbody","Drain the old oil","The oil sample is dark. Choose where it goes.","Place the recovery pan","Let oil drain onto the bay floor","Used oil belongs in the recovery container."),
+  step("Underbody","Replace the filter","The seal on the removed filter is still attached to the housing.","Remove the old seal","Stack the new seal onto the old one","Two seals can cause a pressure leak."),
+  step("Engine","Refill the engine","The work card shows the design fill. The dipstick check comes next.","Fill with "+v.fill,"Fill with 6.5 L","The simulated service fill is "+v.fill+"."),
+  step("Engine","Verify oil service","The engine has completed its short simulated verification cycle.","Check level and inspect for leaks","Reset the reminder without an inspection","Check the fill and filter housing before clearing the reminder.")
+ ];
+}
+function brakes(v,worn){
+ const actual=(v.rotor+(worn?-.6:1.4)).toFixed(1);
+ return [
+  step("Wheel","Inspect the front axle","Inner pad is 2.1 mm. Rotor measures "+actual+" mm against a "+v.rotor.toFixed(1)+" mm discard limit.",
+   worn?"Replace pads and rotors as an axle set":"Replace pads and retain the in-spec rotors",
+   worn?"Install pads over the undersize rotors":"Replace only the thinner pad",
+   worn?"The rotor is below its discard limit.":"Both sides of the axle need matching pads in this simulation."),
+  step("Wheel","Inspect the caliper slides","The inner pad is worn faster than the outer pad and one slide is stiff.","Service the slide and check the boot","Ignore the uneven wear","The sticking slide can cause repeat wear."),
+  step("Wheel","Seat the replacement pads","Finish the assembly, then verify wheel fastening against this work card.","Log "+v.lug+" wheel torque","Log an unverified impact-gun setting","Use the work-card value for this simulated vehicle."),
+  step("Inspection","Verify braking","The simulated pedal was soft after the caliper was moved.","Check pedal firmness before the test drive","Release the vehicle without a pedal check","A stationary pedal check comes before the rolling inspection.")
+ ];
+}
+function charging(job){
+ const loose=job.vehicle%2===1;
+ return [
+  step("Electrical","Check base voltage","Key off. Battery posts measure 12.5 V.","Record the reading and test the running circuit","Order a battery based on the complaint","The resting reading alone does not identify the fault."),
+  step("Electrical","Compare both ends of the circuit",
+   loose?"At idle the alternator reads 14.2 V, but the battery reads 12.1 V.":"At idle the alternator and battery both read 12.1 V. Belt and wiring checks passed.",
+   loose?"Trace voltage drop at the charge terminal":"Test the alternator output","Replace the battery without further tests","Use the readings to isolate where the charge is being lost."),
+  step("Electrical","Resolve the fault",loose?"The terminal is loose and discolored. The generator is producing output.":"Load test confirms the generator cannot maintain output.",
+   loose?"Replace the damaged terminal":"Replace the failed generator",loose?"Replace the working generator":"Clear the battery warning only","The repair must address the failed circuit component."),
+  step("Inspection","Run the load test","With electrical loads on, the battery now reads 14.1 V.","Log the stable loaded voltage","Close the order without recording results","A recorded verification completes the diagnostic order.")
+ ];
+}
+function stepsFor(job){
+ const v=vehicles[job.vehicle];
+ if(job.id==="oil")return oil(v);
+ if(job.id==="brakes")return brakes(v,true);
+ if(job.id==="charge")return charging(job);
+ return [...oil(v),...brakes(v,false),step("Inspection","Close the fleet inspection","The tablet shows no active faults. Check both services before handoff.","Attach the inspection report","Skip the fleet report","The fleet customer requires the readiness report.")];
+}
+function locked(order){
+ if(state.rep<order.rep)return "Requires "+order.rep+" reputation";
+ if(order.id==="charge"&&!state.equipment.includes("meter"))return "Requires a multimeter";
+ if(order.id==="fleet"&&!state.equipment.includes("scanner"))return "Requires a fleet scan tablet";
+ return "";
+}
+function start(id){
+ const order=orders.find(o=>o.id===id);
+ if(!order||state.active||locked(order)||state.balance<order.parts)return;
+ state.active={id,vehicle:state.sequence++%vehicles.length,step:0,mistakes:0};
+ state.balance-=order.parts;
+ state.last=null;
+ message="Parts reserved. Follow the work order.";
+ persist();render();
+}
+function choose(correct){
+ const job=state.active;
+ if(!job||tab!=="board")return;
+ const steps=stepsFor(job);
+ if(!correct){
+  job.mistakes++;
+  message=steps[job.step].feedback+" Recheck the work card and try again.";
+  persist();get("feedback").textContent=message+(storage?"":" Progress could not be saved.");get("feedback").classList.remove("good");return;
+ }
+ job.step++;
+ if(job.step===steps.length){
+  const order=orders.find(o=>o.id===job.id);
+  const bonus=["brakes","fleet"].includes(job.id)&&state.equipment.includes("lift")?15:0;
+  const rework=Math.min(order.labor-12,job.mistakes*8);
+  const refund=job.id==="charge"&&job.vehicle%2===1?83:0;
+  const invoice=order.parts+order.labor+bonus-rework-refund;
+  state.balance+=invoice+refund;
+  state.rep+=job.mistakes===0?3:job.mistakes<3?2:1;
+  state.closed++;
+  state.last={title:order.title,parts:order.parts-refund,labor:order.labor,bonus,rework,invoice,refund};
+  state.active=null;
+  message="Vehicle released. Invoice paid.";
+ }else{
+  message="Step recorded. Continue the work order.";
+ }
+ persist();render();get("work").querySelector("h2").focus();
+}
+function buy(id){
+ const tool=tools.find(t=>t.id===id);
+ if(!tool||state.balance<tool.cost||state.equipment.includes(id))return;
+ state.balance-=tool.cost;state.equipment.push(id);
+ message=tool.title+" installed.";persist();render();
+}
+function workCard(v){
+ return '<details><summary>Vehicle work card</summary><dl><dt>Engine oil</dt><dd>'+v.oil+'</dd><dt>Service fill</dt><dd>'+v.fill+'</dd><dt>Wheel torque</dt><dd>'+v.lug+'</dd><dt>Rotor discard limit</dt><dd>'+v.rotor+' mm</dd></dl><small>Specs belong to these fictional vehicles.</small></details>';
+}
+function render(){
+ const job=state.active, order=orders.find(o=>o.id===job?.id), v=vehicles[job?.vehicle??state.sequence%vehicles.length];
+ const steps=job?stepsFor(job):[], task=steps[job?.step];
+ get("cash").textContent=cash(state.balance);get("rep").textContent=state.rep;get("jobs").textContent=state.closed;
+ get("vehicle").textContent=job?v.name+" · "+v.kind:"Service bay";
+ get("area").textContent=task?task.area:"Bay 01 · Idle";
+ get("boardTab").setAttribute("aria-pressed",String(tab==="board"));
+ get("shopTab").setAttribute("aria-pressed",String(tab==="shop"));
+ get("readings").innerHTML=job?[
+  ["Odometer",v.miles.toLocaleString("en-US")+" mi"],["Work order",order.title],["Inspection",job.step+" / "+steps.length+" checked"]
+ ].map(([label,value])=>'<div class="reading"><small>'+label+'</small><strong>'+value+'</strong></div>').join(""):'<div class="reading"><small>Next vehicle</small><strong>'+v.name+'</strong></div>';
+ let html;
+ if(tab==="shop"){
+  html='<h2 tabindex="-1">Shop equipment</h2><p class="muted">Buy tools with earnings to take on more work.</p><div class="stack">'+tools.map(t=>{
+   const owned=state.equipment.includes(t.id);
+   return '<div class="card"><h3>'+t.title+'</h3><p class="muted">'+t.note+'</p><button data-buy="'+t.id+'" '+(owned||state.balance<t.cost?'disabled':'')+'>'+(owned?'Installed':'Buy · '+cash(t.cost))+'</button></div>';
+  }).join("")+'</div>';
+ }else if(task){
+  const flip=(job.step+job.vehicle)%2===1;
+  const choices=flip?[false,true]:[true,false];
+  html='<h2 tabindex="-1">'+order.title+'</h2><p class="muted">Step '+(job.step+1)+' of '+steps.length+'</p><progress aria-label="Work order progress" max="'+steps.length+'" value="'+job.step+'"></progress><div class="card"><h3>'+task.title+'</h3><p>'+task.detail+'</p></div><div class="stack choices">'+choices.map((correct,i)=>'<button data-choose="'+correct+'">'+(correct?task.answer:task.wrong)+'<kbd aria-hidden="true">'+(i+1)+'</kbd></button>').join("")+'</div>'+workCard(v)+'<details><summary>Job checklist</summary><ol>'+steps.map((s,i)=>'<li class="'+(i<job.step?'done':'')+'">'+s.title+(i<job.step?' ✓':'')+'</li>').join("")+'</ol></details>';
+ }else{
+  const receipt=state.last;
+  html='<h2 tabindex="-1">Work orders</h2><p class="muted">Choose a job. Parts are reserved from your shop balance up front.</p>';
+  if(receipt){
+   html+='<details class="card" open><summary>Paid invoice · '+receipt.title+'</summary><dl><dt>Parts</dt><dd>'+cash(receipt.parts)+'</dd><dt>Labor</dt><dd>'+cash(receipt.labor)+'</dd><dt>Equipment credit</dt><dd>'+cash(receipt.bonus)+'</dd><dt>Rework deduction</dt><dd>−'+cash(receipt.rework)+'</dd><dt class="total">Customer paid</dt><dd class="total">'+cash(receipt.invoice)+'</dd>'+(receipt.refund?'<dt>Unused parts refund</dt><dd>'+cash(receipt.refund)+'</dd>':'')+'</dl></details>';
+  }
+  html+='<div class="stack job-list">'+orders.map(o=>{
+   const reason=locked(o)||(state.balance<o.parts?"Not enough cash for parts":"Parts reserve "+cash(o.parts)+" · Base labor "+cash(o.labor));
+   return '<button data-start="'+o.id+'" '+(locked(o)||state.balance<o.parts?'disabled':'')+'>'+o.title+'<small>'+o.note+'</small><small>'+reason+'</small></button>';
+  }).join("")+'</div>';
+ }
+ get("work").innerHTML=html;
+ get("feedback").classList.toggle("good", storage);
+ get("feedback").textContent=message|| (storage?"Progress saves in this browser.":"Browser storage unavailable. This session will not save.");
+ if(message&&!storage)get("feedback").textContent+=" Progress could not be saved.";
+ paint(v,task?.area,!!job);
+}
+const ctx=get("bay").getContext("2d");
+function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function oval(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
+function label(value,x,y,color="#c8d2d6",size=17){
+ ctx.fillStyle=color;ctx.font="700 "+size+"px monospace";ctx.fillText(value,x,y);
+}
+function wheel(x,y){
+ oval(x,y,63,64,"#111417");oval(x,y,44,45,"#4d575c");oval(x,y,32,33,"#202a30");
+ for(let i=0;i<5;i++){
+  const angle=i*Math.PI*2/5;
+  oval(x+Math.cos(angle)*21,y+Math.sin(angle)*21,5,5,"#b2bdc0");
+ }
+ oval(x,y,10,10,"#89969c");
+}
+function vehicleDrawing(v){
+ const y=268;
+ oval(464,395,322,33,"#090d10");
+ polygon([[140,y+60],[152,y+17],[252,y-4],[315,y-62],[507,y-68],[622,y-14],[744,y+4],[787,y+45],[779,y+89],[147,y+89]],v.color);
+ polygon([[282,y-8],[330,y-53],[498,y-58],[587,y-16],[575,y-5]],"#1c333b");
+ polygon([[426,y-57],[443,y-57],[457,y-6],[439,y-6]],"#39494e");
+ polygon([[145,y+59],[780,y+50],[779,y+89],[147,y+89]],"#19242b");
+ box(148,y+34,33,12,"#ff9866");box(744,y+17,31,10,"#e9ece1");box(463,y+10,31,5,"#ded5c6");
+ wheel(264,y+79);wheel(659,y+79);
+}
+function closeup(area,v){
+ box(126,95,648,307,"#263036");box(139,108,622,281,"#131b20");
+ if(area==="Wheel"){
+  oval(441,247,132,129,"#363f44");oval(441,247,113,111,"#9aa3a4");oval(441,247,87,85,"#555e61");oval(441,247,55,54,"#8f999c");
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;oval(441+Math.cos(a)*35,247+Math.sin(a)*35,7,7,"#283338")}
+  polygon([[513,146],[604,141],[641,176],[641,277],[613,300],[539,287],[560,255],[562,182]],"#b77349");
+  label("ROTOR / CALIPER",156,366);
+ }else if(area==="Underbody"){
+  box(206,126,459,135,"#596369");box(225,142,421,108,"#363f44");
+  for(let i=0;i<11;i++)box(246+i*35,158,8,82,"#515d61");
+  oval(512,259,18,9,"#a6aba7");oval(512,299,4,13,"#b97737");oval(512,321,3,7,"#b97737");
+  polygon([[334,340],[671,340],[643,376],[363,376]],"#42515a");oval(509,344,117,9,"#4c3222");
+  label("SUMP / RECOVERY PAN",153,367);
+ }else if(area==="Electrical"){
+  box(193,165,237,140,"#2e4149");box(213,177,197,111,"#465a61");box(237,147,26,23,"#c66c50");box(352,147,26,23,"#b4bebf");
+  box(545,132,116,205,"#b77e46");box(557,151,92,66,"#21403b");
+  label("V DC",574,190,"#a8e3c0");oval(602,268,28,29,"#313f45");
+  label("BATTERY",259,249);label("+",245,167,"#fff");
+ }else{
+  box(202,140,492,203,"#353e42");box(257,149,348,172,"#293238");
+  for(let i=0;i<5;i++){box(279+i*60,168,38,121,"#4b585b");box(283+i*60,180,29,5,"#677477")}
+  oval(619,222,33,32,"#171e22");oval(619,222,24,23,"#daa04e");
+  label(v.oil,596,228,"#1a2022",13);label("ENGINE / SERVICE FILL",153,369);
+ }
+}
+function paint(v,area,active){
+ const light=ctx.createLinearGradient(0,0,0,500);
+ light.addColorStop(0,"#303b43");light.addColorStop(.72,"#162025");light.addColorStop(1,"#11191d");
+ box(0,0,900,500,light);
+ for(let i=0;i<9;i++)box(i*112,0,2,347,"#1b242a");
+ polygon([[0,349],[900,349],[900,500],[0,500]],"#253038");
+ for(let i=0;i<6;i++)polygon([[120+i*136,350],[122+i*136,350],[30+i*175,500],[27+i*175,500]],"#303d44");
+ box(49,58,33,335,"#9c6b3f");box(817,58,33,335,"#9c6b3f");
+ box(105,40,270,7,"#d4d8ca");box(525,40,270,7,"#d4d8ca");
+ if(["Wheel","Underbody","Electrical","Engine"].includes(area))closeup(area,v);
+ else vehicleDrawing(v);
+ box(0,426,900,74,"#111a1e");
+ label(active?v.name.toUpperCase():"JUNIPER MOTOR WORKS",34,458,"#f0e9db");
+ label(area?area.toUpperCase():"BAY 01 AVAILABLE",34,482,"#f2b76a",13);
+}
+get("boardTab").onclick=()=>{tab="board";render()};
+get("shopTab").onclick=()=>{tab="shop";render()};
+get("work").onclick=event=>{
+ const button=event.target.closest("button");
+ if(!button||button.disabled)return;
+ const {start:id,buy:tool,choose:answer}=button.dataset;
+ if(id){start(id);get("work").querySelector("h2").focus()}
+ if(tool){buy(tool);get("work").querySelector("h2").focus()}
+ if(answer!==undefined)choose(answer==="true");
+};
+document.addEventListener("keydown",event=>{
+ if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||!["1","2"].includes(event.key))return;
+ const button=get("work").querySelectorAll("[data-choose]")[Number(event.key)-1];
+ if(button){event.preventDefault();button.click()}
+});
+render();
+</script>
+</body>
+</html>
