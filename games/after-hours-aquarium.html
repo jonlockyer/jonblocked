@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After-Hours Aquarium</title>
+<style>
+:root{color-scheme:dark;--ink:#dcedec;--muted:#a0b9bb;--line:#2b4549;--cyan:#87f0de;--amber:#ffbc84;--panel:#0d1b20}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 35% 0%,#142e34,#071014 68%);color:var(--ink);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{max-width:1140px;margin:auto;padding:clamp(14px,3vw,36px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,4vw,44px);line-height:1.1;letter-spacing:-.045em}
+h2{font-size:clamp(23px,4vw,36px);line-height:1.12}
+header,.feedhead,.meters,.toolbar,.brief-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:18px}
+small,.label{font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+button,select{font:inherit;color:inherit;background:#14272c;border:1px solid var(--line);border-radius:5px;padding:9px 12px;min-height:43px}
+button{cursor:pointer}
+button:hover:not(:disabled),button[aria-pressed=true]{border-color:var(--cyan);background:#183e40;color:var(--cyan)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:disabled{opacity:.44;cursor:default}
+.primary{background:var(--cyan);color:#092126;font-weight:800;border-color:var(--cyan)}
+.meters{background:#0b171b;border:1px solid var(--line);padding:10px 13px;margin-bottom:12px}
+.metric{display:flex;align-items:center;gap:8px}
+.metric strong{font:700 15px ui-monospace,monospace}
+meter{width:clamp(45px,9vw,100px);height:11px;accent-color:var(--cyan)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:12px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line)}
+.feedhead{padding:8px 12px}
+.feedhead span:last-child{color:var(--amber)}
+.view{position:relative;background:#060b0f}
+canvas{width:100%;height:auto;display:block;aspect-ratio: 16/9}
+.view::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#0002 4px 5px)}
+.overlay{position:absolute;inset:0;z-index:1;background:#071216e8;display:grid;place-items:center;padding:14px;overflow:auto}
+.overlay[hidden]{display:none}
+.brief{width:min(100%,460px);margin:auto}
+.brief h2{margin:5px 0 8px}
+.brief p{color:#b8d0d0;margin-bottom:10px}
+.brief-actions{justify-content:flex-start}
+.toolbar{padding:8px;justify-content:flex-start}
+.toolbar button{flex:1 1 108px;text-align:left}
+.toolbar small{display:block;margin-top:3px;letter-spacing:0}
+aside{display:grid;gap:12px}
+.side{padding:12px}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.cams button{text-align:left;padding:6px 8px;font-size:12px}
+.cams small{display:block}
+#signal{min-height:3em;padding:8px 12px;color:var(--amber);border-top:1px solid var(--line)}
+ol{list-style:none;margin:8px 0 0;padding:0;min-height:6em}
+li{padding:5px 0;border-top:1px solid #20363b;font-size:12px;color:var(--muted)}
+li:first-child{color:var(--ink)}
+details{margin-top:14px;color:var(--muted)}
+summary{cursor:pointer;color:var(--ink)}
+details p{margin:8px 0}
+@media(max-width:750px){.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}}
+@media(max-width:470px){aside{grid-template-columns:1fr}.overlay{position:relative;min-height:195px}.view:has(.overlay:not([hidden])) canvas{display:none}.toolbar button{flex-basis:40%}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="label">Bellwether Marine Center / Night operations</div><h1>After-Hours Aquarium</h1></div>
+<button id="sound" type="button" aria-pressed="false">Sound off</button></header>
+<div class="meters">
+<div class="metric"><small>Local time</small><strong id="clock">12:00 AM</strong></div>
+<div class="metric"><small>Power</small><meter id="powerBar" aria-label="Backup power" min="0" max="100" value="100"></meter><strong id="power">100%</strong></div>
+<div class="metric"><small>Pressure</small><meter id="pressureBar" aria-label="Water pressure" min="0" max="100" value="78"></meter><strong id="pressure">78%</strong></div>
+<button id="pause" type="button" disabled>Pause <small>P</small></button>
+</div>
+<div class="layout">
+<section class="panel" aria-label="Security monitor">
+<div class="feedhead"><span id="feed" class="label">01 / Kelp Gallery</span><span id="status" class="label">Standby</span></div>
+<div class="view">
+<canvas id="scene" width="960" height="540" aria-hidden="true"></canvas>
+<div id="overlay" class="overlay">
+<div class="brief">
+<div id="eyebrow" class="label">Overnight maintenance</div>
+<h2 id="headline">The tanks should be empty.</h2>
+<p id="briefing"></p>
+<div class="brief-actions"><label for="shift" class="label">Shift</label><select id="shift"></select><button class="primary" id="start" type="button">Clock in</button></div>
+</div>
+</div>
+</div>
+<div id="signal" role="status">Awaiting shift assignment.</div>
+<div class="toolbar" aria-label="Equipment">
+<button id="pump" type="button" disabled>Pump <small>Q · Raises pressure</small></button>
+<button id="gate" type="button" disabled>Seal gate <small>W · Blocks the glass hall</small></button>
+<button id="purge" type="button" disabled>Purge intake <small>E · 6% power</small></button>
+<button id="reset" type="button" disabled>Reset cameras <small>R · 5% power</small></button>
+<button id="lamp" type="button" disabled>UV pulse <small>F · 4% power</small></button>
+</div>
+</section>
+<aside>
+<div class="panel side"><div class="label">Camera routing</div><div id="cameras" class="cams"></div></div>
+<div class="panel side"><div class="label">Incident log</div><ol id="log" aria-live="polite"></ol></div>
+</aside>
+</div>
+<details>
+<summary>Read the night operator's handbook</summary>
+<p><b>Glassback.</b> Follow its wet tracks from Kelp Gallery through the Glass Hall. Seal the gate when it reaches the hall. Release it once the footsteps retreat.</p>
+<p><b>Intake Eel.</b> Low water pressure draws it through the intake. Run the pump to hold it off. If it reaches the Intake, use Purge before the pipe alarm peaks.</p>
+<p><b>Lantern Bloom.</b> It slips from Moon Basin toward the Service Lock. Select its current camera and fire the UV pulse before it darkens the feed.</p>
+<p><b>Equipment.</b> The pump and gate continuously use power. Camera resets and pulses have cooldowns. The log provides every warning with sound off. Use the numbered keys or camera buttons to switch feeds. Each in-game hour lasts 22 seconds.</p>
+</details>
+</main>
+<script>
+"use strict";
+const rooms = ["Kelp Gallery", "Glass Hall", "Pump Room", "Intake", "Moon Basin", "Service Lock"];
+const shifts = [
+  {name:"First watch", note:"Keep the gate open until you hear footsteps in Glass Hall. The maintenance report says one tank is occupied. It doesn't say which.", power:100, glass:17},
+  {name:"Low tide", note:"Pressure is already falling. Use the pump in bursts and keep an ear out for the intake alarm.", power:96, glass:15, eel:38},
+  {name:"The floating light", note:"A light has been moving between Moon Basin and the Service Lock. A UV pulse works only on the feed you're watching.", power:94, glass:14, eel:43, bloom:32},
+  {name:"Breaker fault", note:"The camera controller is failing. Keep enough power to reboot it when the feeds go dark.", power:91, glass:13, eel:48, bloom:27, fault:42},
+  {name:"Spring tide", note:"All three exhibits are active. The backup battery will have to last until the morning crew arrives.", power:95, glass:12, eel:52, bloom:23, fault:34}
+];
+const hour = 22;
+const dawn = 6 * hour;
+const get = id => document.getElementById(id);
+const display = Object.fromEntries(["clock","power","powerBar","pressure","pressureBar","feed","status","signal","log","overlay","eyebrow","headline","briefing","shift","start","pause","sound","pump","gate","purge","reset","lamp"].map(id => [id,get(id)]));
+const canvas = get("scene");
+const ctx = canvas.getContext("2d");
+let unlocked = 0;
+try {
+  const saved = Number(localStorage.getItem("aquarium-shift"));
+  if (Number.isInteger(saved)) unlocked = Math.max(0, Math.min(shifts.length - 1, saved));
+} catch {}
+let game, mode = "ready", selected = unlocked, camera = 0, audio, muted = true;
+let lastFrame = 0, carry = 0;
+const cameraButtons = rooms.map((room,index) => {
+  const button = document.createElement("button");
+  const code = document.createElement("small");
+  code.textContent = "CAM 0" + (index + 1);
+  button.append(code,room);
+  button.type = "button";
+  button.onclick = () => selectCamera(index);
+  get("cameras").append(button);
+  return button;
+});
+function selectCamera(index) {
+  if (mode !== "play") return;
+  camera = index;
+  tone(221,.05);
+  render();
+}
+function populate() {
+  display.shift.replaceChildren(...shifts.map((shift,index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = (index + 1) + " · " + shift.name + (index > unlocked ? " (locked)" : "");
+    option.disabled = index > unlocked;
+    return option;
+  }));
+  display.shift.value = selected;
+}
+function tone(frequency, duration = .2) {
+  if (muted || !audio || audio.state !== "running") return;
+  const oscillator = audio.createOscillator();
+  const volume = audio.createGain();
+  const now = audio.currentTime;
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(frequency,now);
+  oscillator.frequency.exponentialRampToValueAtTime(frequency * .72,now + duration);
+  volume.gain.setValueAtTime(.06,now);
+  volume.gain.exponentialRampToValueAtTime(.001,now + duration);
+  oscillator.connect(volume).connect(audio.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+display.sound.onclick = async () => {
+  if (muted) {
+    try {
+      audio ||= new AudioContext();
+      await audio.resume();
+    } catch {
+      display.sound.textContent = "Sound unavailable";
+      return;
+    }
+  }
+  muted = !muted;
+  display.sound.textContent = muted ? "Sound off" : "Sound on";
+  display.sound.setAttribute("aria-pressed", String(!muted));
+  tone(180);
+};
+function clock(seconds) {
+  const minutes = Math.min(360, Math.floor(seconds * 60 / hour));
+  return (Math.floor(minutes / 60) || 12) + ":" + String(minutes % 60).padStart(2,"0") + " AM";
+}
+function report(message,frequency = 160) {
+  game.signal = message;
+  game.events.unshift(clock(game.elapsed) + " · " + message);
+  game.events.length = Math.min(game.events.length,5);
+  const entries = game.events.map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  });
+  display.log.replaceChildren(...entries);
+  tone(frequency);
+}
+function begin() {
+  const shift = shifts[selected];
+  game = {
+    shift, elapsed:0, power:shift.power, pressure:78, pump:false, gate:false,
+    glassAt:shift.glass, glass:0, blockedSince:null, eelAt:null, bloomAt:shift.bloom,
+    bloom:0, faultAt:shift.fault, fault:false, cooldown:{purge:0,reset:0,lamp:0},
+    uvUntil:0, blackoutAt:null, events:[]
+  };
+  camera = 0;
+  carry = 0;
+  mode = "play";
+  report("Backup circuit online. Morning relief is due at 6:00 AM.");
+  render();
+  display.pause.focus();
+}
+function finish(won,message) {
+  mode = won ? "clear" : "lost";
+  report(message,won ? 460 : 74);
+  display.eyebrow.textContent = won ? "Morning relief" : "Shift terminated";
+  display.headline.textContent = won ? "6:00 AM. You made it." : "The aquarium went quiet.";
+  display.briefing.textContent = message;
+  display.start.textContent = won && selected < shifts.length - 1 ? "Start next shift" : "Clock in again";
+  if (won && selected < shifts.length - 1) {
+    unlocked = Math.max(unlocked, selected + 1);
+    selected++;
+    try { localStorage.setItem("aquarium-shift",unlocked); } catch {}
+    populate();
+    display.briefing.textContent = message + " " + shifts[selected].note;
+  }
+  render();
+  display.start.focus();
+}
+function tick(dt) {
+  const s = game;
+  const t = s.elapsed = Math.min(dawn,s.elapsed + dt);
+  if (t >= dawn) return finish(true, selected === shifts.length - 1
+    ? "All five shifts cleared. The day crew found wet footprints on the ceiling."
+    : "The day crew has taken over. The next shift is unlocked.");
+  s.power = Math.max(0,s.power - dt * (.17 + .46 * s.pump + 1.10 * s.gate));
+  s.pressure = Math.max(0,Math.min(100,s.pressure + dt * (s.pump ? 4.2 : -1.12)));
+  if (s.power <= 0 && s.blackoutAt === null) {
+    s.blackoutAt = t;
+    s.pump = s.gate = false;
+    report("Backup power depleted. The gate has released.",80);
+  }
+  if (s.blackoutAt !== null && t - s.blackoutAt >= 7) return finish(false,"The backup battery ran out before morning. Run the pump in shorter bursts and release the gate after Glassback retreats.");
+  if (t >= s.glassAt) {
+    if (s.glass === 0) {
+      s.glass = 1;
+      s.glassAt = t + 6;
+      report("Glassback is moving in Kelp Gallery.");
+    } else if (s.glass === 1) {
+      s.glass = 2;
+      s.glassAt = t + 9;
+      report("Wet footsteps in Glass Hall. Seal the gate.",109);
+    } else if (!s.gate) {
+      return finish(false,"Glassback reached the operator window. Seal the gate when footsteps reach Glass Hall.");
+    }
+  }
+  if (s.glass === 2 && s.gate) {
+    s.blockedSince ??= t;
+    if (t - s.blockedSince >= 3) {
+      s.blockedSince = null;
+      s.glass = 0;
+      s.glassAt = t + s.shift.glass;
+      report("Glassback retreated. You can release the gate.");
+    }
+  } else {
+    s.blockedSince = null;
+  }
+  if (s.shift.eel && s.pressure < s.shift.eel && s.eelAt === null) {
+    s.eelAt = t + 13;
+    report("Intake alarm. The eel is in CAM 04. Purge the intake.",94);
+  }
+  if (s.eelAt !== null && t >= s.eelAt) return finish(false,"The Intake Eel breached the pump manifold. Keep pressure above " + s.shift.eel + "% and purge as soon as the intake alarm sounds.");
+  if (t >= s.bloomAt) {
+    if (s.bloom === 0) {
+      s.bloom = 1;
+      s.bloomAt = t + 9;
+      report("Blue light in Moon Basin, CAM 05.",272);
+    } else if (s.bloom === 1) {
+      s.bloom = 2;
+      s.bloomAt = t + 10;
+      report("The Bloom moved to Service Lock, CAM 06. Use UV.",290);
+    } else {
+      return finish(false,"Lantern Bloom reached the console. Pulse UV while watching CAM 05 or CAM 06, wherever it is now.");
+    }
+  }
+  if (!s.fault && t >= s.faultAt) {
+    s.fault = true;
+    s.faultAt = t + s.shift.fault;
+    report("Camera synchronization lost. Reset the feeds.",120);
+  }
+}
+function use(tool) {
+  if (mode !== "play" || display[tool].disabled) return;
+  const s = game;
+  if (tool === "pump" || tool === "gate") {
+    s[tool] = !s[tool];
+    tone(s[tool] ? 140 : 100,.1);
+  } else if (tool === "purge") {
+    s.power -= 6;
+    s.pressure = Math.max(s.pressure,66);
+    s.eelAt = null;
+    s.cooldown.purge = s.elapsed + 9;
+    report("Intake flushed. Water pressure restored.",127);
+  } else if (tool === "reset") {
+    s.power -= 5;
+    s.fault = false;
+    s.cooldown.reset = s.elapsed + 8;
+    report("Camera feeds synchronized.",230);
+  } else if (tool === "lamp") {
+    s.power -= 4;
+    s.cooldown.lamp = s.elapsed + 5;
+    s.uvUntil = s.elapsed + .6;
+    if (s.bloom && camera === 3 + s.bloom) {
+      s.bloom = 0;
+      s.bloomAt = s.elapsed + s.shift.bloom;
+      report("UV contact. Lantern Bloom dispersed.",332);
+    } else {
+      report("UV pulse spent. No contact on this feed.",184);
+    }
+  }
+  render();
+}
+function render() {
+  const s = game;
+  const active = mode === "play";
+  const power = Math.ceil(s?.power ?? shifts[selected].power);
+  const pressure = Math.round(s?.pressure ?? 78);
+  display.clock.textContent = clock(s?.elapsed ?? 0);
+  display.power.textContent = power + "%";
+  display.powerBar.value = power;
+  display.pressure.textContent = pressure + "%";
+  display.pressureBar.value = pressure;
+  display.feed.textContent = "0" + (camera + 1) + " / " + rooms[camera];
+  display.status.textContent = !active ? mode === "paused" ? "Paused" : "Standby" : (s.fault || power === 0) ? "Signal lost" : "Live";
+  const signal = s?.signal ?? "Awaiting shift assignment.";
+  if (display.signal.textContent !== signal) display.signal.textContent = signal;
+  display.overlay.hidden = active;
+  display.pause.disabled = !active && mode !== "paused";
+  display.pause.firstChild.nodeValue = mode === "paused" ? "Resume " : "Pause ";
+  display.shift.hidden = mode === "paused";
+  display.shift.labels[0].hidden = mode === "paused";
+  cameraButtons.forEach((button,index) => {
+    button.disabled = !active;
+    button.setAttribute("aria-pressed",String(camera === index));
+  });
+  const requirements = {pump:0,gate:0,purge:6,reset:5,lamp:4};
+  for (const tool of Object.keys(requirements)) {
+    display[tool].disabled = !active || s.power <= requirements[tool] || (s.cooldown[tool] ?? 0) > s.elapsed || (tool === "reset" && !s.fault) || (tool === "lamp" && s.fault);
+  }
+  for (const tool of ["pump","gate"]) display[tool].setAttribute("aria-pressed",String(!!s?.[tool]));
+  display.pump.firstChild.nodeValue = s?.pump ? "Stop pump " : "Start pump ";
+  display.gate.firstChild.nodeValue = s?.gate ? "Release gate " : "Seal gate ";
+}
+function pause() {
+  if (mode === "paused") {
+    mode = "play";
+    carry = 0;
+    render();
+    display.pause.focus();
+  } else if (mode === "play") {
+    mode = "paused";
+    display.eyebrow.textContent = "On hold";
+    display.headline.textContent = "Shift paused.";
+    display.briefing.textContent = "The shift clock resumes when you're ready.";
+    display.start.textContent = "Resume shift";
+    render();
+    display.start.focus();
+  }
+}
+display.pause.onclick = pause;
+display.start.onclick = () => mode === "paused" ? pause() : begin();
+display.shift.onchange = () => {
+  selected = Number(display.shift.value);
+  game = null;
+  camera = 0;
+  mode = "ready";
+  display.log.replaceChildren();
+  display.eyebrow.textContent = "Overnight maintenance";
+  display.headline.textContent = shifts[selected].name;
+  display.briefing.textContent = shifts[selected].note;
+  display.start.textContent = "Clock in";
+  render();
+};
+for (const tool of ["pump","gate","purge","reset","lamp"]) display[tool].onclick = () => use(tool);
+document.addEventListener("keydown",event => {
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target === display.shift) return;
+  const key = event.key.toLowerCase();
+  if (key === "p") pause();
+  if (/^[1-6]$/.test(key)) selectCamera(Number(key) - 1);
+  const tool = {q:"pump",w:"gate",e:"purge",r:"reset",f:"lamp"}[key];
+  if (tool) use(tool);
+});
+document.addEventListener("visibilitychange",() => {
+  if (document.hidden && mode === "play") pause();
+});
+const palettes = [
+  ["#225c52","#0e2929","#829b55"],["#244e50","#0c262b","#86c6bc"],
+  ["#285357","#10272b","#ce9b61"],["#254345","#102329","#bc996b"],
+  ["#253e63","#151d34","#9798f3"],["#233d4a","#111f29","#77b4d2"]
+];
+function polygon(points,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x,y],index) => index === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
+  ctx.closePath();
+  ctx.fill();
+}
+function ellipse(x,y,rx,ry,color,angle = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,angle,0,Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function line(x,y,points,color,width) {
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  points.forEach(([nx,ny]) => ctx.lineTo(nx,ny));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+function drawTank(x,y,w,h,room,time) {
+  const [light,dark,accent] = palettes[room];
+  ctx.fillStyle = "#071318";
+  ctx.fillRect(x-12,y-13,w+24,h+26);
+  const water = ctx.createLinearGradient(x,y,x,y+h);
+  water.addColorStop(0,light);
+  water.addColorStop(1,dark);
+  ctx.fillStyle = water;
+  ctx.fillRect(x,y,w,h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x,y,w,h);
+  ctx.clip();
+  for (let i=0;i<8;i++) {
+    const left = x + i*w/8;
+    polygon([[left,y],[left+12,y],[left+72,y+h],[left+32,y+h]],"#caffea0a");
+  }
+  for (let i=0;i<19;i++) {
+    const px=x+(i*79 % Math.floor(w));
+    const py=y+h-((i*39+time*(8+i%6))%h);
+    ellipse(px,py,1+i%3,1+i%3,"#b5ead64d");
+  }
+  if (room === 0 || room === 1 || room === 4) {
+    for (let i=0;i<13;i++) {
+      const sx=x+10+i*w/12, sy=y+h;
+      const bend=Math.sin(time*.8+i)*13;
+      const rise=20+i*29%94;
+      line(sx,sy,[[sx+7,sy-18],[sx+bend,sy-rise]],accent+"60",3+i%4);
+      ellipse(sx+bend,sy-rise,4,8,accent+"55",bend*.06);
+    }
+  } else {
+    line(x+15,y+h-16,[[x+w*.43,y+h-16],[x+w*.43,y+h*.28],[x+w-12,y+h*.28]],"#09191d",22);
+    line(x+15,y+h-21,[[x+w*.43,y+h-21],[x+w*.43,y+h*.28-5],[x+w-12,y+h*.28-5]],accent+"50",3);
+  }
+  ctx.restore();
+  ctx.strokeStyle = accent+"64";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x,y,w,h);
+}
+function drawCreature(type,x,y,time) {
+  ctx.save();
+  ctx.translate(x,y + Math.sin(time*2)*3);
+  if (type === "glass") {
+    ellipse(0,25,68,70,"#081519",.16);
+    polygon([[-44,69],[-98,115],[-67,40],[-37,12],[33,12],[64,37],[85,108],[42,69]],"#0a191d");
+    ellipse(8,-12,48,34,"#101f22",.22);
+    line(-34,12,[[-10,31],[28,28],[52,12]],"#97e1c276",2);
+    ellipse(-7,-10,5,3,"#d6ffe5");
+    ellipse(25,-8,5,3,"#d6ffe5");
+  } else if (type === "eel") {
+    ctx.strokeStyle = "#08171c";
+    ctx.lineWidth = 29;
+    ctx.beginPath();
+    ctx.moveTo(-138,64);
+    ctx.bezierCurveTo(-75,-47,-64,111,5,21);
+    ctx.stroke();
+    ellipse(14,14,36,23,"#0a161c",-.4);
+    ellipse(32,8,4,4,"#ffd99e");
+  } else {
+    const halo=ctx.createRadialGradient(0,0,2,0,0,120);
+    halo.addColorStop(0,"#a5caff72");
+    halo.addColorStop(1,"#a5caff00");
+    ctx.fillStyle=halo;
+    ctx.fillRect(-120,-120,240,240);
+    for (let i=0;i<9;i++) {
+      const x0=-40+i*10;
+      ctx.strokeStyle="#bbccff9c";
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(x0,12);
+      ctx.quadraticCurveTo(x0+Math.sin(time*2+i)*25,62,x0-9,89-i%3*10);
+      ctx.stroke();
+    }
+    ellipse(0,0,57,34,"#a8c6ef98");
+    ellipse(0,-7,29,17,"#e6f3ffe0");
+  }
+  ctx.restore();
+}
+function draw(time) {
+  const s = game;
+  const [light,dark,accent] = palettes[camera];
+  const glow = ctx.createLinearGradient(0,0,0,540);
+  glow.addColorStop(0,light);
+  glow.addColorStop(.52,dark);
+  glow.addColorStop(1,"#080f13");
+  ctx.fillStyle=glow;
+  ctx.fillRect(0,0,960,540);
+  polygon([[0,540],[960,540],[626,322],[333,322]],"#12252b");
+  polygon([[0,0],[960,0],[637,118],[325,118]],"#08171b");
+  ctx.fillStyle="#14272b";
+  ctx.fillRect(331,117,298,229);
+  for (let index=0;index<6;index++) {
+    const y=355+index*index*7;
+    line(0,y,[[960,y]],"#6f969323",2);
+  }
+  for (let index=-4;index<=4;index++) {
+    line(480+index*19,324,[[480+index*174,540]],"#6f969325",2);
+  }
+  drawTank(38,91,251,259,camera,time);
+  drawTank(672,91,250,259,camera,time+.7);
+  drawTank(369,141,222,170,camera,time+1.4);
+  line(325,118,[[333,322],[0,540]],"#849c9750",3);
+  line(637,118,[[626,322],[960,540]],"#849c9750",3);
+  ctx.fillStyle="#09161b";
+  ctx.fillRect(389,70,182,42);
+  ctx.fillStyle=accent;
+  ctx.font="600 15px monospace";
+  ctx.textAlign="center";
+  ctx.fillText(rooms[camera].toUpperCase(),480,96);
+  for(let i=0;i<4;i++){
+    ctx.fillStyle=accent+"66";
+    ctx.fillRect(357+i*76,41,11,3);
+  }
+  if (s?.glass === 1 && camera === 0) drawCreature("glass",193,258,time);
+  if (s?.glass === 2 && camera === 1) drawCreature("glass",492,295,time);
+  if (s && s.eelAt !== null && camera === 3) drawCreature("eel",532,279,time);
+  if (s?.bloom && camera === 3 + s.bloom) drawCreature("bloom",505,238,time);
+  if (s?.gate && camera === 1) {
+    for (let y=105;y<440;y+=18) line(335,y,[[627,y]],"#65787be0",12);
+    line(337,107,[[337,432]],"#354d53",11);
+    line(623,107,[[623,432]],"#354d53",11);
+  }
+  const vignette = ctx.createRadialGradient(480,255,129,480,255,524);
+  vignette.addColorStop(0,"#0000");
+  vignette.addColorStop(1,"#000b");
+  ctx.fillStyle=vignette;
+  ctx.fillRect(0,0,960,540);
+  if (s && (s.fault || s.power <= 0)) {
+    ctx.fillStyle="#071114e8";
+    ctx.fillRect(0,0,960,540);
+    for (let i=0;i<20;i++) {
+      ctx.fillStyle="#95b7b626";
+      ctx.fillRect((i*157)%905,(i*61+time*12)%540,38+i%4*36,2);
+    }
+    ctx.fillStyle="#a7c3c6";
+    ctx.font="20px monospace";
+    ctx.fillText("NO SIGNAL",480,270);
+  }
+  if (s && s.uvUntil > s.elapsed) {
+    ctx.fillStyle="#9591dc38";
+    ctx.fillRect(0,0,960,540);
+  }
+  ctx.textAlign="left";
+  ctx.font="17px monospace";
+  ctx.fillStyle="#b3cbc6";
+  ctx.fillText("BMC CCTV / CAM 0"+(camera+1),21,30);
+  ctx.fillText(clock(s?.elapsed ?? 0),21,514);
+  ellipse(921,27,5,5,mode === "play" ? "#fd9976" : "#798685");
+}
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function loop(now) {
+  const dt = lastFrame ? Math.min(.25,(now-lastFrame)/1000) : 0;
+  lastFrame = now;
+  if (mode === "play") {
+    carry += dt;
+    if (carry >= .1) {
+      tick(carry);
+      carry = 0;
+      render();
+    }
+  }
+  draw(reduceMotion.matches ? 0 : now/1000);
+  requestAnimationFrame(loop);
+}
+populate();
+display.briefing.textContent = shifts[selected].note;
+if (selected) display.headline.textContent = shifts[selected].name;
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
