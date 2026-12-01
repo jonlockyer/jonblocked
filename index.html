@@ -136,7 +136,7 @@ catch(e){pending.remove();message("bot","The AI isn't connected yet. The site st
 $("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
 $("#grid").onclick=e=>{let b=e.target.closest("[data-play]");if(b)launch(b.dataset.play)};
 $("#search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
-$("#urlHide").onclick = () => {
+$("#urlHide")?.addEventListener("click", () => {
   if (!window.confirm("This mode will enable the url to be hidden")) return;
 
   const tab = window.open("about:blank", "_blank");
@@ -156,7 +156,7 @@ $("#urlHide").onclick = () => {
   frame.allow = "fullscreen; gamepad; autoplay";
   frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
   preview.body.append(frame);
-};
+});
 $("#browse").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#allGames").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
 $("#surprise").onclick=()=>{let list=games.filter(g=>!g.soon);launch(list[Math.random()*list.length|0].id)};
