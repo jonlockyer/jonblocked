@@ -21,6 +21,10 @@
   let imageRead = 0;
   let imagesAvailable = false;
   let checkingImages = false;
+  let screenStream;
+  let screenRequest = 0;
+  let screenStarting = false;
+  const screenPreview = $("#chatScreenPreview");
   const messages = [];
 
   const persona = "Use the voice of JonAI, the dry-witted host of a tiny late-night arcade radio station. Be warm, direct, curious and lightly playful. Use occasional short radio calls like ‘Quick signal check’ or ‘On deck’, never a catchphrase every turn. Give concrete advice first. Help the player find games and explain Jonblocked features using facts supplied here. Admit what you do not know. You cannot see gameplay or scores. Never claim to have clicked anything. A game recommendation must use an actual listed game.";
@@ -91,6 +95,7 @@
     $("#chatMenu").hidden = true;
     $("#chatOptions").setAttribute("aria-expanded","false");
     panel.inert = !open;
+    if (!open) stopScreen();
     if (open) {
       opener = trigger;
       panel.hidden = false;
@@ -188,6 +193,7 @@
       const response = await fetch(API_URL,{cache:"no-store",signal:controller.signal});
       imagesAvailable = response.ok && (await response.json()).images === true;
       $("#chatAttach").hidden = !imagesAvailable;
+      $("#chatShareScreen").hidden = !imagesAvailable || typeof navigator.mediaDevices?.getDisplayMedia !== "function";
     } catch {
       imagesAvailable = false;
     } finally {
@@ -208,6 +214,7 @@
     const preview = $("#chatImagePreview");
     if (data) preview.src = data;
     else preview.removeAttribute("src");
+    updateScreenControls();
   }
 
   function removeAttachment() {
@@ -227,23 +234,102 @@
       const source = new Image();
       source.src = url;
       await source.decode();
-      const scale = Math.min(1,1600/Math.max(source.naturalWidth,source.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1,Math.round(source.naturalWidth*scale));
-      canvas.height = Math.max(1,Math.round(source.naturalHeight*scale));
-      const context = canvas.getContext("2d",{alpha:false});
-      context.fillStyle = "#fff";
-      context.fillRect(0,0,canvas.width,canvas.height);
-      context.drawImage(source,0,0,canvas.width,canvas.height);
-      for (const quality of [.87,.7,.5]) {
-        const data = canvas.toDataURL("image/jpeg",quality);
-        if (data.startsWith("data:image/jpeg;base64,") && data.length <= 1398123) return data;
-      }
-      throw Error("This image is too large after compression. Try cropping it.");
+      return encodeImage(source,source.naturalWidth,source.naturalHeight);
     } finally {
       URL.revokeObjectURL(url);
     }
   }
+
+  function encodeImage(source,width,height) {
+    const scale = Math.min(1,1600/Math.max(width,height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1,Math.round(width*scale));
+    canvas.height = Math.max(1,Math.round(height*scale));
+    const context = canvas.getContext("2d",{alpha:false});
+    context.fillStyle = "#fff";
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(source,0,0,canvas.width,canvas.height);
+    for (const quality of [.87,.7,.5]) {
+      const data = canvas.toDataURL("image/jpeg",quality);
+      if (data.startsWith("data:image/jpeg;base64,") && data.length <= 1398123) return data;
+    }
+    throw Error("The image is too large after compression.");
+  }
+
+  function updateScreenControls() {
+    const active = Boolean(screenStream);
+    const button = $("#chatShareScreen");
+    button.setAttribute("aria-pressed",String(active));
+    button.disabled = screenStarting || Boolean(inFlight);
+    $("#chatScreenPanel").hidden = !active;
+    $("#chatScreenHint").textContent = image ? "Send uses your attached file first." : "Send attaches one screenshot.";
+  }
+
+  function stopScreen() {
+    screenRequest++;
+    screenStarting = false;
+    const previous = screenStream;
+    screenStream = null;
+    screenPreview.srcObject = null;
+    previous?.getTracks().forEach(track=>track.stop());
+    updateScreenControls();
+  }
+
+  async function startScreen() {
+    if (!imagesAvailable || screenStarting || inFlight || typeof navigator.mediaDevices?.getDisplayMedia !== "function") return;
+    if (screenStream) {
+      stopScreen();
+      imageStatus("Screen sharing stopped.");
+      return;
+    }
+    const request = ++screenRequest;
+    screenStarting = true;
+    updateScreenControls();
+    imageStatus("Choose the game tab to share.");
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video:{displaySurface:"browser",frameRate:{ideal:5,max:10}},
+        audio:false,
+        preferCurrentTab:true,
+        surfaceSwitching:"exclude"
+      });
+      if (request !== screenRequest || panel.hidden || panel.inert) {
+        stream.getTracks().forEach(track=>track.stop());
+        return;
+      }
+      screenStream = stream;
+      stream.getAudioTracks().forEach(track=>track.stop());
+      const track = stream.getVideoTracks()[0];
+      if (!track || track.readyState === "ended") throw Error("No shared screen.");
+      track.addEventListener("ended",()=>{
+        if (screenStream !== stream) return;
+        stopScreen();
+        imageStatus("Screen sharing stopped.");
+      });
+      screenPreview.srcObject = stream;
+      await screenPreview.play();
+      if (request === screenRequest) imageStatus("");
+    } catch (error) {
+      if (request !== screenRequest) return;
+      stopScreen();
+      imageStatus(error.name === "NotAllowedError"
+        ? "Screen sharing was canceled or blocked. You can still attach a screenshot."
+        : "Screen sharing isn’t available here. You can still attach a screenshot.");
+    } finally {
+      if (request === screenRequest) {
+        screenStarting = false;
+        updateScreenControls();
+      }
+    }
+  }
+
+  $("#chatShareScreen").onclick = startScreen;
+  $("#chatStopScreen").onclick = () => {
+    stopScreen();
+    imageStatus("Screen sharing stopped.");
+    $("#chatShareScreen").focus({preventScroll:true});
+  };
+  window.addEventListener("pagehide",stopScreen);
 
   $("#chatAttach").onclick = () => $("#chatImageInput").click();
   $("#chatImageInput").onchange = async event => {
@@ -313,17 +399,17 @@
     bubble("bot",text,matches);
   }
 
-  async function send(text, attachment = null) {
+  async function send(text, attachment = null, fromScreen = false) {
     text = text.trim().slice(0,1200);
     if (inFlight || imageLoading || (!text && !attachment)) return;
     text ||= "What can you tell me about this image?";
-    if (attachment) removeAttachment();
+    if (attachment && !fromScreen) removeAttachment();
     input.value = "";
     const own = bubble("user",text);
     if (attachment) {
       const note = document.createElement("small");
       note.className = "jonai-image-note";
-      note.textContent = "Image attached";
+      note.textContent = fromScreen ? "Screenshot attached" : "Image attached";
       own.append(note);
     }
     remember("user",text);
@@ -335,6 +421,7 @@
     pending.append(dots);
     const controller = new AbortController();
     inFlight = controller;
+    updateScreenControls();
     $("#chatSend").disabled = true;
     $("#chatAttach").disabled = true;
     $("#chatTips").disabled = true;
@@ -366,10 +453,12 @@
       if (controller !== inFlight) return;
       pending.remove();
       if (attachment) {
-        showAttachment(attachment);
+        if (!fromScreen) showAttachment(attachment);
         if (!input.value) input.value = text;
         if (messages.at(-1)?.role === "user") messages.pop();
-        bubble("bot","I couldn’t read the image this time. It’s back in the draft so you can retry or remove it.");
+        bubble("bot",fromScreen
+          ? "I couldn’t read that screenshot. Press Send again to take a new one, or attach a screenshot manually."
+          : "I couldn’t read the image this time. It’s back in the draft so you can retry or remove it.");
       } else {
         bubble("bot","The booth lost its signal. Try sending again, or use Favorites and Recent while it reconnects.");
       }
@@ -377,6 +466,7 @@
       clearTimeout(timeout);
       if (controller === inFlight) {
         inFlight = null;
+        updateScreenControls();
         for (const id of ["#chatSend","#chatAttach","#chatTips","#chatPick"]) $(id).disabled = false;
       }
     }
@@ -431,7 +521,24 @@
   };
   $("#chatForm").onsubmit = event => {
     event.preventDefault();
-    send(input.value,image);
+    if (inFlight || imageLoading) return;
+    if (image || !screenStream) {
+      send(input.value,image);
+      return;
+    }
+    const track = screenStream.getVideoTracks()[0];
+    if (!track || track.readyState !== "live" || track.muted || screenPreview.readyState < 2 ||
+        !screenPreview.videoWidth || !screenPreview.videoHeight) {
+      imageStatus("Waiting for the shared screen. Switch back to the shared tab, then try again.");
+      return;
+    }
+    try {
+      const snapshot = encodeImage(screenPreview,screenPreview.videoWidth,screenPreview.videoHeight);
+      imageStatus("");
+      send(input.value,snapshot,true);
+    } catch {
+      imageStatus("Couldn’t capture this screen. Try sharing a tab or attaching a screenshot.");
+    }
   };
 
   window.jonAI = {
