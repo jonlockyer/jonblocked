@@ -88,6 +88,17 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 :root[data-theme="ocean"]{--bg:#061923;--panel:#102c39;--panel2:#102c39;--text:#edfcff;--muted:#a7cbd5;--line:#78c3d34a;--gold:#9be7ff;--chrome:#082432;--glow:#205770;--glow2:#103447;--bar:#082432ed;--focus:#66d4ed;--focus-ring:#66d4ed33;--hover:#66d4ed88;--primary:#147a93;--primary-deep:#0d526e;--primary-shadow:#249db755;--accent:#99ebfb;--featured-border:#83d8f28a;--featured-glow:#256f89;--featured-bg:#12384d;--on-accent:#062332;--card-face:#eafaff;--card-ink:#104762;--card-inset:#afd8e5;--selected:#156e89;--selected-shadow:#61bdd14a;--card-hover:#83e8f488;--cover-edge:#081c2c;--badge:#061d2cdd;--category-ink:#a4eaff;--category-fill:#6ccde322;--category-border:#6ccde34a;--feature-glow:#21627b99;--feature-bg:#0a2334cc;--footer:#94bac7;--overlay:#04121bea;--game-shell:#0b2333;--game-bar:#102e3e;--frame-bg:#070f17;--chat-border:#c3f5ff;--chat-ink:#062432;--chat-accent:#97e6f5;--chat-shadow:#39b5d077;--chat-hover:#c7f6ff;--chat-bg:#102d3d;--chat-glow:#4cc6e34a;--chat-head:#115f7d;--chat-head-deep:#103c58;--chat-rule:#97e6f555;--chat-subtitle:#daeff7;--chat-control:#071f2f88;--bubble-ink:#e5f6ff;--bubble-user:#14607d;--dialog-backdrop:#04121bd9}
 :root[data-theme="forest"]{--bg:#06230e;--panel:#10391a;--panel2:#10391a;--text:#edffef;--muted:#a7d5ae;--line:#78d3824a;--gold:#9bffac;--chrome:#083213;--glow:#207034;--glow2:#10471f;--bar:#083213ed;--focus:#66ed76;--focus-ring:#66ed7633;--hover:#66ed7688;--primary:#149325;--primary-deep:#0d6e23;--primary-shadow:#24b73455;--accent:#99fba2;--featured-border:#83f2968a;--featured-glow:#258938;--featured-bg:#124d23;--on-accent:#063212;--card-face:#eaffee;--card-ink:#106226;--card-inset:#afe5b8;--selected:#158928;--selected-shadow:#61d16e4a;--card-hover:#83f48788;--cover-edge:#082c16;--badge:#062c12dd;--category-ink:#a4ffb3;--category-fill:#6ce37a22;--category-border:#6ce37a4a;--feature-glow:#217b3499;--feature-bg:#0a3418cc;--footer:#94c79e;--overlay:#041b0bea;--game-shell:#0b3318;--game-bar:#103e1d;--frame-bg:#07170e;--chat-border:#c3ffc9;--chat-ink:#063211;--chat-accent:#97f5a0;--chat-shadow:#39d04a77;--chat-hover:#c7ffcc;--chat-bg:#103d1d;--chat-glow:#4ce35f4a;--chat-head:#117d28;--chat-head-deep:#105827;--chat-rule:#97f5a055;--chat-subtitle:#daf7e0;--chat-control:#072f1488;--bubble-ink:#e5ffec;--bubble-user:#147d2a;--dialog-backdrop:#041b0bd9}
 :root[data-theme="amethyst"]{--bg:#130623;--panel:#221039;--panel2:#221039;--text:#f2edff;--muted:#b6a7d5;--line:#9378d34a;--gold:#bf9bff;--chrome:#1b0832;--glow:#422070;--glow2:#291047;--bar:#1b0832ed;--focus:#8f66ed;--focus-ring:#8f66ed33;--hover:#8f66ed88;--primary:#3c1493;--primary-deep:#340d6e;--primary-shadow:#4f24b755;--accent:#b499fb;--featured-border:#aa83f28a;--featured-glow:#4b2589;--featured-bg:#2e124d;--on-accent:#1a0632;--card-face:#f1eaff;--card-ink:#351062;--card-inset:#c2afe5;--selected:#3e1589;--selected-shadow:#8261d14a;--card-hover:#9c83f488;--cover-edge:#1c082c;--badge:#19062cdd;--category-ink:#c4a4ff;--category-fill:#906ce322;--category-border:#906ce34a;--feature-glow:#44217b99;--feature-bg:#200a34cc;--footer:#a794c7;--overlay:#10041bea;--game-shell:#200b33;--game-bar:#25103e;--frame-bg:#110717;--chat-border:#d4c3ff;--chat-ink:#190632;--chat-accent:#b197f5;--chat-shadow:#6639d077;--chat-hover:#d7c7ff;--chat-bg:#25103d;--chat-glow:#7b4ce34a;--chat-head:#3c117d;--chat-head-deep:#341058;--chat-rule:#b197f555;--chat-subtitle:#e5daf7;--chat-control:#1c072f88;--bubble-ink:#f1e5ff;--bubble-user:#3d147d;--dialog-backdrop:#10041bd9}
+#siteSettings{width:min(510px,calc(100% - 32px))}
+.theme-picker{border:0;padding:0;margin:0;min-width:0}
+.theme-picker legend{font-weight:800;margin-bottom:8px}
+.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.theme-picker .theme-option{display:flex;align-items:center;gap:8px;padding:8px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#ffffff09;cursor:pointer}
+.theme-option:has(input:checked){border-color:var(--focus);background:#ffffff16}
+.theme-option input,.settings-toggle input{margin:0;accent-color:var(--focus)}
+.theme-swatch{width:17px;height:17px;flex:none;border:1px solid #ffffff72;border-radius:50%;background:var(--swatch)}
+.settings-form .settings-toggle{display:flex;align-items:center;gap:9px;min-height:36px}
+:root[data-motion="reduced"]{scroll-behavior:auto}
+:root[data-motion="reduced"] body *,:root[data-motion="reduced"] body *::before,:root[data-motion="reduced"] body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
 </head>
@@ -123,9 +134,16 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <h2 id="settingsTitle">Settings</h2>
 <p>Preferences are saved in this browser.</p>
 <div class="settings-form">
-<label>Theme<select id="siteTheme"><option value="burgundy">Burgundy</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="amethyst">Amethyst</option></select></label>
+<fieldset class="theme-picker"><legend>Theme</legend><div class="theme-options">
+<label class="theme-option"><input type="radio" name="siteTheme" value="burgundy" checked><span class="theme-swatch" style="--swatch:#b94c70" aria-hidden="true"></span>Burgundy</label>
+<label class="theme-option"><input type="radio" name="siteTheme" value="ocean"><span class="theme-swatch" style="--swatch:#329bb6" aria-hidden="true"></span>Ocean</label>
+<label class="theme-option"><input type="radio" name="siteTheme" value="forest"><span class="theme-swatch" style="--swatch:#47a571" aria-hidden="true"></span>Forest</label>
+<label class="theme-option"><input type="radio" name="siteTheme" value="amethyst"><span class="theme-swatch" style="--swatch:#9d72d8" aria-hidden="true"></span>Amethyst</label>
+</div></fieldset>
 <label>Game cards<select id="siteDensity"><option value="standard">Standard</option><option value="compact">Compact</option></select></label>
-<label>Game order<select id="siteSort"><option value="default">Default</option><option value="title">A–Z</option></select></label>
+<label>Game order<select id="siteSort"><option value="default">Default</option><option value="title">A–Z</option><option value="recent">Recently played</option></select></label>
+<label class="settings-toggle"><input type="checkbox" id="playableOnly"> Show playable games only</label>
+<label class="settings-toggle"><input type="checkbox" id="reduceMotion"> Reduce site motion</label>
 </div>
 <div class="actions"><button class="btn primary" id="closeSettings" type="button">Done</button></div>
 <p id="settingsWarning" role="status" hidden>Browser storage is unavailable. Changes apply for this visit.</p>
@@ -171,19 +189,25 @@ try { savedPreferences = JSON.parse(localStorage.getItem(preferenceKey)); } catc
 const settings = {
   theme: ["ocean","forest","amethyst"].includes(savedPreferences?.theme) ? savedPreferences.theme : "burgundy",
   density: savedPreferences?.density === "compact" ? "compact" : "standard",
-  sort: savedPreferences?.sort === "title" ? "title" : "default"
+  sort: ["title","recent"].includes(savedPreferences?.sort) ? savedPreferences.sort : "default",
+  playableOnly: savedPreferences?.playableOnly === true,
+  reduceMotion: savedPreferences?.reduceMotion === true
 };
 const favorites = new Set(Array.isArray(savedPreferences?.favorites)
   ? savedPreferences.favorites.filter(id => games.some(game => game.id === id)) : []);
+const recent = Array.isArray(savedPreferences?.recent)
+  ? [...new Set(savedPreferences.recent.filter(id => games.some(game => game.id === id && !game.soon)))].slice(0,12)
+  : [];
 function applySettings() {
   document.documentElement.dataset.theme = settings.theme;
   const chrome = {burgundy:"#16080d",ocean:"#082432",forest:"#083213",amethyst:"#1b0832"};
   $('meta[name="theme-color"]').content = chrome[settings.theme];
   document.documentElement.dataset.density = settings.density;
+  document.documentElement.dataset.motion = settings.reduceMotion ? "reduced" : "system";
 }
 function savePreferences() {
   try {
-    localStorage.setItem(preferenceKey, JSON.stringify({...settings, favorites:[...favorites]}));
+    localStorage.setItem(preferenceKey, JSON.stringify({...settings, favorites:[...favorites], recent}));
   } catch {
     $("#settingsWarning").hidden = false;
   }
@@ -191,27 +215,55 @@ function savePreferences() {
 const settingsDialog = $("#siteSettings");
 $("#openSettings").onclick = () => settingsDialog.showModal();
 $("#closeSettings").onclick = () => settingsDialog.close();
-for (const [name,id] of [["theme","#siteTheme"],["density","#siteDensity"],["sort","#siteSort"]]) {
+function updateSettings() {
+  applySettings();
+  savePreferences();
+  render();
+}
+for (const radio of document.querySelectorAll('input[name="siteTheme"]')) {
+  radio.checked = radio.value === settings.theme;
+  radio.onchange = () => {
+    if (!radio.checked) return;
+    settings.theme = radio.value;
+    updateSettings();
+  };
+}
+for (const name of ["playableOnly","reduceMotion"]) {
+  const field = $("#"+name);
+  field.checked = settings[name];
+  field.onchange = () => {
+    settings[name] = field.checked;
+    updateSettings();
+  };
+}
+for (const [name,id] of [["density","#siteDensity"],["sort","#siteSort"]]) {
   const select = $(id);
   select.value = settings[name];
   select.onchange = () => {
     settings[name] = select.value;
-    applySettings();
-    savePreferences();
-    render();
+    updateSettings();
   };
 }
 applySettings();
 
 function render(){
- const cats=["All","Favorites",...new Set(games.map(g=>g.cat))];$("#filters").innerHTML=cats.map(c=>`<button class="filter" data-cat="${esc(c)}" aria-pressed="${c===category}">${esc(c)}</button>`).join("");
- const shown=games.filter(g=>(category==="All"||(category==="Favorites"?favorites.has(g.id):g.cat===category))&&(g.title+" "+g.cat+" "+g.tags.join(" ")).toLowerCase().includes(query));
+ const cats=["All","Favorites","Recently played",...new Set(games.map(g=>g.cat))];$("#filters").innerHTML=cats.map(c=>`<button class="filter" data-cat="${esc(c)}" aria-pressed="${c===category}">${esc(c)}</button>`).join("");
+ const shown=games.filter(g=>{
+  if(settings.playableOnly&&g.soon)return false;
+  if(category==="Favorites"&&!favorites.has(g.id))return false;
+  if(category==="Recently played"&&!recent.includes(g.id))return false;
+  if(!["All","Favorites","Recently played"].includes(category)&&g.cat!==category)return false;
+  return (g.title+" "+g.cat+" "+g.tags.join(" ")).toLowerCase().includes(query);
+ });
+ const recency = new Map(recent.map((id,index)=>[id,index]));
+ const byRecent = (a,b) => (recency.get(a.id)??recent.length)-(recency.get(b.id)??recent.length);
  shown.sort((a,b)=>{
   const pinned=Number(favorites.has(b.id))-Number(favorites.has(a.id));
-  return pinned || (settings.sort==="title"?a.title.localeCompare(b.title):0);
+  if(category==="Recently played")return byRecent(a,b);
+  return pinned || (settings.sort==="title"?a.title.localeCompare(b.title):settings.sort==="recent"?byRecent(a,b):0);
  });
- $("#count").textContent=`${shown.filter(g=>!g.soon).length} playable games · more coming soon`;
- $("#grid").innerHTML=shown.length?shown.map(g=>`<article class="gamecard" style="--c1:${g.c1};--c2:${g.c2}"><button class="cover" data-play="${g.id}" ${g.soon?"disabled":""} aria-label="${g.soon?esc(g.title)+" coming soon"+(g.progress?" · "+g.progress+"% finished":""):"Play "+esc(g.title)}"><span class="emoji">${g.emoji}</span><span class="playhint">${g.soon?"Coming soon"+(g.progress?" · "+g.progress+"% finished":""):"▶ PLAY NOW"}</span></button><div class="cardbody"><div class="cardtop"><h3>${esc(g.title)}</h3><span class="category">${esc(g.cat)}</span></div><p>${esc(g.desc)}</p><button type="button" class="btn small favorite" data-favorite="${esc(g.id)}" aria-pressed="${favorites.has(g.id)}" aria-label="Favorite ${esc(g.title)}">${favorites.has(g.id)?"★ Favorited":"☆ Favorite"}</button></div></article>`).join(""):`<div class="empty">${category==="Favorites"&&!query?"No favorites yet. Use the Favorite button on any game.":"No games found. Try another search or category."}</div>`;
+ $("#count").textContent=`${shown.filter(g=>!g.soon).length} playable games${shown.some(g=>g.soon)?" · more coming soon":""}`;
+ $("#grid").innerHTML=shown.length?shown.map(g=>`<article class="gamecard" style="--c1:${g.c1};--c2:${g.c2}"><button class="cover" data-play="${g.id}" ${g.soon?"disabled":""} aria-label="${g.soon?esc(g.title)+" coming soon"+(g.progress?" · "+g.progress+"% finished":""):"Play "+esc(g.title)}"><span class="emoji">${g.emoji}</span><span class="playhint">${g.soon?"Coming soon"+(g.progress?" · "+g.progress+"% finished":""):"▶ PLAY NOW"}</span></button><div class="cardbody"><div class="cardtop"><h3>${esc(g.title)}</h3><span class="category">${esc(g.cat)}</span></div><p>${esc(g.desc)}</p><button type="button" class="btn small favorite" data-favorite="${esc(g.id)}" aria-pressed="${favorites.has(g.id)}" aria-label="Favorite ${esc(g.title)}">${favorites.has(g.id)?"★ Favorited":"☆ Favorite"}</button></div></article>`).join(""):`<div class="empty">${category==="Favorites"&&!query?"No favorites yet. Use the Favorite button on any game.":category==="Recently played"&&!query?"Games you open will appear here.":"No games found. Try another search or category."}</div>`;
 }
 function gameDoc(kind){
  if(kind==="merge")return "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>*{box-sizing:border-box}body{margin:0;background:#101014;color:#fff;font:16px -apple-system,BlinkMacSystemFont,system-ui;display:grid;place-items:center;min-height:100dvh}main{width:min(96vw,520px);padding:12px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}small{color:#a5a5b0}button{border:0;border-radius:15px;padding:12px 20px;background:#0a84ff;color:white;font:600 16px system-ui;cursor:pointer}canvas{width:100%;max-height:72dvh;object-fit:contain;display:block;touch-action:none;background:#1c1c24;border-radius:24px}.stage{position:relative}#panel{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#101014c9;border-radius:24px;backdrop-filter:blur(9px);padding:24px}#panel[hidden]{display:none}h1{margin:0 0 8px;font-size:32px}p{color:#b8b8c4}#board{display:grid;gap:8px;touch-action:none}.tile{aspect-ratio:1;display:grid;place-items:center;border-radius:15px;background:#292932;font-size:clamp(18px,5vw,32px);font-weight:700;transition:transform .16s,background .2s}.pop{animation:pop .25s ease-out}@keyframes pop{0%{transform:scale(.65)}65%{transform:scale(1.12)}100%{transform:scale(1)}} </style><main><header><strong id=\"hud\"></strong><small id=\"info\"></small></header><div class=\"stage\"><div id=\"board\" style=\"min-height:300px\"></div><div id=\"panel\"><h1 id=\"title\"></h1><p id=\"hint\"></p><button id=\"play\">Play</button></div></div></main><script>const hud=document.querySelector('#hud'),info=document.querySelector('#info'),panel=document.querySelector('#panel'),play=document.querySelector('#play');function menu(t,h,b,fn){document.querySelector('#title').textContent=t;document.querySelector('#hint').textContent=h;play.textContent=b;play.onclick=()=>{panel.hidden=true;fn()};panel.hidden=false}const board=document.querySelector('#board');let a=[],score=0,busy=false,sx,sy;board.style.gridTemplateColumns='repeat(4,1fr)';function spawn(){let empty=a.map((v,i)=>v?null:i).filter(i=>i!==null);if(!empty.length)return -1;let i=empty[Math.random()*empty.length|0];a[i]=Math.random()<.9?2:4;return i}function draw(pop=[]){board.innerHTML='';a.forEach((v,i)=>{let d=document.createElement('div');d.className='tile'+(pop.includes(i)?' pop':'');d.textContent=v||'';d.style.background=v?'hsl('+ (210-Math.log2(v)*17)+',65%,42%)':'#292932';board.append(d)});hud.textContent='Score '+score;info.textContent='Best tile '+Math.max(...a)}function reset(){a=Array(16).fill(0);score=0;busy=false;spawn();spawn();draw()}function move(dx,dy){if(busy||!panel.hidden)return;let old=a.slice(),out=Array(16).fill(0),merged=[],motions=[];for(let n=0;n<4;n++){let ids=Array.from({length:4},(_,k)=>dx?n*4+(dx>0?3-k:k):(dy>0?3-k:k)*4+n),items=ids.filter(i=>a[i]),j=0;for(let k=0;k<items.length;k++){let i=items[k],dest=ids[j++],v=a[i];motions.push([i,dest]);if(k+1<items.length&&a[items[k+1]]===v){motions.push([items[++k],dest]);v*=2;score+=v;merged.push(dest)}out[dest]=v}}if(old.join()===out.join())return;busy=true;let tiles=[...board.children];motions.forEach(([i,j])=>{let f=tiles[i].getBoundingClientRect(),t=tiles[j].getBoundingClientRect();tiles[i].style.zIndex=2;tiles[i].style.transform='translate('+(t.x-f.x)+'px,'+(t.y-f.y)+'px)'});setTimeout(()=>{a=out;let i=spawn();draw([...merged,i]);busy=false;if(a.every(Boolean)&&!a.some((v,i)=>(i%4<3&&v===a[i+1])||(i<12&&v===a[i+4])))menu('Game over','Score '+score,'Play again',reset)},165)}onkeydown=e=>{let d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}};board.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;board.setPointerCapture(e.pointerId)};board.onpointerup=e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>20)move(...(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]))};menu('Merge','Swipe or use arrow keys to combine tiles.','Play',reset);<\/script>";
@@ -232,8 +284,16 @@ function gameDoc(kind){
  };
  return common+`<script>${scripts[kind]}<\/script>`;
 }
-function launch(id){let g=games.find(x=>x.id===id);if(!g||g.soon)return;currentGame=g;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden"}
-function closeGame(){let f=$("#gameFrame");$("#overlay").hidden=true;f.src="about:blank";f.removeAttribute("srcdoc");document.body.style.overflow=""}
+function recordPlay(id){
+ const index=recent.indexOf(id);
+ if(index===0)return;
+ if(index>=0)recent.splice(index,1);
+ recent.unshift(id);
+ if(recent.length>12)recent.length=12;
+ savePreferences();
+}
+function launch(id){let g=games.find(x=>x.id===id);if(!g||g.soon)return;recordPlay(g.id);currentGame=g;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden"}
+function closeGame(){if(category==="Recently played"||settings.sort==="recent")render();let f=$("#gameFrame");$("#overlay").hidden=true;f.src="about:blank";f.removeAttribute("srcdoc");document.body.style.overflow=""}
 function message(role,text,picks=[]){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;if(picks.length){let wrap=document.createElement("div");wrap.className="picks";picks.forEach(p=>{let b=document.createElement("button");b.className="pickbtn";b.textContent="▶ "+p.title;b.onclick=()=>{launch(p.id);$("#chatPanel").hidden=true};wrap.append(b)});d.append(wrap)}$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
 async function sendChat(text){if(!text.trim())return;message("user",text);history.push({role:"user",content:text});$("#chatInput").value="";let pending=document.createElement("div");pending.className="bubble bot";pending.textContent="Thinking…";$("#messages").append(pending);$("#messages").scrollTop=$("#messages").scrollHeight;
 try{const res=await fetch(API_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:history.slice(-12),games:games.map(({id,title,cat,desc,tags,soon})=>({id,title,category:cat,description:desc,tags,comingSoon:!!soon}))})});if(!res.ok)throw new Error("AI service unavailable ("+res.status+")");const data=await res.json();pending.remove();let reply=data.reply||"I couldn't come up with a response.";let picks=Array.isArray(data.picks)?data.picks.filter(p=>games.some(g=>g.id===p.id&&!g.soon)).slice(0,3).map(p=>games.find(g=>g.id===p.id)):[];message("bot",reply,picks);history.push({role:"assistant",content:reply})}
@@ -301,7 +361,7 @@ if (window.top === window.self) {
 } else {
   urlHideButton.hidden = true;
 }
-$("#browse").onclick=()=>$("#library").scrollIntoView({behavior:"smooth"});
+$("#browse").onclick=()=>$("#library").scrollIntoView({behavior:settings.reduceMotion?"instant":"smooth"});
 $("#navSearch").onsubmit = event => {
   event.preventDefault();
   $("#library").scrollIntoView();
