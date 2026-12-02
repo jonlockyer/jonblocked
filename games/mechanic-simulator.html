@@ -58,6 +58,27 @@ button{background:#202e3b;border-color:#405466}button:hover:not(:disabled){backg
 .supplier-options label{padding:8px}#receiveParts{margin-top:9px}#deliveryProgress{display:block;height:8px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.stats{width:100%}}
 @media(max-width:430px){.nav button{font-size:12px;padding:8px 4px}.stat{padding:7px 4px}.stat small{font-size:10px}#work{padding:12px}.bay-stage{top:5px;right:5px}}
+:root{--accent:#fbc576;--line:#3a4851;--green:#a2e3ba}
+body{background:#11171b;background-image:radial-gradient(at 25% 0%,#283c43,transparent 48%),repeating-linear-gradient(90deg,#aabbc806 0 1px,transparent 1px 32px)}
+header{padding:12px 0 18px;border-bottom:1px solid var(--line);margin-bottom:16px}
+header h1{letter-spacing:-.045em}
+.bayhead{background:#19272d}.bayhead::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #a2e3ba72;margin-right:4px}.bayhead strong{margin-right:auto}
+.nav button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+.station-intro{margin:7px 0 12px;color:var(--muted)}
+.station-controls{display:grid;gap:10px}
+.station-controls fieldset{min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;background:#131d24}
+.station-controls legend{font-weight:750;padding:0 5px;color:var(--ink)}
+.station-spec{background:#121e25;padding:8px 10px;border-radius:6px;color:var(--muted)}.station-spec strong{color:#c2f3d5}
+.station-dial{display:grid;gap:5px;padding:8px 10px;background:#1b2831;border:1px solid #40515b;border-radius:7px}
+.station-dial span{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}.station-dial output{color:var(--accent);font:700 15px ui-monospace,monospace}
+.station-dial input{width:100%;height:29px;margin:0;accent-color:var(--accent)}
+.station-controls fieldset .station-dial{margin-top:7px}
+.machine-buttons{display:flex;flex-wrap:wrap;gap:6px}.machine-buttons button{flex:1 1 120px}.machine-buttons button[aria-pressed=true]{color:#bdebc9;background:#22372c;border-color:#708e76}
+.fit-option{display:flex;gap:10px;align-items:center;min-height:42px;padding:3px 5px}.fit-option input{accent-color:var(--accent)}
+.gauge-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gauge-pair>div{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#101a20}.gauge-pair strong,.alignment-report strong{display:block;color:var(--green);font:750 16px ui-monospace,monospace}
+.alignment-report{display:grid;grid-template-columns:minmax(88px,1.5fr) 1fr 1fr;align-items:center;gap:7px;padding:8px;font-variant-numeric:tabular-nums}.alignment-report>div,.alignment-report>strong{border-bottom:1px solid var(--line);padding:5px 0}
+.station-submit{margin-top:12px;width:100%}.shop-level{font-size:13px;color:var(--green)}
+.workshop-list{display:grid;gap:7px}.workshop-list .card{border-left:2px solid #a7c0cd}
 </style>
 </head>
 <body>
@@ -92,11 +113,13 @@ const vehicles = [
  {name:"2025 Kestrel Touring",kind:"2.0 L touring wagon",miles:15760,color:"#656293",oil:"0W-20",fill:"4.8 L",lug:"115 N·m",rotor:25}
 ];
 const orders = [
+ {id:"mount",title:"Tire replacement & rim service",rep:1,parts:88,labor:144,note:"A tire failed inspection. Confirm fitment, change it on the rim, and balance the assembly."},
+ {id:"balance",title:"Two-plane wheel balance",rep:1,parts:18,labor:94,note:"The driver reports a vibration at highway speed. Inspect the assembly and correct both planes."},
  {id:"oil",title:"Oil & filter service",rep:0,parts:32,labor:56,note:"Maintenance reminder is on. Customer requests oil and filter."},
  {id:"brakes",title:"Front brake service",rep:0,parts:104,labor:152,note:"Grinding under braking. Inspect both sides of the front axle."},
  {id:"charge",title:"Charging-system diagnosis",rep:3,parts:112,labor:180,note:"Battery warning stays on while driving. Diagnose before ordering parts."},
  {id:"fleet",title:"Fleet inspection & service",rep:8,parts:127,labor:252,note:"Fleet vehicle due for oil service. Driver reports a brake vibration."},
- {id:"tires",title:"Tire wear & alignment",rep:2,parts:24,labor:115,note:"The steering wheel pulls left. Compare tread wear and alignment readings."},
+ {id:"tires",title:"Four-wheel alignment",rep:2,parts:24,labor:174,note:"The steering wheel sits off-center. Compare camber, rear thrust and front toe before making adjustments."},
  {id:"cooling",title:"Cooling system leak",rep:6,parts:74,labor:190,note:"Coolant level drops after each drive, with no visible puddle."},
  {id:"ignition",title:"Rough idle diagnosis",rep:10,parts:86,labor:230,note:"The engine stumbles at stoplights and stores a cylinder misfire."},
  {id:"suspension",title:"Suspension noise",rep:14,parts:148,labor:295,note:"A clunk comes from the front axle over uneven pavement."},
@@ -110,6 +133,12 @@ const campaigns = [
 const warranty = {id:"callback",title:"Customer callback · Warranty recheck",parts:18,labor:0,rep:0};
 const allOrders = [...orders,...campaigns,warranty];
 const tools = [
+ {id:"changer",title:"Manual tire changer",cost:95,rep:0,note:"Adds a tire station with a turntable, rim clamps and a mounting head."},
+ {id:"balancer",title:"Two-plane wheel balancer",cost:120,rep:0,note:"Unlocks wheel balancing and finished tire replacement jobs."},
+ {id:"lighting",title:"Bay lighting rails",cost:70,rep:2,note:"Adds overhead work lights and a $9 labor credit on paid jobs."},
+ {id:"floor",title:"Sealed shop floor",cost:160,rep:7,note:"Refinishes the service bay and adds a $12 labor credit on paid jobs."},
+ {id:"cabinets",title:"Wall cabinet system",cost:210,rep:12,note:"Adds a full cabinet wall and a $16 labor credit on paid jobs."},
+ {id:"second",title:"Expanded service bay",cost:340,rep:20,note:"Adds a second lift in the background and a $25 labor credit on paid jobs."},
  {id:"meter",title:"Digital multimeter",cost:65,note:"Required for charging-system diagnosis."},
  {id:"lift",title:"Lift inspection lights",cost:115,note:"Adds a $15 labor credit to each completed brake or fleet order."},
  {id:"scanner",title:"Fleet scan tablet",cost:180,note:"Required for fleet orders and their inspection report."},
@@ -122,7 +151,7 @@ const ranks = [
  {rep:0,title:"Apprentice"},{rep:6,title:"Service technician"},
  {rep:14,title:"Diagnostic technician"},{rep:24,title:"Shop foreman"},{rep:40,title:"Master technician"}
 ];
-const requiredTool = {charge:"meter",fleet:"scanner",tires:"alignment",cooling:"pressure",ignition:"ignition",suspension:"suspension",certify:"suspension"};
+const requiredTool = {mount:"changer",balance:"balancer",charge:"meter",fleet:"scanner",tires:"alignment",cooling:"pressure",ignition:"ignition",suspension:"suspension",certify:"suspension"};
 const get=id=>document.getElementById(id);
 const cash=n=>"$"+n.toLocaleString("en-US");
 const key="jonblocked.mechanic.v1";
@@ -131,6 +160,11 @@ const suppliers=[
  {name:"Juniper Trade Parts",grade:"OE-spec aftermarket",factor:1,delay:8,credit:.5},
  {name:"Motorline Dealer Desk",grade:"Genuine service parts",factor:1.34,delay:13,credit:1}
 ];
+const tireSizes=["205/55 R16","225/60 R17","265/70 R17","185/60 R15","275/65 R18","235/45 R18","175/65 R15","255/60 R18","215/65 R16","225/50 R17"];
+function wheelSpec(job){
+ const variation=(job.vehicle+(job.ticket||0))%6;
+ return {size:tireSizes[job.vehicle],variation,inner:[15,20,25,30,35,40][variation],outer:[30,15,40,25,20,35][variation],innerAngle:variation,outerAngle:(variation+5)%8};
+}
 function partsList(job){
  const v=vehicles[job.vehicle];
  const oil=[[v.oil+" oil",v.fill,22],["Filter and drain seal","1 kit",10]];
@@ -138,7 +172,9 @@ function partsList(job){
  return {
   oil,brakes:job.variant===1?[pads]:[pads,rotors],fleet:[...oil,pads],certify:[...oil,pads,rotors],
   charge:job.vehicle%2?[["Charge terminal kit","1 kit",29]]:[["Remanufactured alternator","1 unit",112]],
-  tires:[["Wheel balance and valve supplies","1 kit",24]],
+  tires:[[job.station?"Alignment hardware & lock kit":"Wheel balance and valve supplies","1 kit",24]],
+  mount:[[wheelSpec(job).size+" replacement tire","1 mounted assembly",78],["Valve and balance supplies","1 kit",10]],
+  balance:[["Adhesive & clip-on balance weights","1 kit",18]],
   cooling:job.variant===1?[["Fan connector","1 pigtail",42]]:[["Outlet housing and seal","1 set",52],["Matching coolant","1 fill",22]],
   ignition:[["Ignition coil","1 unit",86]],
   suspension:[["Stabilizer link","1 link",135],["Mounting hardware","1 set",13]],
@@ -280,7 +316,38 @@ const campaignSteps = {
   step("Electrical","Verify the update","The simulated update completed and the new version matches the bulletin.","Run a startup check and record the version","Close before confirming startup","Both the revision and startup behavior must be verified.")
  ]
 };
+const controlLimits={fit:[0,2],sweep:[0,100],innerMass:[0,60],outerMass:[0,60],innerClock:[0,7],outerClock:[0,7],left:[-60,60],right:[-60,60],thrust:[-40,40]};
+const stationSteps={
+ mount:[
+  ["Fitment station","Read the sidewall","Compare the work card to the wheel on the bench.","fit"],
+  ["Tire changer","Release the beads","Both sidewalls are held against the wheel seats.","beads"],
+  ["Tire changer","Remove the worn tire","The rim is clamped. Sweep the removed tire clear of the wheel.","remove"],
+  ["Tire changer","Fit the new tire","Work the two beads around the rim, one at a time.","mount"],
+  ["Tire changer","Inspect the assembly","Check the guide mark and simulated leak test before moving to the balancer.","seal"],
+  ["Wheel balancer","Measure imbalance","Spin the mounted assembly and record the inner and outer readings.","spin"],
+  ["Wheel balancer","Correct both planes","Select the weight and clock position for each side of the wheel.","weights"]
+ ],
+ balance:[
+  ["Fitment station","Identify the wheel","Verify the rim and tire shown on the order.","fit"],
+  ["Wheel balancer","Measure imbalance","Spin the wheel to find the correction on each plane.","spin"],
+  ["Wheel balancer","Correct both planes","Use the readout to place the weights. Verify with a second spin.","weights"]
+ ],
+ tires:[
+  ["Alignment rack","Record the baseline","Settle the simulated vehicle so the rack can record its baseline angles.","baseline"],
+  ["Alignment rack","Set rear thrust","Center the rear axle’s direction before setting the front axle.","thrust"],
+  ["Alignment rack","Set front camber","Bring both wheels within range and minimize the difference side to side.","camber"],
+  ["Alignment rack","Set toe and center the wheel","Match total toe and keep the left and right readings close.","toe"],
+  ["Alignment rack","Print the final report","Compare the captured readings before signing off.","report"]
+ ]
+};
+function stationFor(job){
+ return job?.station===true?stationSteps[job.id]?.[job.step]:null;
+}
 function stepsFor(job){
+ if(job.station===true){
+  return [...stationSteps[job.id].map(([area,title,detail])=>({area,title,detail})),
+   step("Inspection","Final quality review",job.balanceResult?"Verification spin residuals: inner "+job.balanceResult.inner+" g, outer "+job.balanceResult.outer+" g. Check the work before release.":"Check the completed work against the work order before release.","Run a second quality check","Release on the first checks","An extra inspection can catch unresolved rework.")];
+ }
  if(campaignSteps[job.id])return [...campaignSteps[job.id],step("Inspection","File the manufacturer claim","The work is complete. Recall coverage pays the shop directly.","Submit the claim with verification results","Bill the vehicle owner","The manufacturer covers the recall.")];
  if(job.id==="callback")return [
   step("Inspection","Review the customer’s return","The customer reports the concern has returned. The original order flagged a rework issue.","Review the prior notes and reproduce the complaint","Open a new customer-paid order","The existing order is covered by shop warranty."),
@@ -317,6 +384,13 @@ try{
       active.received=job.received===true;
      }
     }
+    state.active.station=job.station===true&&!!stationSteps[job.id];
+    state.active.controls=restoreControls(job.controls);
+    state.active.alignment={};
+    for(const id of ["thrust","leftCamber","rightCamber","leftToe","rightToe"]){
+     if(Number.isInteger(job.alignment?.[id])&&Math.abs(job.alignment[id])<=60)state.active.alignment[id]=job.alignment[id];
+    }
+    if(Number.isInteger(job.balanceResult?.inner)&&Number.isInteger(job.balanceResult?.outer)&&[job.balanceResult.inner,job.balanceResult.outer].every(n=>n>=0&&n<=5))state.active.balanceResult={inner:job.balanceResult.inner,outer:job.balanceResult.outer};
     attempted=new Set(state.active.tested);
    }
   }
@@ -325,6 +399,7 @@ try{
 
 function locked(order){
  if(state.rep<order.rep)return "Requires "+order.rep+" reputation";
+ if(order.id==="mount"&&!state.equipment.includes("balancer"))return "Requires a two-plane wheel balancer";
  const tool=tools.find(item=>item.id===requiredTool[order.id]);
  if(tool&&!state.equipment.includes(tool.id))return "Requires "+tool.title;
  return "";
@@ -336,7 +411,7 @@ function start(id,ticket=0){
  if(!order||state.active||locked(order))return;
  const vehicle=callback?.vehicle??order.vehicle??selectedVehicle??state.sequence%vehicles.length;
  const variant=orders.includes(order)?Math.floor(state.sequence/2)%2:null;
- const job={id,vehicle,step:0,mistakes:0,variant,ticket:id==="callback"?ticket:state.sequence+1,evidence:false,tested:[],manual:true};
+ const job={id,vehicle,step:0,mistakes:0,variant,ticket:id==="callback"?ticket:state.sequence+1,evidence:false,tested:[],manual:true,station:!!stationSteps[id],controls:{}};
  if(minimumPartsCost(job)>state.balance){message="This job needs "+cash(minimumPartsCost(job))+" for its least expensive parts order.";render();return}
  state.active=job;
  state.active.cart=partsList(state.active).map(()=>1);
@@ -363,7 +438,7 @@ const alternateAnswers={
  Inspection:"Record a partial pass and defer the remaining checks"
 };
 function captureEvidence(){
- if(animation||!state.active||tab!=="board"||partsPending(state.active)||state.active.evidence)return;
+ if(animation||!state.active||tab!=="board"||stationFor(state.active)||partsPending(state.active)||state.active.evidence)return;
  const job=state.active, task=stepsFor(job)[job.step];
  animateTask(task,job,()=>{
   job.evidence=true;
@@ -373,7 +448,7 @@ function captureEvidence(){
  });
 }
 function perform(answer){
- if(animation||!state.active||tab!=="board"||partsPending(state.active)||!state.active.evidence||attempted.has(answer))return;
+ if(animation||!state.active||tab!=="board"||stationFor(state.active)||partsPending(state.active)||!state.active.evidence||attempted.has(answer))return;
  if(answer!=="true"){
   attempted.add(answer);
   state.active.tested=[...attempted];
@@ -388,7 +463,7 @@ function animateTask(task,job,done){
  const v=vehicles[job.vehicle];
  const canvas=get("bay");
  canvas.classList.remove("arrival");
- get("work").querySelectorAll("[data-choose],[data-evidence]").forEach(button=>button.disabled=true);
+ get("work").querySelectorAll("[data-choose],[data-evidence],[data-machine],[data-check],[data-control]").forEach(button=>button.disabled=true);
  get("feedback").textContent="In the bay · "+task.title;
  const duration=task.area==="Inspection"?540:740, start=performance.now();
  animation=requestAnimationFrame(function frame(now){
@@ -413,6 +488,7 @@ function choose(correct){
  attempted.clear();
  job.evidence=false;
  job.tested=[];
+ job.controls={};
  if(job.step===steps.length){
   const order=allOrders.find(o=>o.id===job.id);
   const recall=campaigns.includes(order), isReturn=order===warranty;
@@ -420,7 +496,8 @@ function choose(correct){
   const callback=earlyRelease&&(job.mistakes>0||picks.includes(0));
   const partsCost=job.manual?(job.purchase?.cost??0):order.parts;
   const credit=picks.length?Math.min(...picks.map(i=>suppliers[i].credit)):0;
-  const bonus=["brakes","fleet"].includes(job.id)&&state.equipment.includes("lift")?15:0;
+  const facilityCredit=[["lighting",9],["floor",12],["cabinets",16],["second",25]].reduce((sum,[id,value])=>sum+(state.equipment.includes(id)?value:0),0);
+  const bonus=isReturn?0:facilityCredit+(["brakes","fleet"].includes(job.id)&&state.equipment.includes("lift")?15:0);
   const rework=Math.min(Math.max(0,order.labor-12),job.mistakes*(order.labor>=150?18:12));
   const refund=!job.manual&&job.id==="charge"&&job.vehicle%2===1?83:0;
   const invoice=isReturn?0:partsCost+order.labor+bonus-rework-refund;
@@ -448,12 +525,195 @@ function choose(correct){
 }
 function buy(id){
  const tool=tools.find(t=>t.id===id);
- if(!tool||equipmentFunds()<tool.cost||state.equipment.includes(id))return;
+ if(!tool||state.rep<(tool.rep??0)||equipmentFunds()<tool.cost||state.equipment.includes(id))return;
  state.balance-=tool.cost;state.equipment.push(id);
  message=tool.title+" installed.";persist();render();
 }
 function workCard(v){
  return '<details><summary>Vehicle work card</summary><dl><dt>Engine oil</dt><dd>'+v.oil+'</dd><dt>Service fill</dt><dd>'+v.fill+'</dd><dt>Wheel torque</dt><dd>'+v.lug+'</dd><dt>Rotor discard limit</dt><dd>'+v.rotor+' mm</dd></dl><small>Specs belong to these fictional vehicles.</small></details>';
+}
+function restoreControls(saved){
+ const values={};
+ for(const [id,[min,max]] of Object.entries(controlLimits)){
+  if(Number.isInteger(saved?.[id])&&saved[id]>=min&&saved[id]<=max)values[id]=saved[id];
+ }
+ for(const id of ["outerBead","innerBead","clamped","pressure","centered","marks","wet","printed"]){
+  if(saved?.[id]===true)values[id]=true;
+ }
+ return values;
+}
+function startingAngles(job){
+ const v=wheelSpec(job).variation;
+ return {leftCamber:-32+v*2,rightCamber:2+v*3,thrust:v%2?14+v:-13-v,leftToe:-15-v,rightToe:17+v*2};
+}
+function angle(value){
+ return (value>0?"+":"")+(value/100).toFixed(2)+"°";
+}
+function leftRight(left,right){
+ return '<div class="gauge-pair"><div><small>LEFT</small><strong>'+angle(left)+'</strong></div><div><small>RIGHT</small><strong>'+angle(right)+'</strong></div></div>';
+}
+function machineButton(id,label,pressed=false){
+ return '<button type="button" data-machine="'+id+'" '+(pressed?'aria-pressed="true"':'aria-pressed="false"')+'>'+label+(pressed?' ✓':'')+'</button>';
+}
+function dial(id,label,value,step=1,kind=""){
+ const [min,max]=controlLimits[id];
+ const display=kind==="angle"?angle(value):kind==="clock"?String(value+1).padStart(2,"0")+"/08":value+kind;
+ return '<label class="station-dial"><span>'+label+' <output for="dial-'+id+'">'+display+'</output></span><input id="dial-'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'" data-control="'+id+'" data-kind="'+kind+'"></label>';
+}
+function residual(job,side){
+ const spec=wheelSpec(job), c=job.controls, mass=c[side+"Mass"]??0, clock=c[side+"Clock"]??0;
+ return Math.round(Math.sqrt(Math.max(0,spec[side]**2+mass**2-2*spec[side]*mass*Math.cos((clock-spec[side+"Angle"])*Math.PI/4))));
+}
+function stationPanel(job,order,v){
+ const [area,title,detail,key]=stationFor(job), c=job.controls, spec=wheelSpec(job), base=startingAngles(job);
+ const num=(id,initial=0)=>c[id]??initial;
+ let body="", action="Record and continue";
+ switch(key){
+  case "fit":{
+   const sizeChoices=[spec.size,tireSizes[(job.vehicle+1)%10],tireSizes[(job.vehicle+4)%10]];
+   const offset=spec.variation%3;
+   body='<p class="station-spec">Work-card fitment <strong>'+spec.size+'</strong></p><fieldset><legend>Confirm the tire on this order</legend>'+
+    sizeChoices.map((_,i)=>{const option=(i+offset)%3;return '<label class="fit-option"><input type="radio" name="fit" data-control="fit" value="'+option+'" '+(c.fit===option?'checked':'')+'>'+sizeChoices[option]+'</label>'}).join("")+'</fieldset>';
+   action="Confirm fitment";
+   break;
+  }
+  case "beads":
+   body='<div class="machine-buttons">'+machineButton("pressure","Depressurize simulation",c.pressure)+
+    machineButton("outerBead","Release outer bead",c.outerBead)+machineButton("innerBead","Release inner bead",c.innerBead)+'</div>';
+   action="Check both beads";
+   break;
+  case "remove":
+   body='<div class="machine-buttons">'+machineButton("clamped","Lock rim on turntable",c.clamped)+'</div>'+dial("sweep","Turntable sweep",num("sweep"),5,"%");
+   action="Lift worn tire clear";
+   break;
+  case "mount":
+   body='<div class="machine-buttons">'+machineButton("marks","Line up the guide marks",c.marks)+machineButton("innerBead","Guide lower bead onto rim",c.innerBead)+'</div>'+
+    dial("sweep","Turntable sweep",num("sweep"),5,"%")+'<div class="machine-buttons">'+machineButton("outerBead","Guide upper bead onto rim",c.outerBead)+'</div>';
+   action="Finish mounting";
+   break;
+  case "seal":
+   body='<div class="machine-buttons">'+machineButton("pressure","Confirm simulated seat check",c.pressure)+machineButton("wet","Run leak check",c.wet)+'</div>';
+   action="Verify sealed assembly";
+   break;
+  case "spin":
+   body='<p class="station-spec">The balancer samples both planes separately. The results appear on the correction screen.</p>';
+   action="Run measurement spin";
+   break;
+  case "weights":
+   body=['inner','outer'].map(side=>'<fieldset><legend>'+(side==="inner"?"Inner":"Outer")+' plane</legend><p class="station-spec">Machine callout <strong>'+spec[side]+' g at sector '+(spec[side+"Angle"]+1)+'/08</strong></p>'+
+    dial(side+"Mass","Correction weight",num(side+"Mass"),5," g")+dial(side+"Clock","Rim sector",num(side+"Clock"),1,"clock")+
+    '<p class="station-spec">Applied <strong id="weight-'+side+'">'+num(side+"Mass")+' g · sector '+(num(side+"Clock")+1)+'</strong></p></fieldset>').join("");
+   action="Run verification spin";
+   break;
+  case "baseline":
+   body=leftRight(base.leftCamber,base.rightCamber)+'<p class="station-spec">Rear thrust <strong>'+angle(base.thrust)+'</strong> · Front toe total <strong>'+angle(base.leftToe+base.rightToe)+'</strong></p>';
+   action="Capture alignment baseline";
+   break;
+  case "thrust":
+   body='<p class="station-spec">Target rear thrust within <strong>±0.02°</strong></p>'+dial("thrust","Rear thrust",num("thrust",base.thrust),1,"angle");
+   action="Lock rear settings";
+   break;
+  case "camber":
+   body='<p class="station-spec">Target both wheels <strong>−0.22° to −0.08°</strong>. Side-to-side difference <strong>≤0.06°</strong>.</p>'+
+    dial("left","Left camber",num("left",base.leftCamber),1,"angle")+dial("right","Right camber",num("right",base.rightCamber),1,"angle");
+   action="Lock front camber";
+   break;
+  case "toe":
+   body='<p class="station-spec">Target total toe <strong>+0.08° to +0.12°</strong>. Side-to-side difference <strong>≤0.04°</strong>.</p>'+
+    '<div class="machine-buttons">'+machineButton("centered","Center and hold steering wheel",c.centered)+'</div>'+
+    dial("left","Left toe",num("left",base.leftToe),1,"angle")+dial("right","Right toe",num("right",base.rightToe),1,"angle")+
+    '<p class="station-spec">Total toe <strong id="totalToe">'+angle(num("left",base.leftToe)+num("right",base.rightToe))+'</strong></p>';
+   action="Lock front toe";
+   break;
+  case "report":{
+   const final=job.alignment??{};
+   body='<div class="alignment-report"><div>Reading</div><div>Before</div><div>After</div>'+
+    [["Rear thrust",base.thrust,final.thrust],["Total front toe",base.leftToe+base.rightToe,Number.isInteger(final.leftToe)&&Number.isInteger(final.rightToe)?final.leftToe+final.rightToe:undefined],["Left camber",base.leftCamber,final.leftCamber],["Right camber",base.rightCamber,final.rightCamber],["Left toe",base.leftToe,final.leftToe],["Right toe",base.rightToe,final.rightToe]].map(([name,start,end])=>'<div>'+name+'</div><div>'+angle(start)+'</div><strong>'+(Number.isInteger(end)?angle(end):"—")+'</strong>').join("")+'</div>';
+   action="File final alignment report";
+   break;
+  }
+ }
+ return '<h2 tabindex="-1">'+title+'</h2><p class="muted">'+order.title+' · '+v.name+'</p><div class="work-meta"><span>'+area+'</span><span>Step '+(job.step+1)+' / '+stepsFor(job).length+'</span><span class="rework">'+job.mistakes+' rework</span></div><p class="station-intro">'+detail+'</p><div class="station-controls">'+body+'</div><button type="button" class="primary station-submit" data-check>'+action+'</button>';
+}
+function stationControl(field){
+ const job=state.active;
+ if(animation||tab!=="board"||!stationFor(job)||partsPending(job))return;
+ const [id,value]=[field.dataset.control,Number(field.value)];
+ const limits=controlLimits[id];
+ if(!limits||!Number.isInteger(value)||value<limits[0]||value>limits[1])return;
+ job.controls[id]=value;
+ const output=field.parentElement.querySelector("output");
+ if(output){
+  const kind=field.dataset.kind;
+  output.value=kind==="angle"?angle(value):kind==="clock"?String(value+1).padStart(2,"0")+"/08":value+kind;
+ }
+ for(const side of ["inner","outer"]){
+  const weight=get("weight-"+side);
+  if(weight)weight.textContent=(job.controls[side+"Mass"]??0)+" g · sector "+((job.controls[side+"Clock"]??0)+1);
+ }
+ const total=get("totalToe"), base=startingAngles(job);
+ if(total)total.textContent=angle((job.controls.left??base.leftToe)+(job.controls.right??base.rightToe));
+ persist();
+}
+function machineAction(id){
+ const job=state.active, key=stationFor(job)?.[3];
+ if(animation||tab!=="board"||!key||partsPending(job))return;
+ const c=job.controls;
+ if(key==="beads"&&id!=="pressure"&&!c.pressure){stationMessage("Depressurize the simulated tire before releasing either bead.");return}
+ if(key==="mount"&&(id==="innerBead"&&!c.marks||id==="outerBead"&&(!c.innerBead||c.sweep!==100))){
+  stationMessage("Line up the marks, guide the lower bead, then finish the turntable sweep before the upper bead.");return;
+ }
+ if(key==="seal"&&id==="wet"&&!c.pressure){stationMessage("Run the seat check first.");return}
+ if(c[id])return;
+ const task=stepsFor(job)[job.step];
+ animateTask(task,job,()=>{
+  c[id]=true;
+  message="Machine action complete.";
+  persist();render();
+  get("work").querySelector('[data-machine="'+id+'"]')?.focus({preventScroll:true});
+ });
+}
+function stationMessage(text){
+ message=text;
+ const notice=get("feedback");
+ notice.textContent=text;
+ notice.classList.remove("good");
+}
+function verifyStation(){
+ const job=state.active, key=stationFor(job)?.[3];
+ if(animation||tab!=="board"||!key||partsPending(job))return;
+ const c=job.controls, base=startingAngles(job);
+ const left=c.left??(key==="toe"?base.leftToe:base.leftCamber);
+ const right=c.right??(key==="toe"?base.rightToe:base.rightCamber);
+ const thrust=c.thrust??base.thrust;
+ const inner=residual(job,"inner"),outer=residual(job,"outer");
+ const errors={
+  fit:c.fit!==0?"Select the size that matches the work card.":"",
+  beads:!c.outerBead||!c.innerBead?"Release both beads first.":"",
+  remove:!c.clamped||c.sweep!==100?"Lock the rim and complete the turntable sweep.":"",
+  mount:!c.marks||!c.innerBead||!c.outerBead?"Both beads must be guided onto the rim.":"",
+  seal:!c.pressure||!c.wet?"Complete both assembly checks.":"",
+  weights:inner>5||outer>5?"Residual imbalance: inside "+inner+" g, outside "+outer+" g. Both planes must be 5 g or less.":"",
+  thrust:Math.abs(thrust)>2?"Rear thrust is outside the rack target.":"",
+  camber:left< -22||left> -8||right< -22||right> -8||Math.abs(left-right)>6?"Check both camber values and the side-to-side difference.":"",
+  toe:!c.centered||left+right<8||left+right>12||Math.abs(left-right)>4?"Center the steering wheel and check total toe and side-to-side split.":""
+ };
+ const error=errors[key];
+ const task=stepsFor(job)[job.step];
+ animateTask(task,job,()=>{
+  if(error){
+   job.mistakes++;
+   persist();render();stationMessage(error+" Rework recorded.");
+   get("work").querySelector("[data-check]")?.focus({preventScroll:true});
+   return;
+  }
+  if(["thrust","camber","toe"].includes(key)){
+   job.alignment??={};
+   Object.assign(job.alignment,key==="thrust"?{thrust}:key==="camber"?{leftCamber:left,rightCamber:right}:{leftToe:left,rightToe:right});
+  }
+  if(key==="weights")job.balanceResult={inner,outer};
+  choose(true);
+ });
 }
 function partsCounter(job,order,v){
  const header='<h2 tabindex="-1">Parts counter</h2><p class="muted">'+v.name+' · '+order.title+'</p>';
@@ -501,12 +761,13 @@ function showWorkflow(job,task){
  const ordering=job&&partsPending(job);
  const phase=!job?0:ordering?2:(job.received||job.step>0&&(!job.manual||!partsList(job).length||task?.area==="Inspection"))?3:1;
  const names=["Available for intake","Diagnosis in progress",job?.purchase?"Parts delivery":"Parts counter",task?.area==="Inspection"?"Final inspection":"Repair in progress"];
- get("bayStage").textContent=names[phase];
+ get("bayStage").textContent=phase!==2&&stationFor(job)?stationFor(job)[0]:names[phase];
  document.querySelectorAll(".workflow li").forEach((item,index)=>{
   if(index===phase)item.setAttribute("aria-current","step");
   else item.removeAttribute("aria-current");
  });
 }
+const facilities=["lighting","floor","cabinets","second"];
 function render(){
  const job=state.active, order=allOrders.find(o=>o.id===job?.id), v=vehicles[job?.vehicle??selectedVehicle??state.sequence%vehicles.length];
  const steps=job?stepsFor(job):[], task=steps[job?.step];
@@ -529,12 +790,18 @@ function render(){
    '<dl><dt>Perfect repairs recorded</dt><dd>'+state.perfect+'</dd><dt>Paid job earnings before warranty costs</dt><dd>'+cash(state.profit)+'</dd><dt>Equipment installed</dt><dd>'+state.equipment.length+' / '+tools.length+'</dd><dt>Recalls closed</dt><dd>'+state.recalls.length+' / '+campaigns.length+'</dd><dt>Warranty returns resolved</dt><dd>'+state.returns+'</dd><dt>Warranty parts expense</dt><dd>'+cash(state.warrantyCost)+'</dd></dl>'+
    '<h3>Recent repairs</h3><div class="stack">'+(state.history.map(record=>'<div class="card"><strong>'+vehicles[record.vehicle].name+'</strong><p class="muted">'+allOrders.find(o=>o.id===record.id).title+' · '+cash(record.invoice)+'</p></div>').join("")||'<p class="muted">Completed repairs will appear here.</p>')+'</div>';
  }else if(tab==="shop"){
-  html='<h2 tabindex="-1">Shop equipment</h2><p class="muted">Buy tools to take on more work. Cash needed for an open parts order is reserved.</p><div class="stack">'+tools.map(t=>{
-   const owned=state.equipment.includes(t.id);
-   return '<div class="card"><h3>'+t.title+'</h3><p class="muted">'+t.note+'</p><button data-buy="'+t.id+'" '+(owned||equipmentFunds()<t.cost?'disabled':'')+'>'+(owned?'Installed':'Buy · '+cash(t.cost))+'</button></div>';
-  }).join("")+'</div>';
+  const completed=facilities.filter(id=>state.equipment.includes(id)).length;
+  const card=t=>{
+   const owned=state.equipment.includes(t.id), gated=state.rep<(t.rep??0);
+   return '<div class="card"><h3>'+t.title+'</h3><p class="muted">'+t.note+'</p><button data-buy="'+t.id+'" '+(owned||gated||equipmentFunds()<t.cost?'disabled':'')+'>'+(owned?'Installed':gated?'Requires '+t.rep+' reputation':'Buy · '+cash(t.cost))+'</button></div>';
+  };
+  html='<h2 tabindex="-1">Build your workshop</h2><p class="shop-level">'+completed+' / '+facilities.length+' garage upgrades installed</p><p class="muted">Install facilities to improve the bay and earn labor credits. Buy machines to take new orders.</p>'+
+   '<h3>Garage improvements</h3><div class="workshop-list">'+facilities.map(id=>card(tools.find(t=>t.id===id))).join("")+'</div>'+
+   '<h3>Tools &amp; machines</h3><div class="workshop-list">'+tools.filter(t=>!facilities.includes(t.id)).map(card).join("")+'</div>';
  }else if(job&&partsPending(job)){
   html=partsCounter(job,order,v);
+ }else if(stationFor(job)){
+  html=stationPanel(job,order,v);
  }else if(task){
   const flip=(job.step+job.vehicle)%2===1;
   const review=job.variant!=null&&job.step===steps.length-1;
@@ -696,6 +963,65 @@ function crate(x,y,w,h){
  box(x+w*.46,y-24,w*.12,h+24,"#ddc492");
  for(let i=1;i<6;i++)box(x+10+i*4,y+h-20,2,11,"#513927");
 }
+function drawStation(area,progress,time){
+ const job=state.active, stage=stationFor(job)?.[3];
+ const c=job?.controls??{};
+ box(134,106,632,297,"#131f27");box(144,116,612,270,"#1a2a33");
+ if(area==="Alignment rack"){
+  stroke([[430,149],[430,347]],"#69838e",2);
+  stroke([[272,194],[587,194]],"#415962",4);
+  stroke([[272,302],[587,302]],"#415962",4);
+  box(370,161,121,175,"#405a69");box(381,181,99,138,"#24373e");
+  const base=startingAngles(job), measured=job.alignment??{};
+  const left=c.left??(stage==="toe"?base.leftToe:measured.leftCamber??base.leftCamber);
+  const right=c.right??(stage==="toe"?base.rightToe:measured.rightCamber??base.rightCamber);
+  const thrust=c.thrust??measured.thrust??base.thrust;
+  for(const [x,y,tilt] of [[325,194,left],[535,194,right],[325,302,thrust],[535,302,thrust]]){
+   ctx.save();ctx.translate(x,y);ctx.rotate(tilt*.015);box(-15,-40,30,80,"#0a1116");box(-10,-32,20,64,"#586873");box(-4,-24,8,48,"#a1b2b4");
+   stroke([[0,-42],[0,-83]],"#8edbb5",2);ctx.restore();
+  }
+  label("RACK / LIVE ANGLES",156,371,"#b4e9d0",15);
+  const scan=165+(progress||((time*.18)%1))*168;
+  stroke([[248,scan],[614,scan]],"#9ef8cf69",2);
+  return;
+ }
+ const x=416,y=243, sweep=(c.sweep??0)/100, spinning=area==="Wheel balancer"&&progress;
+ const rotation=spinning?progress*Math.PI*12:sweep*Math.PI*2;
+ box(234,335,348,25,"#596870");box(258,347,301,23,"#3d4d53");
+ oval(x,y,102,102,"#080e13");ring(x,y,93,"#3d4b52",13);
+ ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+ for(let i=0;i<28;i++){
+  const a=i*Math.PI/14;
+  stroke([[Math.cos(a)*91,Math.sin(a)*91],[Math.cos(a+.035)*99,Math.sin(a+.035)*99]],"#71818a",2);
+ }
+ oval(0,0,67,67,"#768e95");oval(0,0,57,57,"#293b47");
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5;
+  stroke([[Math.cos(a)*14,Math.sin(a)*14],[Math.cos(a+.09)*52,Math.sin(a+.09)*52]],"#b6c4c4",8);
+ }
+ oval(0,0,14,14,"#23343d");ctx.restore();
+ if(area==="Wheel balancer"){
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   label(String(i+1),x+Math.cos(a)*116-4,y+Math.sin(a)*111+5,"#a3b7bb",13);
+  }
+  for(const [side,r,tint] of [["inner",45,"#9ad6ff"],["outer",80,"#ffce8a"]]){
+   if(!c[side+"Mass"])continue;
+   const a=(c[side+"Clock"]??0)*Math.PI/4+rotation;
+   oval(x+Math.cos(a)*r,y+Math.sin(a)*r,6,6,tint);
+  }
+  box(596,178,113,98,"#101b23");label(spinning?"SAMPLING":"2-PLANE",606,200,"#a8efcc",14);
+  label("INNER",607,226,"#9ad6ff",12);label("OUTER",607,248,"#ffce8a",12);
+ }else{
+  const lift=stage==="remove"?sweep*43:stage==="mount"?(1-sweep)*36:0;
+  if(lift>0){oval(x,y-lift,101,102,"#090e14");oval(x,y-lift,71,71,"#465761");ring(x,y-lift,88,"#35444b",8)}
+  const headY=151+Math.sin(progress*Math.PI)*34;
+  box(618,154,29,187,"#63767b");stroke([[633,headY],[532,headY],[491,headY+41]],"#d4b479",14);
+  oval(490,headY+41,13,9,"#dce5dd");
+  if(c.marks)oval(x-76,y,8,5,"#ffd890");
+  label(area.toUpperCase(),156,371,"#b4e9d0",15);
+ }
+}
 function paint(v,area,active,progress=0,time=0,arrival=1){
  const light=ctx.createLinearGradient(0,0,0,500);
  light.addColorStop(0,"#3a5163");light.addColorStop(.72,"#1b2c38");light.addColorStop(1,"#111d29");
@@ -724,7 +1050,22 @@ function paint(v,area,active,progress=0,time=0,arrival=1){
  box(716,200,87,112,"#1b282f");
  for(let y=216;y<310;y+=25)box(719,y,81,3,"#546264");
  for(let x=726;x<789;x+=15)box(x,224+(x%3)*4,8,16,"#8d7954");
- polygon([[0,349],[900,349],[900,500],[0,500]],"#253038");
+ const upgraded=id=>state.equipment.includes(id);
+ const finish=upgraded("floor");
+ polygon([[0,349],[900,349],[900,500],[0,500]],finish?"#3b4f55":"#253038");
+ if(finish)for(let x=80;x<850;x+=85)polygon([[x,391],[x+10,391],[x-12,404],[x-22,404]],"#bed0ba62");
+ if(upgraded("cabinets")){
+  for(let x=87;x<798;x+=49){
+   box(x,166,44,55,"#435966");box(x+3,170,38,47,"#2c414f");box(x+23,194,12,3,"#b7c4bc");
+  }
+ }
+ if(upgraded("second")){
+  box(282,132,16,211,"#a47749");box(604,132,16,211,"#a47749");
+  stroke([[294,285],[358,303]],"#d0a466",5);stroke([[610,285],[547,303]],"#d0a466",5);
+ }
+ if(upgraded("lighting")){
+  box(308,59,282,5,"#e7ffff");stroke([[308,66],[590,66]],"#9ff1e36b",10);
+ }
  for(let i=0;i<6;i++)polygon([[120+i*136,350],[122+i*136,350],[30+i*175,500],[27+i*175,500]],"#303d44");
  for(const x of [49,817]){
   box(x,58,33,335,"#9c6b3f");box(x+3,60,7,330,"#d2985d");box(x+24,59,7,333,"#614326");
@@ -739,7 +1080,9 @@ function paint(v,area,active,progress=0,time=0,arrival=1){
   oval(x,y,1+i%2/2,1+i%2/2,"#e0f4ec38");
  }
  oval(834,83,4,4,active?"#f5ae5d":"#8bd3b0");
- if(area==="Cooling"){
+ if(["Fitment station","Tire changer","Wheel balancer","Alignment rack"].includes(area)){
+  drawStation(area,progress,time);
+ }else if(area==="Cooling"){
   box(143,106,614,284,"#151d22");
   box(240,146,340,193,"#5a6569");
   for(let x=252;x<570;x+=13)box(x,158,4,168,"#26383d");
@@ -757,7 +1100,7 @@ function paint(v,area,active,progress=0,time=0,arrival=1){
   label("PARTS RECEIVING",192,148,"#c8d8dd",18);
  }else if(["Wheel","Underbody","Electrical","Engine"].includes(area))closeup(area,v);
  else vehicleDrawing(v,arrival);
- if(progress){
+ if(progress&&!stationFor(state.active)){
   const sweep=180+540*progress;
   const glow=ctx.createLinearGradient(sweep-110,0,sweep+110,0);
   glow.addColorStop(0,"#ffd79500");glow.addColorStop(.5,"#ffd79545");glow.addColorStop(1,"#ffd79500");
@@ -799,6 +1142,8 @@ get("work").onclick=event=>{
  const {start:id,buy:tool,choose:answer}=button.dataset;
  if(id){start(id,Number(button.dataset.ticket??0));if(state.active&&!motion.matches)entrance=performance.now();get("work").querySelector("h2").focus()}
  if(tool){buy(tool);get("work").querySelector("h2").focus()}
+ if(button.dataset.machine)machineAction(button.dataset.machine);
+ if(button.hasAttribute("data-check"))verifyStation();
  if(button.hasAttribute("data-order"))orderParts();
  if(button.hasAttribute("data-receive"))receiveParts();
  if(button.hasAttribute("data-evidence"))captureEvidence();
@@ -806,10 +1151,12 @@ get("work").onclick=event=>{
 };
 get("work").addEventListener("change",event=>{
  const field=event.target,job=state.active;
+ if(field.hasAttribute("data-control")&&field.type==="radio"){stationControl(field);return}
  if(!field.matches("[data-part]")||!job||job.purchase||!partsPending(job))return;
  job.cart[Number(field.dataset.part)]=Number(field.value);
  persist();updatePartsDisplay();
 });
+get("work").addEventListener("input",event=>{if(event.target.type==="range"&&event.target.hasAttribute("data-control"))stationControl(event.target)});
 setInterval(()=>{if(state.active?.purchase&&!state.active.received)updatePartsDisplay()},250);
 document.addEventListener("keydown",event=>{
  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target?.tagName==="SELECT"||!["1","2","3"].includes(event.key))return;
