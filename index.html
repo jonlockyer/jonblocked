@@ -203,7 +203,10 @@ applySettings();
 function render(){
  const cats=["All","Favorites",...new Set(games.map(g=>g.cat))];$("#filters").innerHTML=cats.map(c=>`<button class="filter" data-cat="${esc(c)}" aria-pressed="${c===category}">${esc(c)}</button>`).join("");
  const shown=games.filter(g=>(category==="All"||(category==="Favorites"?favorites.has(g.id):g.cat===category))&&(g.title+" "+g.cat+" "+g.tags.join(" ")).toLowerCase().includes(query));
- if(settings.sort==="title")shown.sort((a,b)=>a.title.localeCompare(b.title));
+ shown.sort((a,b)=>{
+  const pinned=Number(favorites.has(b.id))-Number(favorites.has(a.id));
+  return pinned || (settings.sort==="title"?a.title.localeCompare(b.title):0);
+ });
  $("#count").textContent=`${shown.filter(g=>!g.soon).length} playable games · more coming soon`;
  $("#grid").innerHTML=shown.length?shown.map(g=>`<article class="gamecard" style="--c1:${g.c1};--c2:${g.c2}"><button class="cover" data-play="${g.id}" ${g.soon?"disabled":""} aria-label="${g.soon?esc(g.title)+" coming soon"+(g.progress?" · "+g.progress+"% finished":""):"Play "+esc(g.title)}"><span class="emoji">${g.emoji}</span><span class="playhint">${g.soon?"Coming soon"+(g.progress?" · "+g.progress+"% finished":""):"▶ PLAY NOW"}</span></button><div class="cardbody"><div class="cardtop"><h3>${esc(g.title)}</h3><span class="category">${esc(g.cat)}</span></div><p>${esc(g.desc)}</p><button type="button" class="btn small favorite" data-favorite="${esc(g.id)}" aria-pressed="${favorites.has(g.id)}" aria-label="Favorite ${esc(g.title)}">${favorites.has(g.id)?"★ Favorited":"☆ Favorite"}</button></div></article>`).join(""):`<div class="empty">${category==="Favorites"&&!query?"No favorites yet. Use the Favorite button on any game.":"No games found. Try another search or category."}</div>`;
 }
@@ -240,12 +243,11 @@ $("#grid").onclick = event => {
     if (favorites.has(id)) favorites.delete(id);
     else favorites.add(id);
     savePreferences();
+    render();
     if (category === "Favorites") {
-      render();
       $("#filters").querySelector('[data-cat="Favorites"]').focus();
     } else {
-      favorite.setAttribute("aria-pressed", String(favorites.has(id)));
-      favorite.textContent = favorites.has(id) ? "★ Favorited" : "☆ Favorite";
+      $("#grid").querySelector(`[data-favorite="${CSS.escape(id)}"]`)?.focus();
     }
     return;
   }
