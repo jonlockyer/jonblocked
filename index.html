@@ -187,7 +187,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 </aside>
 <script>
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
-const API_URL = "/api/chat"; // Change this to your deployed Worker URL if hosted separately.
+const API_URL = "https://jonblockedai.jrlockyer0.workers.dev/api/chat";
 const games = [
 {id:"rooftop-radio",title:"Rooftop Radio",cat:"Idle",emoji:"📻",c1:"#d78592",c2:"#4b4464",art:"games/rooftop-radio.webp",desc:"Run a radio station. Schedule shows, build neighborhood relays, and earn while you're away.",tags:["idle","tycoon","simulation","radio","strategy"],url:"games/rooftop-radio.html"},
 {id:"mechanic-simulator",title:"Jon Motor Works",cat:"Simulation",emoji:"🔧",c1:"#b87946",c2:"#29353c",desc:"Run a repair shop. Change oil, inspect brakes, diagnose electrical faults, and unlock fleet work.",tags:["cars","mechanic","garage","strategy","simulation"],url:"games/mechanic-simulator.html"},
@@ -342,7 +342,7 @@ window.addEventListener("message", event => {
 function message(role,text,picks=[]){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;if(picks.length){let wrap=document.createElement("div");wrap.className="picks";picks.forEach(p=>{let b=document.createElement("button");b.className="pickbtn";b.textContent="▶ "+p.title;b.onclick=()=>{launch(p.id);$("#chatPanel").hidden=true};wrap.append(b)});d.append(wrap)}$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
 async function sendChat(text){if(!text.trim())return;message("user",text);history.push({role:"user",content:text});$("#chatInput").value="";let pending=document.createElement("div");pending.className="bubble bot";pending.textContent="Thinking…";$("#messages").append(pending);$("#messages").scrollTop=$("#messages").scrollHeight;
 try{const res=await fetch(API_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:history.slice(-12),games:games.map(({id,title,cat,desc,tags,soon})=>({id,title,category:cat,description:desc,tags,comingSoon:!!soon}))})});if(!res.ok)throw new Error("AI service unavailable ("+res.status+")");const data=await res.json();pending.remove();let reply=data.reply||"I couldn't come up with a response.";let picks=Array.isArray(data.picks)?data.picks.filter(p=>games.some(g=>g.id===p.id&&!g.soon)).slice(0,3).map(p=>games.find(g=>g.id===p.id)):[];message("bot",reply,picks);history.push({role:"assistant",content:reply})}
-catch(e){pending.remove();message("bot","The AI isn't connected yet. The site still works — add your Cloudflare Worker URL to API_URL in index.html, then try again. Error: "+e.message)}}
+catch(e){pending.remove();message("bot","Jonblocked AI is unavailable right now. Try again in a moment.")}}
 $("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
 $("#grid").onclick = event => {
   const favorite = event.target.closest("[data-favorite]");
