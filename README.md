@@ -5,10 +5,11 @@ Responsive browser game library with mobile controls and AI chat.
 ## GitHub Pages
 In Settings → Pages, choose Deploy from a branch, main, / (root), then Save.
 
-## AI backend
-Enable Cloudflare Workers AI, install Wrangler, run `wrangler login`, then from the worker directory run `wrangler deploy`. Set API_URL in root index.html to the deployed HTTPS Worker URL ending in /api/chat. The allowed origin is configured for https://jonlockyer.github.io. Change it if using a custom domain.
+## JonAI backend
 
-The AI service is not deployed yet. Third-party games depend on their external providers. Review usage limits and add server-side rate limiting before public AI deployment.
+JonAI uses a separate Cloudflare Worker at `https://jonblockedai.jrlockyer0.workers.dev/api/chat`. In Workers & Pages, open the `jonblockedai` Worker, keep the Workers AI binding named `JONBLOCKED`, set `ALLOWED_ORIGIN` to `https://jonblocked.com`, and deploy the contents of `worker/src/index.js`. You can also deploy from the repository root with `npx wrangler deploy --config worker/wrangler.toml` after signing in.
+
+The frontend shows image attachment controls when `GET /api/chat` returns `{"images":true}`. Inspect this endpoint after deploying the Worker, then test a text message and an image message from Jonblocked. The site converts one JPEG, PNG, or WebP image to a small JPEG before sending it to the Worker. The Worker uses the text model for plain chats and Llama 4 Scout for turns with an image.
 
 ## Online Poker
 

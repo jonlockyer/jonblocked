@@ -1,9 +1,9 @@
-name = "jonblocked-ai"
+name = "jonblockedai"
 main = "src/index.js"
 compatibility_date = "2026-11-29"
 
 [ai]
-binding = "AI"
+binding = "JONBLOCKED"
 
 [vars]
-ALLOWED_ORIGIN = "https://jonlockyer.github.io"
+ALLOWED_ORIGIN = "https://jonblocked.com"

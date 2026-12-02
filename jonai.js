@@ -16,6 +16,11 @@
   let motion;
   let gesture;
   let inFlight;
+  let image;
+  let imageLoading = false;
+  let imageRead = 0;
+  let imagesAvailable = false;
+  let checkingImages = false;
   const messages = [];
 
   const persona = "Use the voice of JonAI, the dry-witted host of a tiny late-night arcade radio station. Be warm, direct, curious and lightly playful. Use occasional short radio calls like ‘Quick signal check’ or ‘On deck’, never a catchphrase every turn. Give concrete advice first. Help the player find games and explain Jonblocked features using facts supplied here. Admit what you do not know. You cannot see gameplay or scores. Never claim to have clicked anything. A game recommendation must use an actual listed game.";
@@ -90,6 +95,7 @@
       opener = trigger;
       panel.hidden = false;
       refreshContext();
+      checkImages();
       layOut();
       (mobile.matches ? $("#closeChat") : input).focus({preventScroll:true});
     } else if (opener?.isConnected && !opener.closest("[hidden]")) {
@@ -173,6 +179,100 @@
   window.visualViewport?.addEventListener("resize",layOut);
   window.visualViewport?.addEventListener("scroll",layOut);
 
+  async function checkImages() {
+    if (imagesAvailable || checkingImages) return;
+    checkingImages = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),6000);
+    try {
+      const response = await fetch(API_URL,{cache:"no-store",signal:controller.signal});
+      imagesAvailable = response.ok && (await response.json()).images === true;
+      $("#chatAttach").hidden = !imagesAvailable;
+    } catch {
+      imagesAvailable = false;
+    } finally {
+      clearTimeout(timeout);
+      checkingImages = false;
+    }
+  }
+
+  function imageStatus(text) {
+    const status = $("#chatImageStatus");
+    status.textContent = text;
+    status.hidden = !text;
+  }
+
+  function showAttachment(data) {
+    image = data;
+    $("#chatAttachment").hidden = !data;
+    const preview = $("#chatImagePreview");
+    if (data) preview.src = data;
+    else preview.removeAttribute("src");
+  }
+
+  function removeAttachment() {
+    imageRead++;
+    imageLoading = false;
+    showAttachment(null);
+    imageStatus("");
+    $("#chatSend").disabled = Boolean(inFlight);
+  }
+
+  async function normalizeImage(file) {
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 8*1024*1024) {
+      throw Error("Choose a JPEG, PNG, or WebP under 8 MB.");
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const source = new Image();
+      source.src = url;
+      await source.decode();
+      const scale = Math.min(1,1600/Math.max(source.naturalWidth,source.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1,Math.round(source.naturalWidth*scale));
+      canvas.height = Math.max(1,Math.round(source.naturalHeight*scale));
+      const context = canvas.getContext("2d",{alpha:false});
+      context.fillStyle = "#fff";
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(source,0,0,canvas.width,canvas.height);
+      for (const quality of [.87,.7,.5]) {
+        const data = canvas.toDataURL("image/jpeg",quality);
+        if (data.startsWith("data:image/jpeg;base64,") && data.length <= 1398123) return data;
+      }
+      throw Error("This image is too large after compression. Try cropping it.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  $("#chatAttach").onclick = () => $("#chatImageInput").click();
+  $("#chatImageInput").onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file || inFlight || !imagesAvailable) return;
+    const selection = ++imageRead;
+    imageLoading = true;
+    $("#chatSend").disabled = true;
+    imageStatus("Preparing image…");
+    try {
+      const data = await normalizeImage(file);
+      if (selection !== imageRead) return;
+      showAttachment(data);
+      imageStatus("");
+    } catch (error) {
+      if (selection === imageRead) imageStatus(error.message || "That image could not be opened.");
+    } finally {
+      if (selection === imageRead) {
+        imageLoading = false;
+        $("#chatSend").disabled = Boolean(inFlight);
+      }
+    }
+  };
+  $("#chatRemoveImage").onclick = () => {
+    removeAttachment();
+    $("#chatAttach").focus({preventScroll:true});
+  };
+
   function bubble(role, text, picks = []) {
     const node = document.createElement("div");
     node.className = "jonai-bubble " + role;
@@ -213,11 +313,19 @@
     bubble("bot",text,matches);
   }
 
-  async function send(text) {
+  async function send(text, attachment = null) {
     text = text.trim().slice(0,1200);
-    if (!text || inFlight) return;
+    if (inFlight || imageLoading || (!text && !attachment)) return;
+    text ||= "What can you tell me about this image?";
+    if (attachment) removeAttachment();
     input.value = "";
-    bubble("user",text);
+    const own = bubble("user",text);
+    if (attachment) {
+      const note = document.createElement("small");
+      note.className = "jonai-image-note";
+      note.textContent = "Image attached";
+      own.append(note);
+    }
     remember("user",text);
     const pending = bubble("bot","Tuning in");
     const dots = document.createElement("span");
@@ -228,9 +336,10 @@
     const controller = new AbortController();
     inFlight = controller;
     $("#chatSend").disabled = true;
+    $("#chatAttach").disabled = true;
     $("#chatTips").disabled = true;
     $("#chatPick").disabled = true;
-    const timeout = setTimeout(()=>controller.abort(),18000);
+    const timeout = setTimeout(()=>controller.abort(),attachment?35000:18000);
     try {
       const active = activeGame();
       const context = active ? "Open game: " + active.title + ". " + active.desc : "The player is browsing the game library.";
@@ -240,6 +349,7 @@
         body:JSON.stringify({
           // The deployed endpoint treats incoming roles other than assistant as user context.
           messages:[{role:"user",content:persona+" "+context+" "+facts},...messages],
+          ...(attachment?{image:attachment}:{}),
           games:games.map(({id,title,cat,desc,tags,soon})=>({id,title,category:cat,description:desc,tags,comingSoon:!!soon}))
         })
       });
@@ -255,12 +365,19 @@
     } catch {
       if (controller !== inFlight) return;
       pending.remove();
-      bubble("bot","The booth lost its signal. Try sending again, or use Favorites and Recent to find a game while it reconnects.");
+      if (attachment) {
+        showAttachment(attachment);
+        if (!input.value) input.value = text;
+        if (messages.at(-1)?.role === "user") messages.pop();
+        bubble("bot","I couldn’t read the image this time. It’s back in the draft so you can retry or remove it.");
+      } else {
+        bubble("bot","The booth lost its signal. Try sending again, or use Favorites and Recent while it reconnects.");
+      }
     } finally {
       clearTimeout(timeout);
       if (controller === inFlight) {
         inFlight = null;
-        for (const id of ["#chatSend","#chatTips","#chatPick"]) $(id).disabled = false;
+        for (const id of ["#chatSend","#chatAttach","#chatTips","#chatPick"]) $(id).disabled = false;
       }
     }
   }
@@ -290,8 +407,9 @@
   $("#chatClear").onclick = () => {
     inFlight?.abort();
     inFlight = null;
-    for (const id of ["#chatSend","#chatTips","#chatPick"]) $(id).disabled = false;
+    for (const id of ["#chatSend","#chatAttach","#chatTips","#chatPick"]) $(id).disabled = false;
     input.value = "";
+    removeAttachment();
     messages.length = 0;
     log.replaceChildren();
     bubble("bot","Fresh frequency. Tell me what you’re in the mood to play.");
@@ -313,7 +431,7 @@
   };
   $("#chatForm").onsubmit = event => {
     event.preventDefault();
-    send(input.value);
+    send(input.value,image);
   };
 
   window.jonAI = {

@@ -42,10 +42,10 @@
 .jonai-bubble.user{align-self:flex-end;border-bottom-right-radius:6px;background:var(--bubble-user);color:#fff}
 .jonai-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
 .jonai-picks button{min-height:36px;border-radius:999px;color:var(--chat-accent);font-size:12px}
-.jonai-form{display:flex;gap:8px;align-items:center;padding:10px 13px 6px;border-top:1px solid var(--ai-edge)}
-.jonai-form input{width:100%;min-width:0;min-height:44px;padding:9px 13px;border-radius:15px;border:1px solid var(--ai-edge);background:#0003;color:inherit;font-size:16px}
-.jonai-form button{min-height:44px;border-radius:15px;background:var(--chat-accent);color:var(--chat-ink)}
-.jonai-form button:hover:not(:disabled){background:var(--chat-hover)}
+.jonai-form{display:grid;gap:6px;padding:10px 13px 6px;border-top:1px solid var(--ai-edge)}
+.jonai-form input[type="text"],.jonai-form input:not([type]){width:100%;min-width:0;min-height:44px;padding:9px 13px;border-radius:15px;border:1px solid var(--ai-edge);background:#0003;color:inherit;font-size:16px}
+.jonai-form #chatSend{min-height:44px;border-radius:15px;background:var(--chat-accent);color:var(--chat-ink)}
+.jonai-form #chatSend:hover:not(:disabled){background:var(--chat-hover)}
 .jonai-note{margin:0;padding:0 40px 9px 14px;color:var(--muted);font-size:11px}
 .jonai-corner{position:absolute;bottom:0;right:0;width:30px;height:28px;cursor:nwse-resize;touch-action:none;color:var(--chat-accent);display:grid;place-items:center}
 .jonai-menu{position:absolute;z-index:2;top:62px;right:13px;display:grid;gap:4px;width:min(240px,90%);padding:7px;border:1px solid var(--ai-edge);background:var(--chat-bg);border-radius:15px;box-shadow:0 8px 28px #0007}
@@ -64,3 +64,12 @@
  .jonai-messages{padding:11px}
 }
 @media(max-width:380px){.jonai-avatar{width:33px;height:33px}.jonai-context{font-size:11px}.jonai-controls{gap:4px}.jonai-controls button{min-width:34px}}
+
+.jonai-entry{display:flex;align-items:center;gap:7px;min-width:0}
+.jonai-entry #chatAttach{flex:none;width:44px;height:44px;padding:0;font-size:22px}
+.jonai-attachment{display:flex;align-items:center;gap:9px;min-width:0;background:#ffffff0b;border:1px solid var(--ai-edge);border-radius:12px;padding:5px 8px}
+.jonai-attachment img{display:block;border-radius:7px;object-fit:cover;flex:none}
+.jonai-attachment span{flex:1;font-size:13px}
+.jonai-attachment button{flex:none;min-height:34px;font-size:12px}
+.jonai-image-status{margin:0;color:var(--muted);font-size:12px}
+.jonai-image-note{display:block;margin-top:4px;font-size:12px;color:var(--chat-subtitle)}

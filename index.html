@@ -111,7 +111,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
-<link rel="stylesheet" href="jonai.css">
+<link rel="stylesheet" href="jonai.css?v=images">
 </head>
 <body>
 <header class="topbar ios-bar"><div class="shell nav">
@@ -189,8 +189,20 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
     <button id="chatPick" type="button">Game picks</button><button id="chatTips" type="button" hidden>Tips for this game</button><button id="chatFavorites" type="button">Favorites</button><button id="chatRecent" type="button">Recent</button><button id="chatSearch" type="button">Search library</button>
   </div>
   <div id="messages" class="jonai-messages" role="log" aria-label="Conversation" aria-live="polite"><div class="jonai-bubble bot">Mic’s on. I’m JonAI, your arcade host. Tell me what kind of game you’re after, or ask for a tip on one you’re playing.</div></div>
-  <form class="jonai-form" id="chatForm"><input id="chatInput" maxlength="1200" placeholder="Ask JonAI…" autocomplete="off" aria-label="Message JonAI"><button id="chatSend" type="submit">Send</button></form>
-  <p class="jonai-note">AI can get things wrong. Keep personal info out of chat.</p>
+  <form class="jonai-form" id="chatForm">
+    <div class="jonai-attachment" id="chatAttachment" hidden>
+      <img id="chatImagePreview" alt="Image preview" width="48" height="48">
+      <span>Image ready to send</span><button id="chatRemoveImage" type="button" aria-label="Remove attached image">Remove</button>
+    </div>
+    <p class="jonai-image-status" id="chatImageStatus" role="status" hidden></p>
+    <div class="jonai-entry">
+      <input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <button id="chatAttach" type="button" aria-label="Attach image" title="Attach image" hidden>＋</button>
+      <input id="chatInput" maxlength="1200" placeholder="Ask JonAI…" autocomplete="off" aria-label="Message JonAI">
+      <button id="chatSend" type="submit">Send</button>
+    </div>
+  </form>
+  <p class="jonai-note">AI can get things wrong. Keep personal info out of messages and images.</p>
   <span class="jonai-corner" id="chatResize" aria-hidden="true" title="Drag to resize">◢</span>
 </aside>
 <script>
@@ -440,6 +452,6 @@ document.addEventListener("keydown", event => {
 });
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
-<script src="jonai.js"></script>
+<script src="jonai.js?v=images"></script>
 </body>
 </html>
