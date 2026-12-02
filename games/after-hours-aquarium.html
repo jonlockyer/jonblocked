@@ -86,7 +86,7 @@ details p{margin:8px 0}
 <div id="eyebrow" class="label">Overnight maintenance</div>
 <h2 id="headline">The tanks should be empty.</h2>
 <p id="briefing"></p>
-<div class="brief-actions"><label for="shift" class="label">Shift</label><select id="shift"></select><button class="primary" id="start" type="button">Clock in</button></div>
+<div class="brief-actions"><label for="shift" class="label">Shift</label><select id="shift"></select><button class="primary" id="start" type="button">Clock in</button><button id="finishForNow" type="button">Finish for now</button></div>
 </div>
 </div>
 </div>
@@ -112,6 +112,7 @@ details p{margin:8px 0}
 <p><b>Equipment.</b> The pump and gate continuously use power. Camera resets and pulses have cooldowns. The log provides every warning with sound off. Use the numbered keys or camera buttons to switch feeds. Each in-game hour lasts 22 seconds.</p>
 </details>
 </main>
+<script src="exit-game.js"></script>
 <script>
 "use strict";
 const rooms = ["Kelp Gallery", "Glass Hall", "Pump Room", "Intake", "Moon Basin", "Service Lock"];
@@ -222,7 +223,9 @@ function begin() {
   display.pause.focus();
 }
 function finish(won,message) {
+  let saved = false;
   mode = won ? "clear" : "lost";
+  display.start.classList.remove("primary");
   report(message,won ? 460 : 74);
   display.eyebrow.textContent = won ? "Morning relief" : "Shift terminated";
   display.headline.textContent = won ? "6:00 AM. You made it." : "The aquarium went quiet.";
@@ -231,12 +234,12 @@ function finish(won,message) {
   if (won && selected < shifts.length - 1) {
     unlocked = Math.max(unlocked, selected + 1);
     selected++;
-    try { localStorage.setItem("aquarium-shift",unlocked); } catch {}
+    try { localStorage.setItem("aquarium-shift",unlocked); saved = true; } catch {}
     populate();
-    display.briefing.textContent = message + " " + shifts[selected].note;
+    display.briefing.textContent = message + (saved ? " Next shift saved in this browser." : " The next shift is unlocked for this visit, but the browser couldn’t save it.");
   }
   render();
-  display.start.focus();
+  get("finishForNow").focus();
 }
 function tick(dt) {
   const s = game;
@@ -379,6 +382,7 @@ function pause() {
   }
 }
 display.pause.onclick = pause;
+get("finishForNow").onclick = returnToGames;
 display.start.onclick = () => mode === "paused" ? pause() : begin();
 display.shift.onchange = () => {
   selected = Number(display.shift.value);

@@ -61,7 +61,7 @@ textarea{width:100%;min-height:115px;resize:vertical;padding:8px;overflow-wrap:a
 </div>
 <script>if (window.self === window.top) document.getElementById("siteHome").hidden = false;</script>
 <main>
-<header><div><h1>Jon Clicker</h1><p>Start with a spark. Build a studio.</p></div><button id="saveMenu">Saves &amp; stats</button></header>
+<header><div><h1>Jon Clicker</h1><p>Start with a spark. Build a studio.</p></div><div class="row"><button id="saveAndExit" type="button">Save &amp; exit</button><button id="saveMenu">Saves &amp; stats</button></div></header>
 <div class="layout">
 <section class="panel hero" aria-label="Spark studio">
 <div class="label" id="era">Back room</div>
@@ -81,7 +81,7 @@ textarea{width:100%;min-height:115px;resize:vertical;padding:8px;overflow-wrap:a
 <div id="heading" class="row"><h2 id="section">Machines</h2><div id="quantities" aria-label="Purchase quantity"><button data-quantity="1" aria-pressed="true">1</button> <button data-quantity="10" aria-pressed="false">10</button> <button data-quantity="max" aria-pressed="false">Max</button></div></div>
 <p id="description"></p>
 <div id="items" class="items"></div>
-<details><summary>How to play</summary><p>Tap the core to make sparks. Machines generate sparks automatically, and upgrades increase tap power or improve specific machines. Every 30 taps charges a 15-second focus burst. A reboot spends your current studio to earn permanent blueprints. Your save earns up to eight hours of offline production.</p></details>
+<details><summary>How to play</summary><p>Tap the core to make sparks. Machines generate sparks automatically, and upgrades increase tap power or improve specific machines. Every 30 taps charges a 15-second focus burst. A reboot spends your current studio to earn permanent blueprints. Machines keep earning while you’re away. A charged focus burst stays ready until you use it.</p></details>
 </section>
 </div>
 </main>
@@ -95,6 +95,7 @@ textarea{width:100%;min-height:115px;resize:vertical;padding:8px;overflow-wrap:a
 <h2 id="rebootTitle">Reboot studio?</h2><p id="rebootText"></p>
 <div class="row"><button id="cancelReboot" autofocus>Keep studio</button><button id="confirmReboot">Reboot studio</button></div>
 </dialog>
+<script src="exit-game.js"></script>
 <script>
 "use strict";
 const machines = [
@@ -130,7 +131,6 @@ const milestoneList = [
   ...[1,3,10].map(n=>({id:"r"+n,name:n+(n===1?" studio reboot":" studio reboots"),test:s=>s.reboots>=n}))
 ];
 const key = "jon-clicker-v1";
-const offlineCap = 8*60*60;
 const prestigeBase = 1000000;
 const maxNumber = 1e100;
 const maxOwned = 1000;
@@ -180,7 +180,7 @@ function earn(s,n) {
   s.lifetime=Math.min(maxNumber,s.lifetime+n);
 }
 function settle(s,now,offline=false,rate=economy(s).rate) {
-  const seconds=Math.min(offlineCap,Math.max(0,(now-s.savedAt)/1000));
+  const seconds=Math.max(0,(now-s.savedAt)/1000);
   if (now<s.savedAt) return 0;
   const burstTime=offline?0:Math.min(seconds,Math.max(0,(s.burstUntil-s.savedAt)/1000));
   const gained=rate*(seconds+2*burstTime);
@@ -367,7 +367,7 @@ function sync() {
   text("rate",format(production.rate*multiplier)+" / sec");
   text("tapRate",format(production.tap*multiplier)+" / tap");
   text("era",[...eras].reverse().find(([n])=>state.run>=n)[1]);
-  text("focusText",active(now)?Math.ceil((state.burstUntil-now)/1000)+"s left at 3×":state.focus+"/30 taps");
+  text("focusText",active(now)?Math.ceil((state.burstUntil-now)/1000)+"s left at 3×":state.focus>=30?"Burst ready. Use it whenever you like.":state.focus+"/30 taps");
   get("charge").value=state.focus;
   get("burst").disabled=active(now)||state.focus<30;
   if(view==="machines")machines.forEach((m,i)=>{
@@ -415,6 +415,12 @@ get("saveMenu").onclick=()=>{
   get("saveStatus").textContent=persisted?"Progress autosaves in this browser.":"Export a code to back up your progress.";
   get("saves").showModal();
   sync();
+};
+get("saveAndExit").onclick=()=>{
+  advance();
+  save(true);
+  if(persisted)returnToGames();
+  else get("saves").showModal();
 };
 get("closeSave").onclick=()=>get("saves").close();
 get("saveNow").onclick=()=>{advance();save(true);sync()};

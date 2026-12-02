@@ -41,7 +41,6 @@ const trophies = [
 ];
 const slots = ["Morning","Drive time","Late night"];
 const slotBonus = ["Music","Local","Talk"];
-const offlineMax = 8*3600;
 const key="jonblocked.rooftop-radio.v1";
 const maxValue=1e15;
 const episode=42;
@@ -96,13 +95,14 @@ function credit(s,amount){
 }
 function settle(s,now,offline=false){
  const elapsed=Math.max(0,(now-s.savedAt)/1000);
- const seconds=Math.min(offlineMax,elapsed);
+ const seconds=elapsed;
  if(!seconds)return 0;
  let remaining=seconds, earned=0, clock=s.savedAt;
  const period=episode*slots.length;
  // Whole cycles earn each scheduled show's rate for exactly one slot.
- if(offline||s.boostUntil<=clock){
-  const cycles=Math.floor(remaining/period);
+ {
+  const boostSeconds=offline?0:Math.min(seconds,Math.max(0,(s.boostUntil-clock)/1000));
+  const cycles=Math.floor((remaining-boostSeconds)/period);
   if(cycles){
    for(let i=0;i<slots.length;i++){
     const f=figures(s,i);
@@ -112,7 +112,7 @@ function settle(s,now,offline=false){
    const used=cycles*period;
    s.airtime=(s.airtime+used)%period;
    remaining-=used;
-   clock+=used*1000;
+   // Remaining time begins at the original slot, including any active boost.
   }
  }
  while(remaining>1e-7){
@@ -261,9 +261,9 @@ function sync(f=figures(state)){
  get("hype").value=state.hype;
  get("requestRow").hidden=state.level[0]===0;
  get("request").disabled=requestSeconds>0;
- get("requestCopy").textContent=requestSeconds?"Next caller in "+requestSeconds+"s":callers[state.calls%callers.length]+" · "+cash(requestValue(f))+" if aired";
+ get("requestCopy").textContent=requestSeconds?"The next call will wait for you.":callers[state.calls%callers.length]+" · "+cash(requestValue(f))+" when aired. Take it anytime.";
  get("boost").disabled=state.hype<20||boosted;
- get("boostStatus").textContent=boosted?"2× on-air income · "+Math.ceil((state.boostUntil-Date.now())/1000)+"s":Math.floor(state.hype)+" / 20 hype · Earn "+cash(tapValue(f))+" per check";
+ get("boostStatus").textContent=boosted?"2× on-air income · "+Math.ceil((state.boostUntil-Date.now())/1000)+"s":state.hype>=20?"Live boost ready. Use it whenever you like.":Math.floor(state.hype)+" / 20 hype · Earn "+cash(tapValue(f))+" per check";
  const bottleneck=get("bottleneck");
  if(bottleneck)bottleneck.textContent=f.desk<=Math.min(f.signal,f.demand)?"Limited by desk capacity":f.signal<=f.demand?"Limited by transmitter":"Limited by audience demand";
  if(!mounted)return;
@@ -361,6 +361,15 @@ get("openSave").onclick=()=>{
  get("saves").showModal();
 };
 get("closeSave").onclick=()=>get("saves").close();
+get("saveAndExit").onclick=()=>{
+ settle(state,Date.now());
+ if(save())returnToGames();
+ else{
+  readyForImport=false;
+  get("saveStatus").textContent="Couldn’t save. Export a backup code before you leave.";
+  get("saves").showModal();
+ }
+};
 get("saveNow").onclick=()=>{
  settle(state,Date.now());unlockBackup();
  get("saveStatus").textContent=save()?"Saved.":"Couldn’t save in this browser. Export a backup code.";

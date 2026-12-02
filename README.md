@@ -12,7 +12,7 @@ The AI service is not deployed yet. Third-party games depend on their external p
 
 ## Online Poker
 
-Open **Online Poker** in the game library, enter a name, and choose **Create table**. Share the invite link or the six-character code. Up to six players can join from any network, and only the host can deal. Players check or fold across four streets and score by hands won. Blackjack and Poker share Cash within the same browser profile and site address.
+Open **Online Poker** in the game library, enter a name, and choose **Create table**. Share the invite link or the six-character code. Up to six players can join from any network, and only the host can deal. Players check or fold across four streets and score by hands won. Blackjack and Poker share points within the same browser profile and site address.
 
 ### Enable online tables
 

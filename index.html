@@ -23,9 +23,6 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 .actions{display:flex;gap:10px;flex-wrap:wrap}.hero .actions .btn{min-height:44px}
 .featured-game{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:250px;padding:24px;border:1px solid var(--featured-border);border-radius:24px;background:radial-gradient(ellipse at 85% 12%,var(--featured-glow),var(--featured-bg) 70%);box-shadow:0 18px 50px #0006}
 .featured-game h2{margin:2px 0 10px;font-size:clamp(26px,4vw,40px);line-height:1.05;letter-spacing:-.04em}.featured-game .btn{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;background:var(--accent);color:var(--on-accent)}
-.featured-cards{position:absolute;z-index:-1;right:16%;top:12%;display:flex;gap:0;rotate:12deg}
-.featured-cards span{position:relative;display:grid;place-items:center;width:clamp(43px,8vw,83px);aspect-ratio:2/3;border-radius:13px;background:var(--card-face);color:var(--card-ink);border:1px solid #fff8;box-shadow:0 8px 22px #15040d88,inset 0 0 0 5px var(--card-inset);font:bold clamp(24px,5vw,46px) Georgia,serif}
-.featured-cards span:first-child{rotate:-28deg;translate:0 8px}.featured-cards span:last-child{rotate:12deg}
 .sectionhead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:10px 0 17px}.sectionhead h2{font-size:25px;letter-spacing:-.8px;margin:0}.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:14px}.filters{display:flex;gap:8px;overflow-x:auto;padding:3px 0 17px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.filter{white-space:nowrap;border:1px solid var(--line);background:#ffffff08;color:var(--muted);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800}.filter[aria-pressed=true]{background:var(--selected);color:white;border-color:transparent;box-shadow:0 7px 20px var(--selected-shadow)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
 .gamecard{position:relative;display:flex;flex-direction:column;min-width:0;isolation:isolate;padding:8px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(155deg,#ffffff10,transparent 70%),var(--panel2);box-shadow:0 5px 18px #0003,inset 0 1px #ffffff0d;transition:border-color .2s,transform .2s}
@@ -63,7 +60,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .chathead .btn{min-width:44px;min-height:44px;background:var(--chat-control)}
 .chatmessages{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:11px;flex:1;min-height:0}
 .bubble{max-width:90%;padding:12px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.bot{align-self:flex-start;background:#ffffff0e;border:1px solid var(--line);color:var(--bubble-ink);border-bottom-left-radius:5px}.bubble.user{align-self:flex-end;background:var(--bubble-user);color:white;border-bottom-right-radius:5px}.bubble .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.pickbtn{border:1px solid #ffffff44;background:#ffffff12;color:white;border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#130810}.chatform input{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;background:#ffffff0c;color:white;padding:11px 12px;outline:none}.chatform input:focus{border-color:var(--focus)}.chatnote{padding:0 13px 9px;color:#9e7d87;font-size:10px}
-@media(max-width:760px){.hero{grid-template-columns:1fr;gap:18px;padding:30px 0 22px}.featured-game{min-height:156px;padding:17px}.featured-cards{right:14%;top:12%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cardbody{padding:11px}.cardbody h3{font-size:15px}.cardbody p{font-size:12px}.sectionhead{align-items:start;flex-direction:column}.feature{padding:18px}.search{width:min(180px,38vw)}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:18px;padding:30px 0 22px}.featured-game{min-height:156px;padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cardbody{padding:11px}.cardbody h3{font-size:15px}.cardbody p{font-size:12px}.sectionhead{align-items:start;flex-direction:column}.feature{padding:18px}.search{width:min(180px,38vw)}}
 @media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.nav{gap:8px}.navright{flex:1;min-width:0}.search{flex:1;min-width:0;width:0;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.45}.cardbody h3{font-size:14px}.category{font-size:11px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:12px;bottom:calc(12px + var(--safe))}.chatpanel{right:12px;bottom:calc(80px + var(--safe));width:calc(100% - 24px);height:min(650px,calc(100dvh - 92px - var(--safe) - env(safe-area-inset-top,0px)))}}
 @media(orientation:landscape) and (max-height:500px){.gamewindow{height:100%}.gamebar{padding:6px 10px}.overlay{padding:6px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
@@ -118,6 +115,8 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .settings-form .settings-toggle{display:flex;align-items:center;gap:9px;min-height:36px}
 :root[data-motion="reduced"]{scroll-behavior:auto}
 :root[data-motion="reduced"] body *,:root[data-motion="reduced"] body *::before,:root[data-motion="reduced"] body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.featured-art{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
 </head>
@@ -132,13 +131,13 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <div>
 <h1>Find your<br><span>next game.</span></h1>
 <p>Play browser games on desktop or mobile. Pick a favorite or let Jonblocked surprise you.</p>
-<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button><button class="btn" id="urlHide" type="button" aria-haspopup="dialog">URLHide</button></div>
+<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button></div>
 </div>
 <aside class="featured-game" aria-labelledby="featured-title">
-<div class="featured-cards" aria-hidden="true"><span>♠</span><span>♥</span></div>
+<img class="featured-art" src="games/rooftop-radio.webp" alt="" width="768" height="350">
 <div class="eyebrow">Featured game</div>
-<h2 id="featured-title">Blackjack</h2>
-<a class="btn" href="#library">Find in library</a>
+<h2 id="featured-title">Rooftop Radio</h2>
+<button class="btn" id="featuredPlay" type="button">Play Rooftop Radio</button>
 </aside>
 </section>
 <section id="library">
@@ -164,16 +163,21 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <label class="settings-toggle"><input type="checkbox" id="playableOnly"> Show playable games only</label>
 <label class="settings-toggle"><input type="checkbox" id="reduceMotion"> Reduce site motion</label>
 </div>
-<div class="actions"><button class="btn primary" id="closeSettings" type="button">Done</button></div>
+<div class="actions"><button class="btn" id="urlHide" type="button" aria-haspopup="dialog">URL Hide</button><button class="btn primary" id="closeSettings" type="button">Done</button></div>
 <p id="settingsWarning" role="status" hidden>Browser storage is unavailable. Changes apply for this visit.</p>
+</dialog>
+<dialog class="url-hide-prompt" id="gameSuggestion" aria-labelledby="suggestionTitle" aria-describedby="suggestionDescription">
+<h2 id="suggestionTitle">Game suggestion</h2>
+<p id="suggestionDescription"></p>
+<div class="actions"><button class="btn primary" id="playSuggestion" type="button">Play</button><button class="btn" id="dismissSuggestion" type="button" autofocus>Keep browsing</button></div>
 </dialog>
 <dialog id="urlHidePrompt" class="url-hide-prompt" aria-labelledby="urlHideTitle" aria-describedby="urlHideDescription">
 <h2 id="urlHideTitle">Try URL Hide</h2>
-<p id="urlHideDescription">This mode will enable the url to be hidden.</p>
+<p id="urlHideDescription">Open Jonblocked in a separate preview tab with an about:blank address.</p>
 <div class="actions"><button class="btn primary" id="enterURLHide" type="button">Enter URL Hide</button><button class="btn" id="stayHere" type="button" autofocus>Stay here</button></div>
 <p id="urlHideStatus" role="status" hidden></p>
 </dialog>
-<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar ios-bar"><div class="gamebar-brand"><img class="jb-mark" src="jb-mark.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small ios-pill" id="fullscreen">Fullscreen</button><button class="btn small ios-pill" id="closeGame">Close ✕</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar ios-bar"><div class="gamebar-brand"><img class="jb-mark" src="jb-mark.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small ios-pill" id="fullscreen">Fullscreen</button><button class="btn small ios-pill" id="closeGame">Back to games</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
 <button class="chatlaunch" id="chatLaunch" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask JonAI</button>
 <aside class="chatpanel" id="chatPanel" hidden aria-labelledby="chatTitle">
 <div class="chathead"><div><b id="chatTitle"><span aria-hidden="true">✦</span> Jonblocked AI</b><small>Game guide + general chat</small></div><button class="btn small" id="closeChat" aria-label="Close chat">✕</button></div>
@@ -318,8 +322,23 @@ function recordPlay(id){
  if(recent.length>12)recent.length=12;
  savePreferences();
 }
-function launch(id){let g=games.find(x=>x.id===id);if(!g||g.soon)return;recordPlay(g.id);currentGame=g;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden"}
-function closeGame(){if(category==="Recently played"||settings.sort==="recent")render();let f=$("#gameFrame");$("#overlay").hidden=true;f.src="about:blank";f.removeAttribute("srcdoc");document.body.style.overflow=""}
+let gameOpener;
+function launch(id, opener=document.activeElement){let g=games.find(x=>x.id===id);if(!g||g.soon)return;recordPlay(g.id);currentGame=g;gameOpener=opener;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden";$("#closeGame").focus({preventScroll:true})}
+function closeGame(){
+ const overlay=$("#overlay"), frame=$("#gameFrame");
+ if(overlay.hidden)return;
+ overlay.hidden=true;
+ frame.src="about:blank";
+ frame.removeAttribute("srcdoc");
+ document.body.style.overflow="";
+ if(category==="Recently played"||settings.sort==="recent")render();
+ const fallback=$("#grid").querySelector(`[data-play="${CSS.escape(currentGame.id)}"]`) || $("#browse");
+ (gameOpener?.isConnected ? gameOpener : fallback)?.focus({preventScroll:true});
+ gameOpener=null;
+}
+window.addEventListener("message", event => {
+ if(event.origin===location.origin && event.source===$("#gameFrame").contentWindow && event.data==="jonblocked:return-to-library")closeGame();
+});
 function message(role,text,picks=[]){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;if(picks.length){let wrap=document.createElement("div");wrap.className="picks";picks.forEach(p=>{let b=document.createElement("button");b.className="pickbtn";b.textContent="▶ "+p.title;b.onclick=()=>{launch(p.id);$("#chatPanel").hidden=true};wrap.append(b)});d.append(wrap)}$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
 async function sendChat(text){if(!text.trim())return;message("user",text);history.push({role:"user",content:text});$("#chatInput").value="";let pending=document.createElement("div");pending.className="bubble bot";pending.textContent="Thinking…";$("#messages").append(pending);$("#messages").scrollTop=$("#messages").scrollHeight;
 try{const res=await fetch(API_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:history.slice(-12),games:games.map(({id,title,cat,desc,tags,soon})=>({id,title,category:cat,description:desc,tags,comingSoon:!!soon}))})});if(!res.ok)throw new Error("AI service unavailable ("+res.status+")");const data=await res.json();pending.remove();let reply=data.reply||"I couldn't come up with a response.";let picks=Array.isArray(data.picks)?data.picks.filter(p=>games.some(g=>g.id===p.id&&!g.soon)).slice(0,3).map(p=>games.find(g=>g.id===p.id)):[];message("bot",reply,picks);history.push({role:"assistant",content:reply})}
@@ -341,7 +360,7 @@ $("#grid").onclick = event => {
     return;
   }
   const play = event.target.closest("[data-play]");
-  if (play) launch(play.dataset.play);
+  if (play) launch(play.dataset.play, play);
 };
 $("#search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
 function openURLHide() {
@@ -372,6 +391,7 @@ if (window.top === window.self) {
   const status = $("#urlHideStatus");
   urlHideButton.onclick = () => {
     status.hidden = true;
+    settingsDialog.close();
     urlHidePrompt.showModal();
   };
   $("#stayHere").onclick = () => urlHidePrompt.close();
@@ -383,7 +403,6 @@ if (window.top === window.self) {
       status.textContent = "Your browser blocked the new tab. You can stay here or try again.";
     }
   };
-  urlHidePrompt.showModal();
 } else {
   urlHideButton.hidden = true;
 }
@@ -392,7 +411,21 @@ $("#navSearch").onsubmit = event => {
   event.preventDefault();
   $("#library").scrollIntoView();
 };
-$("#surprise").onclick=()=>{let list=games.filter(g=>!g.soon);launch(list[Math.random()*list.length|0].id)};
+const suggestionDialog = $("#gameSuggestion");
+let suggestedGame;
+$("#featuredPlay").onclick = () => launch("rooftop-radio", $("#featuredPlay"));
+$("#surprise").onclick = () => {
+  const choices = games.filter(game => !game.soon && game.cat !== "Card");
+  suggestedGame = choices[Math.floor(Math.random() * choices.length)];
+  $("#suggestionTitle").textContent = suggestedGame.title;
+  $("#suggestionDescription").textContent = suggestedGame.desc;
+  suggestionDialog.showModal();
+};
+$("#dismissSuggestion").onclick = () => suggestionDialog.close();
+$("#playSuggestion").onclick = () => {
+  suggestionDialog.close();
+  launch(suggestedGame.id, $("#surprise"));
+};
 $("#closeGame").onclick=closeGame;$("#overlay").onclick=e=>{if(e.target===$("#overlay"))closeGame()};
 $("#fullscreen").onclick=()=>{let f=$("#gameFrame");(f.requestFullscreen||f.webkitRequestFullscreen||(()=>{})).call(f)};
 const chatPanel = $("#chatPanel");

@@ -104,14 +104,14 @@
 <main id="blackjack-game" hidden inert>
   <header class="blackjack-bar ios-bar">
     <div class="identity"><img class="jb-mark" src="../jb-mark.png" alt="" width="56" height="56"><div><a class="brand" href="../">Jonblocked</a><h1>Blackjack</h1></div></div>
-    <div class="balance"><span class="cash-label">Cash</span><strong id="cash">0</strong></div>
+    <div class="balance"><span class="cash-label">Points</span><strong id="cash">0</strong></div>
   </header>
   <details class="settings">
     <summary>Settings</summary>
     <fieldset aria-label="Blackjack preferences">
       <label><input type="checkbox" id="card-motion" checked> Card animations</label>
       <label><input type="checkbox" id="result-effects" checked> Win and defeat animations</label>
-      <label><input type="checkbox" id="show-cash" checked> Show Cash</label>
+      <label><input type="checkbox" id="show-cash" checked> Show points</label>
     </fieldset>
   </details>
   <div class="table" id="table">
@@ -137,6 +137,7 @@
     <p id="status" role="status"></p>
     <div class="controls">
       <button type="button" id="deal">Deal</button>
+      <button type="button" id="leaveGame">Back to games</button>
       <button type="button" id="hit" disabled>Hit</button>
       <button type="button" id="stand" disabled>Stand</button>
     </div>
@@ -144,7 +145,7 @@
   <details>
     <summary>How to play</summary>
     <p>Get closer to 21 than the dealer without going over. Hit to take another card or stand to keep your total. Face cards count as 10. Aces count as 11 unless that would take you over 21, then they count as 1. The dealer draws until reaching 17. An ace and a ten-value card on the opening deal is blackjack. Equal hands tie.</p>
-    <p class="cash-rules">Cash is your score on this device. A win earns 100 Cash and a blackjack win earns 150.</p>
+    <p class="cash-rules">Points are a score saved on this device. A win earns 100 points and a blackjack win earns 150. There are no wagers.</p>
   </details>
 </main>
 <div class="blackjack-celebration" id="blackjack-celebration" aria-hidden="true" hidden>
@@ -152,6 +153,7 @@
   <div id="flying-cards"></div>
 </div>
 <script src="cash.js"></script>
+<script src="exit-game.js"></script>
 <script>
 const suits = [
   {symbol: "♠", name: "spades", red: false},
@@ -289,7 +291,7 @@ function playerTurn() {
 }
 
 function renderResult() {
-  status.textContent = roundAward && showCash.checked ? roundMessage + " +" + roundAward + " Cash." : roundMessage;
+  status.textContent = roundAward && showCash.checked ? roundMessage + " +" + roundAward + " points." : roundMessage;
 }
 
 function endCelebration() {
@@ -334,7 +336,7 @@ async function finish(result, message, award = 0, naturalBlackjack = false) {
     try {
       if (!await JonblockedCash.award(handId, award)) award = 0;
     } catch {
-      message += " Cash could not be saved.";
+      message += " Points could not be saved.";
       award = 0;
     }
     if (award && resultEffects.checked && showCash.checked && !reducedMotion.matches) {
@@ -363,8 +365,10 @@ async function finish(result, message, award = 0, naturalBlackjack = false) {
   }
   deal.disabled = false;
   // Keep focus in Settings if the player changes a preference during the animation.
-  if (document.activeElement === document.body) deal.focus({preventScroll: true});
+  if (document.activeElement === document.body) byId("leaveGame").focus({preventScroll: true});
 }
+
+byId("leaveGame").onclick = returnToGames;
 
 deal.onclick = async () => {
   if (!activeTable) return;
