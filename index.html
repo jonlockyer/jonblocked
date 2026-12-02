@@ -51,17 +51,9 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .chatlaunch{position:fixed;right:22px;bottom:calc(22px + var(--safe));z-index:30;display:inline-flex;align-items:center;gap:9px;min-height:56px;padding:0 20px;border:1px solid var(--chat-border);border-radius:999px;color:var(--chat-ink);background:var(--chat-accent);box-shadow:0 8px 30px var(--chat-shadow),0 3px 12px #0008;font-weight:900;transition:.2s transform,.2s background}
 .chatlaunch:hover{transform:translateY(-3px);background:var(--chat-hover)}
 .chatlaunch span{font-size:22px;line-height:1}
-.chatlaunch:focus-visible,.chathead button:focus-visible{outline:3px solid white;outline-offset:3px}
-.chatpanel{position:fixed;right:22px;bottom:calc(90px + var(--safe));z-index:31;width:min(480px,calc(100% - 44px));height:min(650px,calc(100dvh - 102px - var(--safe) - env(safe-area-inset-top,0px)));border:1px solid var(--chat-accent);border-radius:24px;background:var(--chat-bg);box-shadow:0 24px 72px #000b,0 0 28px var(--chat-glow);display:flex;flex-direction:column;overflow:hidden}
-.chatpanel[hidden]{display:none}
-.chathead{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(110deg,var(--chat-head),var(--chat-head-deep));border-bottom:1px solid var(--chat-rule)}
-.chathead b{display:block;font-size:20px;line-height:1.2}
-.chathead small{display:block;margin-top:4px;color:var(--chat-subtitle);font-size:13px}
-.chathead .btn{min-width:44px;min-height:44px;background:var(--chat-control)}
-.chatmessages{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:11px;flex:1;min-height:0}
-.bubble{max-width:90%;padding:12px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.bot{align-self:flex-start;background:#ffffff0e;border:1px solid var(--line);color:var(--bubble-ink);border-bottom-left-radius:5px}.bubble.user{align-self:flex-end;background:var(--bubble-user);color:white;border-bottom-right-radius:5px}.bubble .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.pickbtn{border:1px solid #ffffff44;background:#ffffff12;color:white;border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#130810}.chatform input{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;background:#ffffff0c;color:white;padding:11px 12px;outline:none}.chatform input:focus{border-color:var(--focus)}.chatnote{padding:0 13px 9px;color:#9e7d87;font-size:10px}
+.chatlaunch:focus-visible{outline:3px solid white;outline-offset:3px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;gap:18px;padding:30px 0 22px}.featured-game{min-height:156px;padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cardbody{padding:11px}.cardbody h3{font-size:15px}.cardbody p{font-size:12px}.sectionhead{align-items:start;flex-direction:column}.feature{padding:18px}.search{width:min(180px,38vw)}}
-@media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.nav{gap:8px}.navright{flex:1;min-width:0}.search{flex:1;min-width:0;width:0;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.45}.cardbody h3{font-size:14px}.category{font-size:11px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:12px;bottom:calc(12px + var(--safe))}.chatpanel{right:12px;bottom:calc(80px + var(--safe));width:calc(100% - 24px);height:min(650px,calc(100dvh - 92px - var(--safe) - env(safe-area-inset-top,0px)))}}
+@media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.nav{gap:8px}.navright{flex:1;min-width:0}.search{flex:1;min-width:0;width:0;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.45}.cardbody h3{font-size:14px}.category{font-size:11px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:12px;bottom:calc(12px + var(--safe))}}
 @media(orientation:landscape) and (max-height:500px){.gamewindow{height:100%}.gamebar{padding:6px 10px}.overlay{padding:6px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 .url-hide-prompt{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:var(--text);box-shadow:var(--shadow)}
@@ -119,6 +111,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
+<link rel="stylesheet" href="jonai.css">
 </head>
 <body>
 <header class="topbar ios-bar"><div class="shell nav">
@@ -177,13 +170,28 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <div class="actions"><button class="btn primary" id="enterURLHide" type="button">Enter URL Hide</button><button class="btn" id="stayHere" type="button" autofocus>Stay here</button></div>
 <p id="urlHideStatus" role="status" hidden></p>
 </dialog>
-<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar ios-bar"><div class="gamebar-brand"><img class="jb-mark" src="jb-mark.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small ios-pill" id="fullscreen">Fullscreen</button><button class="btn small ios-pill" id="closeGame">Back to games</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar ios-bar"><div class="gamebar-brand"><img class="jb-mark" src="jb-mark.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small ios-pill" id="gameChat" type="button" aria-controls="chatPanel" aria-expanded="false">JonAI</button><button class="btn small ios-pill" id="fullscreen">Fullscreen</button><button class="btn small ios-pill" id="closeGame">Back to games</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
 <button class="chatlaunch" id="chatLaunch" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask JonAI</button>
-<aside class="chatpanel" id="chatPanel" hidden aria-labelledby="chatTitle">
-<div class="chathead"><div><b id="chatTitle"><span aria-hidden="true">✦</span> Jonblocked AI</b><small>Game guide + general chat</small></div><button class="btn small" id="closeChat" aria-label="Close chat">✕</button></div>
-<div class="chatmessages" id="messages"><div class="bubble bot">What's up! I can recommend something from the library, help you choose a game, or answer general questions. What are we playing?</div></div>
-<form class="chatform" id="chatForm"><input id="chatInput" maxlength="1200" placeholder="Ask me anything…" autocomplete="off" aria-label="Message Jonblocked AI"><button class="btn primary small" type="submit">Send</button></form>
-<div class="chatnote">AI responses can be wrong. Don't share personal information.</div>
+<aside class="jonai-window" id="chatPanel" role="dialog" aria-labelledby="chatTitle" hidden inert>
+  <header class="jonai-header">
+    <div id="chatDrag" class="jonai-drag"><span class="jonai-avatar" aria-hidden="true">✦</span><span><b id="chatTitle" class="jonai-title">JonAI</b><span id="chatContext" class="jonai-context">Jonblocked’s arcade host</span></span></div>
+    <div class="jonai-controls">
+      <button id="chatOptions" type="button" aria-label="Chat options" aria-controls="chatMenu" aria-expanded="false">···</button>
+      <button id="chatExpand" type="button" aria-label="Expand chat window" aria-pressed="false">⤢</button>
+      <button id="closeChat" type="button" aria-label="Close chat">×</button>
+    </div>
+    <div id="chatMenu" class="jonai-menu" hidden>
+      <button id="chatDock" type="button">Reset window position</button><button id="chatClear" type="button">Clear conversation</button>
+      <small id="chatMoveHint">Alt + arrows moves the window. Add Shift to resize.</small>
+    </div>
+  </header>
+  <div class="jonai-suggestions" role="group" aria-label="Chat shortcuts">
+    <button id="chatPick" type="button">Game picks</button><button id="chatTips" type="button" hidden>Tips for this game</button><button id="chatFavorites" type="button">Favorites</button><button id="chatRecent" type="button">Recent</button><button id="chatSearch" type="button">Search library</button>
+  </div>
+  <div id="messages" class="jonai-messages" role="log" aria-label="Conversation" aria-live="polite"><div class="jonai-bubble bot">Mic’s on. I’m JonAI, your arcade host. Tell me what kind of game you’re after, or ask for a tip on one you’re playing.</div></div>
+  <form class="jonai-form" id="chatForm"><input id="chatInput" maxlength="1200" placeholder="Ask JonAI…" autocomplete="off" aria-label="Message JonAI"><button id="chatSend" type="submit">Send</button></form>
+  <p class="jonai-note">AI can get things wrong. Keep personal info out of chat.</p>
+  <span class="jonai-corner" id="chatResize" aria-hidden="true" title="Drag to resize">◢</span>
 </aside>
 <script>
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
@@ -205,7 +213,7 @@ const games = [
 {id:"slope",title:"Slope",cat:"Arcade",emoji:"🟢",c1:"#4ce2bd",c2:"#103e54",desc:"Steer a ball down an endless neon slope.",tags:["quick","reflex","runner","challenge"],url:"https://catfoolyou.github.io/Slope/"},
 {id:"duck-life-3",title:"Duck Life 3",cat:"Adventure",emoji:"🦆",c1:"#f6c34c",c2:"#68400e",desc:"Train your duck and race to the top.",tags:["adventure","training","racing"],soon:true}
 ];
-const $=s=>document.querySelector(s);let category="All",query="",currentGame=null,history=[];
+const $=s=>document.querySelector(s);let category="All",query="",currentGame=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const preferenceKey = "jonblocked.preferences.v1";
 let savedPreferences;
@@ -323,7 +331,7 @@ function recordPlay(id){
  savePreferences();
 }
 let gameOpener;
-function launch(id, opener=document.activeElement){let g=games.find(x=>x.id===id);if(!g||g.soon)return;recordPlay(g.id);currentGame=g;gameOpener=opener;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden";$("#closeGame").focus({preventScroll:true})}
+function launch(id, opener=document.activeElement){let g=games.find(x=>x.id===id);if(!g||g.soon)return;recordPlay(g.id);currentGame=g;gameOpener=opener;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden";window.jonAI?.gameChanged();$("#closeGame").focus({preventScroll:true})}
 function closeGame(){
  const overlay=$("#overlay"), frame=$("#gameFrame");
  if(overlay.hidden)return;
@@ -335,14 +343,11 @@ function closeGame(){
  const fallback=$("#grid").querySelector(`[data-play="${CSS.escape(currentGame.id)}"]`) || $("#browse");
  (gameOpener?.isConnected ? gameOpener : fallback)?.focus({preventScroll:true});
  gameOpener=null;
+ window.jonAI?.gameChanged();
 }
 window.addEventListener("message", event => {
  if(event.origin===location.origin && event.source===$("#gameFrame").contentWindow && event.data==="jonblocked:return-to-library")closeGame();
 });
-function message(role,text,picks=[]){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;if(picks.length){let wrap=document.createElement("div");wrap.className="picks";picks.forEach(p=>{let b=document.createElement("button");b.className="pickbtn";b.textContent="▶ "+p.title;b.onclick=()=>{launch(p.id);$("#chatPanel").hidden=true};wrap.append(b)});d.append(wrap)}$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
-async function sendChat(text){if(!text.trim())return;message("user",text);history.push({role:"user",content:text});$("#chatInput").value="";let pending=document.createElement("div");pending.className="bubble bot";pending.textContent="Thinking…";$("#messages").append(pending);$("#messages").scrollTop=$("#messages").scrollHeight;
-try{const res=await fetch(API_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:history.slice(-12),games:games.map(({id,title,cat,desc,tags,soon})=>({id,title,category:cat,description:desc,tags,comingSoon:!!soon}))})});if(!res.ok)throw new Error("AI service unavailable ("+res.status+")");const data=await res.json();pending.remove();let reply=data.reply||"I couldn't come up with a response.";let picks=Array.isArray(data.picks)?data.picks.filter(p=>games.some(g=>g.id===p.id&&!g.soon)).slice(0,3).map(p=>games.find(g=>g.id===p.id)):[];message("bot",reply,picks);history.push({role:"assistant",content:reply})}
-catch(e){pending.remove();message("bot","Jonblocked AI is unavailable right now. Try again in a moment.")}}
 $("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
 $("#grid").onclick = event => {
   const favorite = event.target.closest("[data-favorite]");
@@ -429,33 +434,12 @@ $("#playSuggestion").onclick = () => {
 };
 $("#closeGame").onclick=closeGame;$("#overlay").onclick=e=>{if(e.target===$("#overlay"))closeGame()};
 $("#fullscreen").onclick=()=>{let f=$("#gameFrame");(f.requestFullscreen||f.webkitRequestFullscreen||(()=>{})).call(f)};
-const chatPanel = $("#chatPanel");
-const chatLaunch = $("#chatLaunch");
-const assistantButton = $("#openAssistant");
-let chatOpener = chatLaunch;
-
-function setChatOpen(open, opener = chatOpener) {
-  chatPanel.hidden = !open;
-  chatLaunch.setAttribute("aria-expanded", String(open));
-  assistantButton.setAttribute("aria-expanded", String(open));
-  if (open) {
-    chatOpener = opener;
-    $("#chatInput").focus({preventScroll: true});
-  } else {
-    chatOpener.focus({preventScroll: true});
-  }
-}
-
-chatLaunch.onclick = () => setChatOpen(chatPanel.hidden, chatLaunch);
-assistantButton.onclick = () => setChatOpen(true, assistantButton);
-$("#closeChat").onclick = () => setChatOpen(false);
 document.addEventListener("keydown", event => {
-  if (event.key !== "Escape") return;
+  if (event.key !== "Escape" || window.jonAI?.dismiss()) return;
   if (!$("#overlay").hidden) closeGame();
-  else if (!chatPanel.hidden) setChatOpen(false);
 });
-$("#chatForm").onsubmit=e=>{e.preventDefault();sendChat($("#chatInput").value)};
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
+<script src="jonai.js"></script>
 </body>
 </html>

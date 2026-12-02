@@ -1,0 +1,66 @@
+.jonai-window {
+  --ai-edge: color-mix(in srgb, var(--chat-accent) 27%, transparent);
+  position: fixed;
+  z-index: 43;
+  right: 22px;
+  bottom: calc(88px + var(--safe));
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  width: min(640px, calc(100vw - 36px));
+  height: min(680px, calc(100dvh - 110px - var(--safe)));
+  color: var(--text);
+  border: 1px solid var(--ai-edge);
+  border-radius: 26px;
+  background: var(--chat-bg);
+  box-shadow: 0 24px 80px #000a, inset 0 1px #ffffff22;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+.jonai-window[hidden],.jonai-window [hidden]{display:none}
+.jonai-header {
+  min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:14px 17px 12px;background:linear-gradient(145deg,var(--chat-head),var(--chat-head-deep));
+  border-bottom:1px solid var(--ai-edge);position:relative;
+}
+.jonai-header::before{content:"";position:absolute;width:35px;height:3px;border-radius:8px;background:#ffffff56;top:5px;left:calc(50% - 17px);pointer-events:none}
+.jonai-drag{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:43px;cursor:grab;touch-action:none}
+.jonai-drag:active{cursor:grabbing}
+.jonai-avatar{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:14px;background:var(--chat-accent);color:var(--chat-ink);font-size:23px;box-shadow:inset 0 1px #ffffff80}
+.jonai-title{display:block;font-size:19px;line-height:1.1}
+.jonai-context{display:block;color:var(--chat-subtitle);font-size:12px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
+.jonai-controls,.jonai-suggestions{display:flex;gap:6px;align-items:center}
+.jonai-window button{font:inherit;font-weight:700;border:1px solid #ffffff24;border-radius:12px;background:#ffffff0f;color:inherit;min-height:40px;padding:6px 10px;cursor:pointer}
+.jonai-window button:hover:not(:disabled){background:#ffffff21}
+.jonai-window button:disabled{opacity:.6;cursor:default}
+.jonai-window :focus-visible{outline:2px solid var(--chat-accent);outline-offset:2px}
+.jonai-controls button{min-width:40px;padding:3px;font-size:17px}
+.jonai-suggestions{overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--ai-edge);scrollbar-width:thin}
+.jonai-suggestions button{white-space:nowrap;min-height:36px;border-radius:999px;font-size:12px}
+.jonai-messages{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin}
+.jonai-bubble{max-width:min(92%,56ch);padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.48;overflow-wrap:anywhere;white-space:pre-wrap;animation:jonai-message .24s ease-out both}
+.jonai-bubble.bot{align-self:flex-start;border:1px solid var(--ai-edge);border-bottom-left-radius:6px;background:#ffffff0b;color:var(--bubble-ink)}
+.jonai-bubble.user{align-self:flex-end;border-bottom-right-radius:6px;background:var(--bubble-user);color:#fff}
+.jonai-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
+.jonai-picks button{min-height:36px;border-radius:999px;color:var(--chat-accent);font-size:12px}
+.jonai-form{display:flex;gap:8px;align-items:center;padding:10px 13px 6px;border-top:1px solid var(--ai-edge)}
+.jonai-form input{width:100%;min-width:0;min-height:44px;padding:9px 13px;border-radius:15px;border:1px solid var(--ai-edge);background:#0003;color:inherit;font-size:16px}
+.jonai-form button{min-height:44px;border-radius:15px;background:var(--chat-accent);color:var(--chat-ink)}
+.jonai-form button:hover:not(:disabled){background:var(--chat-hover)}
+.jonai-note{margin:0;padding:0 40px 9px 14px;color:var(--muted);font-size:11px}
+.jonai-corner{position:absolute;bottom:0;right:0;width:30px;height:28px;cursor:nwse-resize;touch-action:none;color:var(--chat-accent);display:grid;place-items:center}
+.jonai-menu{position:absolute;z-index:2;top:62px;right:13px;display:grid;gap:4px;width:min(240px,90%);padding:7px;border:1px solid var(--ai-edge);background:var(--chat-bg);border-radius:15px;box-shadow:0 8px 28px #0007}
+.jonai-menu button{text-align:left;font-size:13px}
+.jonai-dots{display:inline-flex;gap:5px;margin-left:8px;vertical-align:middle}
+.jonai-dots i{width:5px;height:5px;border-radius:50%;background:var(--chat-accent);animation:jonai-signal .85s ease-in-out infinite alternate}
+.jonai-dots i:nth-child(2){animation-delay:.12s}.jonai-dots i:nth-child(3){animation-delay:.24s}
+@keyframes jonai-message{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes jonai-signal{to{opacity:.3;transform:translateY(-2px)}}
+@media(max-width:760px),(max-height:510px){
+ .jonai-window{inset:auto 8px 8px;width:auto;height:min(690px,calc(100dvh - 16px));border-radius:22px;padding-bottom:var(--safe)}
+ .jonai-drag{cursor:default;touch-action:auto}
+ .jonai-corner,#chatExpand,#chatMoveHint,#chatDock{display:none}
+ .jonai-header{padding-inline:11px}
+ .jonai-note{padding-right:14px}
+ .jonai-messages{padding:11px}
+}
+@media(max-width:380px){.jonai-avatar{width:33px;height:33px}.jonai-context{font-size:11px}.jonai-controls{gap:4px}.jonai-controls button{min-width:34px}}

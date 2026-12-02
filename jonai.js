@@ -1,0 +1,328 @@
+"use strict";
+
+(() => {
+  const panel = $("#chatPanel");
+  const input = $("#chatInput");
+  const log = $("#messages");
+  const launchers = [$("#chatLaunch"), $("#openAssistant"), $("#gameChat")];
+  const mobile = matchMedia("(max-width: 760px), (max-height: 510px)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const panelKey = "jonblocked.jonai.window.v1";
+  const padding = 10;
+
+  let opener = launchers[0];
+  let rect;
+  let expanded = false;
+  let motion;
+  let gesture;
+  let inFlight;
+  const messages = [];
+
+  const persona = "Use the voice of JonAI, the dry-witted host of a tiny late-night arcade radio station. Be warm, direct, curious and lightly playful. Use occasional short radio calls like ‘Quick signal check’ or ‘On deck’, never a catchphrase every turn. Give concrete advice first. Help the player find games and explain Jonblocked features using facts supplied here. Admit what you do not know. You cannot see gameplay or scores. Never claim to have clicked anything. A game recommendation must use an actual listed game.";
+
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const viewport = () => ({width: window.innerWidth, height: window.innerHeight});
+  function boundedRect(position, size = viewport()) {
+    const width = clamp(position.width, Math.min(370, size.width - 2 * padding), size.width - 2 * padding);
+    const height = clamp(position.height, Math.min(335, size.height - 2 * padding), size.height - 2 * padding);
+    return {
+      width, height,
+      x: clamp(position.x, padding, size.width - width - padding),
+      y: clamp(position.y, padding, size.height - height - padding)
+    };
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(panelKey));
+    if (saved && ["x", "y", "width", "height"].every(key => Number.isFinite(saved[key]))) rect = saved;
+  } catch {}
+
+  function saveLayout() {
+    try {
+      if (rect) localStorage.setItem(panelKey, JSON.stringify(rect));
+      else localStorage.removeItem(panelKey);
+    } catch {}
+  }
+
+  function layOut() {
+    for (const prop of ["left", "right", "top", "bottom", "width", "height"]) panel.style.removeProperty(prop);
+    if (mobile.matches) {
+      const visible = window.visualViewport;
+      if (visible) {
+        panel.style.bottom = Math.max(8, window.innerHeight - visible.height - visible.offsetTop + 8) + "px";
+        panel.style.height = Math.min(690, Math.max(0, visible.height - 16)) + "px";
+      }
+      return;
+    }
+    if (!rect && !expanded) return;
+    const size = viewport();
+    const box = expanded ? {
+      x: Math.max(padding, (size.width - 1060) / 2), y: padding,
+      width: Math.min(size.width - 2 * padding, 1060), height: size.height - 2 * padding
+    } : boundedRect(rect, size);
+    Object.assign(panel.style, {
+      left: box.x + "px", top: box.y + "px",
+      width: box.width + "px", height: box.height + "px", right: "auto", bottom: "auto"
+    });
+  }
+
+  function activeGame() { return $("#overlay").hidden ? null : currentGame; }
+  function refreshContext() {
+    const active = activeGame();
+    $("#chatContext").textContent = active ? "Open game · " + active.title : "Jonblocked’s arcade host";
+    $("#chatTips").hidden = !active;
+    $("#chatSearch").hidden = Boolean(active);
+  }
+  function effectsEnabled() {
+    return !reduced.matches && !settings.reduceMotion && typeof panel.animate === "function";
+  }
+  function setOpen(open, trigger = opener) {
+    if (open && !panel.hidden && !panel.inert) {
+      input.focus({preventScroll:true});
+      return;
+    }
+    motion?.cancel();
+    for (const launcher of launchers) launcher.setAttribute("aria-expanded", String(open));
+    $("#chatMenu").hidden = true;
+    $("#chatOptions").setAttribute("aria-expanded","false");
+    panel.inert = !open;
+    if (open) {
+      opener = trigger;
+      panel.hidden = false;
+      refreshContext();
+      layOut();
+      (mobile.matches ? $("#closeChat") : input).focus({preventScroll:true});
+    } else if (opener?.isConnected && !opener.closest("[hidden]")) {
+      opener.focus({preventScroll:true});
+    }
+    if (!effectsEnabled()) {
+      panel.hidden = !open;
+      return;
+    }
+    const fade = {opacity:0, transform:"translateY(9px) scale(.986)"};
+    const full = {opacity:1, transform:"none"};
+    motion = panel.animate(open ? [fade,full] : [full,fade], {duration:open?210:140,easing:"ease-out",fill:"both"});
+    const current = motion;
+    motion.onfinish = () => {
+      if (motion !== current) return;
+      panel.hidden = !open;
+      current.cancel();
+      motion = null;
+    };
+  }
+
+  function toggleExpand() {
+    expanded = !expanded;
+    $("#chatExpand").setAttribute("aria-pressed",String(expanded));
+    $("#chatExpand").setAttribute("aria-label",expanded?"Restore chat window":"Expand chat window");
+    layOut();
+  }
+  function beginGesture(event, mode) {
+    if (mobile.matches || expanded || gesture || event.button !== 0) return;
+    const element = event.currentTarget;
+    const box = panel.getBoundingClientRect();
+    gesture = {mode, element, id:event.pointerId, x:event.clientX, y:event.clientY,
+      origin:{x:box.left,y:box.top,width:box.width,height:box.height}};
+    element.setPointerCapture(event.pointerId);
+  }
+  function updateGesture(event) {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const {origin,mode,x,y} = gesture;
+    const deltaX = event.clientX - x, deltaY = event.clientY - y;
+    const size = viewport();
+    const next = {...origin};
+    if (mode === "resize") {
+      next.width = clamp(origin.width + deltaX,370,size.width - origin.x - padding);
+      next.height = clamp(origin.height + deltaY,335,size.height - origin.y - padding);
+    } else {
+      next.x += deltaX;
+      next.y += deltaY;
+    }
+    rect = boundedRect(next,size);
+    layOut();
+  }
+  function endGesture(event) {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const {element,id} = gesture;
+    gesture = null;
+    if (element.hasPointerCapture(id)) element.releasePointerCapture(id);
+    saveLayout();
+  }
+  for (const [id,mode] of [["#chatDrag","move"],["#chatResize","resize"]]) {
+    const handle = $(id);
+    handle.addEventListener("pointerdown",event=>beginGesture(event,mode));
+    handle.addEventListener("pointermove",updateGesture);
+    handle.addEventListener("pointerup",endGesture);
+    handle.addEventListener("pointercancel",endGesture);
+    handle.addEventListener("lostpointercapture",endGesture);
+  }
+  document.addEventListener("keydown",event=>{
+    if (panel.hidden || panel.inert || !panel.contains(document.activeElement) || mobile.matches || expanded ||
+        !event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const b = panel.getBoundingClientRect();
+    const dx = event.key==="ArrowLeft"?-16:event.key==="ArrowRight"?16:0;
+    const dy = event.key==="ArrowUp"?-16:event.key==="ArrowDown"?16:0;
+    rect = boundedRect(event.shiftKey ? {x:b.left,y:b.top,width:b.width+dx,height:b.height+dy}
+      : {x:b.left+dx,y:b.top+dy,width:b.width,height:b.height});
+    layOut();
+    saveLayout();
+  });
+  window.addEventListener("resize",layOut);
+  mobile.addEventListener("change",layOut);
+  window.visualViewport?.addEventListener("resize",layOut);
+  window.visualViewport?.addEventListener("scroll",layOut);
+
+  function bubble(role, text, picks = []) {
+    const node = document.createElement("div");
+    node.className = "jonai-bubble " + role;
+    node.textContent = text;
+    if (picks.length) {
+      const row = document.createElement("div");
+      row.className = "jonai-picks";
+      for (const game of picks) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Play " + game.title;
+        button.onclick = () => {
+          setOpen(false);
+          launch(game.id,opener);
+        };
+        row.append(button);
+      }
+      node.append(row);
+    }
+    log.append(node);
+    log.scrollTop = log.scrollHeight;
+    return node;
+  }
+
+  function remember(role,content) {
+    messages.push({role,content});
+    if (messages.length > 11) messages.shift();
+  }
+
+  function listedGames(ids) {
+    return [...new Set(ids)].map(id=>games.find(game=>game.id===id && !game.soon)).filter(Boolean).slice(0,5);
+  }
+  function showLocal(kind) {
+    const pinned = kind === "favorites";
+    const matches = listedGames(pinned?[...favorites]:recent);
+    const text = matches.length ? (pinned?"You starred these. They’re on deck.":"Back by request. Here’s what you played recently.") :
+      (pinned?"Your favorites are empty. Tap the star on any game to put it here.":"No games in your recent list yet.");
+    bubble("bot",text,matches);
+  }
+
+  async function send(text) {
+    text = text.trim().slice(0,1200);
+    if (!text || inFlight) return;
+    input.value = "";
+    bubble("user",text);
+    remember("user",text);
+    const pending = bubble("bot","Tuning in");
+    const dots = document.createElement("span");
+    dots.className = "jonai-dots";
+    dots.setAttribute("aria-hidden","true");
+    dots.append(...Array.from({length:3},()=>document.createElement("i")));
+    pending.append(dots);
+    const controller = new AbortController();
+    inFlight = controller;
+    $("#chatSend").disabled = true;
+    $("#chatTips").disabled = true;
+    $("#chatPick").disabled = true;
+    const timeout = setTimeout(()=>controller.abort(),18000);
+    try {
+      const active = activeGame();
+      const context = active ? "Open game: " + active.title + ". " + active.desc : "The player is browsing the game library.";
+      const facts = "Site facts: Games opens the library. Search filters the visible library. Stars save favorites. Recently played is local. Settings has themes, compact cards, and reduced site motion. Jon Clicker and Rooftop Radio save and earn offline. Jon Motor Works saves work orders mid-job.";
+      const response = await fetch(API_URL,{
+        method:"POST", headers:{"Content-Type":"application/json"}, signal:controller.signal,
+        body:JSON.stringify({
+          // The deployed endpoint treats incoming roles other than assistant as user context.
+          messages:[{role:"user",content:persona+" "+context+" "+facts},...messages],
+          games:games.map(({id,title,cat,desc,tags,soon})=>({id,title,category:cat,description:desc,tags,comingSoon:!!soon}))
+        })
+      });
+      if (!response.ok) throw Error("Chat request failed");
+      const data = await response.json();
+      if (controller !== inFlight) return;
+      const reply = typeof data.reply==="string"?data.reply.trim():"";
+      if (!reply || reply==="[object Object]") throw Error("Missing reply");
+      const picks = Array.isArray(data.picks)?listedGames(data.picks.map(pick=>pick?.id)).slice(0,3):[];
+      remember("assistant",reply);
+      pending.remove();
+      bubble("bot",reply,picks);
+    } catch {
+      if (controller !== inFlight) return;
+      pending.remove();
+      bubble("bot","The booth lost its signal. Try sending again, or use Favorites and Recent to find a game while it reconnects.");
+    } finally {
+      clearTimeout(timeout);
+      if (controller === inFlight) {
+        inFlight = null;
+        for (const id of ["#chatSend","#chatTips","#chatPick"]) $(id).disabled = false;
+      }
+    }
+  }
+
+  launchers.forEach(button=>{
+    button.onclick = () => setOpen(panel.hidden || panel.inert,button);
+  });
+  $("#closeChat").onclick = () => setOpen(false);
+  $("#chatExpand").onclick = toggleExpand;
+  $("#chatOptions").onclick = () => {
+    const menu = $("#chatMenu");
+    menu.hidden = !menu.hidden;
+    $("#chatOptions").setAttribute("aria-expanded",String(!menu.hidden));
+  };
+  function closeOptions() {
+    $("#chatMenu").hidden = true;
+    $("#chatOptions").setAttribute("aria-expanded","false");
+    $("#chatOptions").focus({preventScroll:true});
+  }
+  $("#chatDock").onclick = () => {
+    rect = null;
+    if (expanded) toggleExpand();
+    saveLayout();
+    layOut();
+    closeOptions();
+  };
+  $("#chatClear").onclick = () => {
+    inFlight?.abort();
+    inFlight = null;
+    for (const id of ["#chatSend","#chatTips","#chatPick"]) $(id).disabled = false;
+    input.value = "";
+    messages.length = 0;
+    log.replaceChildren();
+    bubble("bot","Fresh frequency. Tell me what you’re in the mood to play.");
+    closeOptions();
+  };
+  $("#chatFavorites").onclick = () => showLocal("favorites");
+  $("#chatRecent").onclick = () => showLocal("recent");
+  $("#chatSearch").onclick = () => {
+    if (activeGame()) return;
+    setOpen(false);
+    const search = $("#search");
+    search.focus({preventScroll:true});
+    $("#library").scrollIntoView();
+  };
+  $("#chatPick").onclick = () => send("Give me up to three arcade picks to try. Tell me what makes each one worth playing.");
+  $("#chatTips").onclick = () => {
+    const active = activeGame();
+    if (active) send("Give me a useful starting tip for " + active.title + ".");
+  };
+  $("#chatForm").onsubmit = event => {
+    event.preventDefault();
+    send(input.value);
+  };
+
+  window.jonAI = {
+    gameChanged: refreshContext,
+    dismiss() {
+      if (panel.hidden || panel.inert) return false;
+      if (!$("#chatMenu").hidden) closeOptions();
+      else setOpen(false);
+      return true;
+    }
+  };
+})();
