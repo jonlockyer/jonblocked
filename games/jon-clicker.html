@@ -51,15 +51,14 @@ textarea{width:100%;min-height:115px;resize:vertical;padding:8px;overflow-wrap:a
 @media(max-width:690px){.layout{grid-template-columns:1fr}.stage{min-height:207px}}
 @media(prefers-reduced-motion:reduce){.gain{animation:none}.core{transition:none}}
 </style>
-<style>
-.site-home{display:inline-flex;align-items:center;gap:8px;margin:12px 14px 0;color:inherit;text-decoration:none;font:700 14px system-ui,sans-serif}
-.site-home img{display:block;border-radius:8px;border:1px solid #ffffff55}
-.site-home:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-.site-home[hidden]{display:none}
-</style>
+<link rel="stylesheet" href="../site-navigation.css">
 </head>
 <body>
-<a class="site-home" id="siteHome" href="../" hidden><img src="../logo.png" alt="" width="34" height="34">Jonblocked</a>
+<div class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation">
+<a class="ios-pill" href="../#library">‹ Games</a><strong>Jon Clicker</strong><img class="jb-mark" src="../logo.png" alt="Jonblocked" width="36" height="36">
+</nav>
+</div>
 <script>if (window.self === window.top) document.getElementById("siteHome").hidden = false;</script>
 <main>
 <header><div><h1>Jon Clicker</h1><p>Start with a spark. Build a studio.</p></div><button id="saveMenu">Saves &amp; stats</button></header>

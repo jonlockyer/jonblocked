@@ -63,7 +63,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .topbar{height:auto;padding:11px 0;background:var(--bar)}
 .topbar .nav{display:grid;grid-template-columns:auto minmax(0,420px) auto;justify-content:space-between;gap:16px}
 .topbar .brand{gap:10px;white-space:nowrap}
-.topbar .brandmark,.gamebar-brand img{display:block;flex:none;border:1px solid #ffffff42;border-radius:10px;background:#000}
+.topbar .brandmark,.gamebar-brand img{display:block;flex:none}
 .topbar .brandmark{width:43px;height:43px}
 .nav-search{display:flex;align-items:center;position:relative;min-width:0}
 .nav-search::before{content:"";position:absolute;left:15px;width:10px;height:10px;border:2px solid var(--muted);border-radius:50%;pointer-events:none}
@@ -87,12 +87,13 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 :root{--chrome:#16080d;--glow:#4b1428;--glow2:#31101f;--bar:#13080ddd;--focus:#e65b7b;--focus-ring:#e65b7b22;--hover:#e65b7b77;--primary:#e84d70;--primary-deep:#a91e40;--primary-shadow:#bc244644;--accent:#ff9db1;--featured-border:#fa8aaa7a;--featured-glow:#853253;--featured-bg:#381227;--on-accent:#280b1a;--card-face:#ffeef2;--card-ink:#651c38;--card-inset:#deb0bd;--selected:#c42b50;--selected-shadow:#c42b5033;--card-hover:#ef789277;--cover-edge:#160912;--badge:#12070dbb;--category-ink:#ff9eb3;--category-fill:#f34e7518;--category-border:#f34e7533;--feature-glow:#55162b99;--feature-bg:#1c0b13cc;--footer:#987782;--overlay:#050205dd;--game-shell:#160910;--game-bar:#25101a;--frame-bg:#090509;--chat-border:#ffccd8;--chat-ink:#260912;--chat-accent:#ff91ad;--chat-shadow:#e7427077;--chat-hover:#ffb1c5;--chat-bg:#1e0b15;--chat-glow:#ed4e793b;--chat-head:#a52a50;--chat-head-deep:#57172e;--chat-rule:#ff91ad55;--chat-subtitle:#ffe2ea;--chat-control:#23091066;--bubble-ink:#fbeaf0;--bubble-user:#a92546;--dialog-backdrop:#10070bcc}
 :root[data-theme="ocean"]{--bg:#061923;--panel:#102c39;--panel2:#102c39;--text:#edfcff;--muted:#a7cbd5;--line:#78c3d34a;--gold:#9be7ff;--chrome:#082432;--glow:#205770;--glow2:#103447;--bar:#082432ed;--focus:#66d4ed;--focus-ring:#66d4ed33;--hover:#66d4ed88;--primary:#147a93;--primary-deep:#0d526e;--primary-shadow:#249db755;--accent:#99ebfb;--featured-border:#83d8f28a;--featured-glow:#256f89;--featured-bg:#12384d;--on-accent:#062332;--card-face:#eafaff;--card-ink:#104762;--card-inset:#afd8e5;--selected:#156e89;--selected-shadow:#61bdd14a;--card-hover:#83e8f488;--cover-edge:#081c2c;--badge:#061d2cdd;--category-ink:#a4eaff;--category-fill:#6ccde322;--category-border:#6ccde34a;--feature-glow:#21627b99;--feature-bg:#0a2334cc;--footer:#94bac7;--overlay:#04121bea;--game-shell:#0b2333;--game-bar:#102e3e;--frame-bg:#070f17;--chat-border:#c3f5ff;--chat-ink:#062432;--chat-accent:#97e6f5;--chat-shadow:#39b5d077;--chat-hover:#c7f6ff;--chat-bg:#102d3d;--chat-glow:#4cc6e34a;--chat-head:#115f7d;--chat-head-deep:#103c58;--chat-rule:#97e6f555;--chat-subtitle:#daeff7;--chat-control:#071f2f88;--bubble-ink:#e5f6ff;--bubble-user:#14607d;--dialog-backdrop:#04121bd9}
 </style>
+<link rel="stylesheet" href="site-navigation.css">
 </head>
 <body>
-<header class="topbar"><div class="shell nav">
-<a class="brand" href="#"><img class="brandmark" src="logo.png" alt="" width="43" height="43">Jonblocked</a>
+<header class="topbar ios-bar"><div class="shell nav">
+<a class="brand" href="#"><img class="brandmark jb-mark" src="logo.png" alt="" width="43" height="43">Jonblocked</a>
 <form class="nav-search" id="navSearch" role="search" aria-label="Game library"><input id="search" class="search" type="search" placeholder="Search games…" aria-label="Search games"></form>
-<nav class="nav-actions" aria-label="Site navigation"><a class="btn small" id="allGames" href="#library">Games</a><button class="btn small" type="button" id="openSettings" aria-haspopup="dialog">Settings</button></nav>
+<nav class="nav-actions" aria-label="Site navigation"><a class="btn small ios-pill" id="allGames" href="#library">Games</a><button class="btn small ios-pill" type="button" id="openSettings" aria-haspopup="dialog">Settings</button></nav>
 </div></header>
 <main class="shell">
 <section class="hero">
@@ -133,7 +134,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <div class="actions"><button class="btn primary" id="enterURLHide" type="button">Enter URL Hide</button><button class="btn" id="stayHere" type="button" autofocus>Stay here</button></div>
 <p id="urlHideStatus" role="status" hidden></p>
 </dialog>
-<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar"><div class="gamebar-brand"><img src="logo.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small" id="fullscreen">Fullscreen</button><button class="btn primary small" id="closeGame">Close ✕</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar ios-bar"><div class="gamebar-brand"><img class="jb-mark" src="logo.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small ios-pill" id="fullscreen">Fullscreen</button><button class="btn small ios-pill" id="closeGame">Close ✕</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
 <button class="chatlaunch" id="chatLaunch" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask JonAI</button>
 <aside class="chatpanel" id="chatPanel" hidden aria-labelledby="chatTitle">
 <div class="chathead"><div><b id="chatTitle"><span aria-hidden="true">✦</span> Jonblocked AI</b><small>Game guide + general chat</small></div><button class="btn small" id="closeChat" aria-label="Close chat">✕</button></div>

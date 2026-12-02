@@ -94,6 +94,7 @@
   summary { cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
+<link rel="stylesheet" href="../site-navigation.css">
 </head>
 <body>
 <div id="table-access" role="status">
@@ -101,8 +102,8 @@
   <p id="access-message"></p>
 </div>
 <main id="blackjack-game" hidden inert>
-  <header>
-    <div class="identity"><img src="../logo.png" alt="" width="56" height="56"><div><span class="brand">Jonblocked</span><h1>Blackjack</h1></div></div>
+  <header class="blackjack-bar ios-bar">
+    <div class="identity"><img class="jb-mark" src="../logo.png" alt="" width="56" height="56"><div><a class="brand" href="../">Jonblocked</a><h1>Blackjack</h1></div></div>
     <div class="balance"><span class="cash-label">Cash</span><strong id="cash">0</strong></div>
   </header>
   <details class="settings">
@@ -258,7 +259,7 @@ async function draw(hand, hidden = false) {
   const corner = rank + "<br>" + suit.symbol;
   card.innerHTML = `
     <div class="card-inner" aria-hidden="true">
-      <div class="back"><img src="../logo.png" alt=""></div>
+      <div class="back"><img class="jb-mark" src="../logo.png" alt=""></div>
       <div class="face">
         <span class="corner">${corner}</span>
         <span class="emblem">${suit.symbol}<small>${rankNames[rank]?.toUpperCase() || "JB"}</small></span>
@@ -317,6 +318,7 @@ function celebrateBlackjack() {
       const logo = document.createElement("img");
       logo.src = "../logo.png";
       logo.alt = "";
+      logo.className = "jb-mark";
       card.append(logo);
     } else {
       card.textContent = suits[(i / 2) % suits.length].symbol;

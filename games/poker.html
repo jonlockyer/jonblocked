@@ -11,15 +11,16 @@
 <link rel="stylesheet" href="poker.css">
 <script src="cash.js" defer></script>
 <script src="poker.js" defer></script>
+<link rel="stylesheet" href="../site-navigation.css">
 </head>
 <body>
 <main class="shell">
-  <header class="mast">
-    <a class="brand" href="../"><img src="../logo.png" width="42" height="42" alt=""> Jonblocked</a>
+  <header class="mast ios-bar">
+    <a class="brand" href="../"><img class="jb-mark" src="../logo.png" width="42" height="42" alt=""> Jonblocked</a>
     <div class="header-tools">
       <div class="cash-balance" id="cash-balance"><span>Cash</span><strong id="cash">0</strong></div>
-      <button id="settings-button" type="button">Settings</button>
-      <button id="fullscreen" type="button" title="Fullscreen is recommended">⛶ Fullscreen</button>
+      <button class="ios-pill" id="settings-button" type="button">Settings</button>
+      <button class="ios-pill" id="fullscreen" type="button" title="Fullscreen is recommended">⛶ Fullscreen</button>
     </div>
   </header>
   <p class="fullscreen-note" id="fullscreen-note">Fullscreen recommended for the best view of the table and cards.</p>
@@ -27,7 +28,7 @@
   <section class="lobby" id="lobby" aria-labelledby="title">
     <div class="lobby-intro">
       <div class="lobby-art" aria-hidden="true">
-        <span class="hero-card hero-back"><img src="../logo.png" alt=""></span>
+        <span class="hero-card hero-back"><img class="jb-mark" src="../logo.png" alt=""></span>
         <span class="hero-card hero-face"><b>A</b>♠</span>
       </div>
       <p class="eyebrow">Texas Hold’em · 2–6 players</p>
