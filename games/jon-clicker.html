@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jon Clicker</title>
+<link rel="icon" type="image/png" sizes="256x256" href="../logo.png">
+<link rel="apple-touch-icon" href="../logo.png">
 <style>
 :root{color-scheme:dark;--bg:#101321;--panel:#1a2034;--line:#353e59;--text:#faf4ea;--muted:#bbc3da;--mint:#9affd6;--peach:#ffbf94}
 *{box-sizing:border-box}
@@ -49,8 +51,16 @@ textarea{width:100%;min-height:115px;resize:vertical;padding:8px;overflow-wrap:a
 @media(max-width:690px){.layout{grid-template-columns:1fr}.stage{min-height:207px}}
 @media(prefers-reduced-motion:reduce){.gain{animation:none}.core{transition:none}}
 </style>
+<style>
+.site-home{display:inline-flex;align-items:center;gap:8px;margin:12px 14px 0;color:inherit;text-decoration:none;font:700 14px system-ui,sans-serif}
+.site-home img{display:block;border-radius:8px;border:1px solid #ffffff55}
+.site-home:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.site-home[hidden]{display:none}
+</style>
 </head>
 <body>
+<a class="site-home" id="siteHome" href="../" hidden><img src="../logo.png" alt="" width="34" height="34">Jonblocked</a>
+<script>if (window.self === window.top) document.getElementById("siteHome").hidden = false;</script>
 <main>
 <header><div><h1>Jon Clicker</h1><p>Start with a spark. Build a studio.</p></div><button id="saveMenu">Saves &amp; stats</button></header>
 <div class="layout">
