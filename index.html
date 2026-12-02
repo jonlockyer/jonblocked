@@ -173,7 +173,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 </dialog>
 <dialog id="urlHidePrompt" class="url-hide-prompt" aria-labelledby="urlHideTitle" aria-describedby="urlHideDescription">
 <h2 id="urlHideTitle">Try URL Hide</h2>
-<p id="urlHideDescription">Open Jonblocked in a separate preview tab with an about:blank address.</p>
+<p id="urlHideDescription">Open Jonblocked in a new about:blank tab. You can close this tab after the preview opens.</p>
 <div class="actions"><button class="btn primary" id="enterURLHide" type="button">Enter URL Hide</button><button class="btn" id="stayHere" type="button" autofocus>Stay here</button></div>
 <p id="urlHideStatus" role="status" hidden></p>
 </dialog>
@@ -403,6 +403,7 @@ if (window.top === window.self) {
       status.textContent = "Your browser blocked the new tab. You can stay here or try again.";
     }
   };
+  urlHidePrompt.showModal();
 } else {
   urlHideButton.hidden = true;
 }
