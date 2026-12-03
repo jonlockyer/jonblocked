@@ -111,7 +111,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
-<link rel="stylesheet" href="jonai.css?v=screen">
+<link rel="stylesheet" href="jonai.css?v=live-mode">
 </head>
 <body>
 <header class="topbar ios-bar"><div class="shell nav">
@@ -196,15 +196,15 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
     </div>
     <div class="jonai-screen" id="chatScreenPanel" hidden>
       <video id="chatScreenPreview" aria-label="Local preview of the shared screen" muted playsinline width="70" height="42"></video>
-      <div class="jonai-screen-copy"><strong>Screen sharing is on</strong><small id="chatScreenHint">Send attaches one screenshot.</small></div>
+      <div class="jonai-screen-copy"><strong id="chatScreenLabel">Live Mode is on</strong><small id="chatScreenHint">Send attaches one screenshot.</small></div>
       <button id="chatStopScreen" type="button">Stop</button>
     </div>
     <p class="jonai-image-status" id="chatImageStatus" role="status" hidden></p>
     <div class="jonai-entry">
       <input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
       <button id="chatAttach" type="button" aria-label="Attach image" title="Attach image" hidden>＋</button>
-      <button id="chatShareScreen" type="button" aria-label="Share screen" title="Share screen" aria-pressed="false" hidden>
-        <span aria-hidden="true">▣</span><span class="jonai-screen-button-text">Share screen</span>
+      <button id="chatShareScreen" type="button" aria-label="Live Mode" title="Live Mode" aria-pressed="false" hidden>
+        <span aria-hidden="true">▣</span><span class="jonai-screen-button-text">Live Mode</span>
       </button>
       <input id="chatInput" maxlength="1200" placeholder="Ask JonAI…" autocomplete="off" aria-label="Message JonAI">
       <button id="chatSend" type="submit">Send</button>
@@ -460,6 +460,6 @@ document.addEventListener("keydown", event => {
 });
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
-<script src="jonai.js?v=screen"></script>
+<script src="jonai.js?v=live-mode"></script>
 </body>
 </html>

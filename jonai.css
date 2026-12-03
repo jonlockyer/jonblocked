@@ -83,4 +83,4 @@
 .jonai-screen-copy{flex:1;min-width:0;font-size:13px}
 .jonai-screen-copy small{display:block;color:var(--muted);line-height:1.3}
 .jonai-screen button{min-height:36px;flex:none;font-size:12px}
-@media(max-width:500px){.jonai-screen-button-text{display:none}}
+@media(max-width:500px){.jonai-entry #chatShareScreen{gap:0;padding:0 7px}.jonai-entry #chatShareScreen span[aria-hidden]{display:none}}

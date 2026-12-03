@@ -262,6 +262,9 @@
     button.setAttribute("aria-pressed",String(active));
     button.disabled = screenStarting || Boolean(inFlight);
     $("#chatScreenPanel").hidden = !active;
+    const surface = screenStream?.getVideoTracks()[0]?.getSettings?.().displaySurface;
+    const sharing = {monitor:"Entire screen",window:"Window",browser:"Tab"}[surface] ?? "Screen sharing";
+    $("#chatScreenLabel").textContent = active ? "Live Mode · " + sharing : "Live Mode is off";
     $("#chatScreenHint").textContent = image ? "Send uses your attached file first." : "Send attaches one screenshot.";
   }
 
@@ -285,12 +288,12 @@
     const request = ++screenRequest;
     screenStarting = true;
     updateScreenControls();
-    imageStatus("Choose the game tab to share.");
+    imageStatus("Choose Entire Screen in the browser picker. Hide anything private before sending.");
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video:{displaySurface:"browser",frameRate:{ideal:5,max:10}},
+        video:{displaySurface:"monitor",frameRate:{ideal:5,max:10}},
         audio:false,
-        preferCurrentTab:true,
+        monitorTypeSurfaces:"include",
         surfaceSwitching:"exclude"
       });
       if (request !== screenRequest || panel.hidden || panel.inert) {
@@ -529,7 +532,7 @@
     const track = screenStream.getVideoTracks()[0];
     if (!track || track.readyState !== "live" || track.muted || screenPreview.readyState < 2 ||
         !screenPreview.videoWidth || !screenPreview.videoHeight) {
-      imageStatus("Waiting for the shared screen. Switch back to the shared tab, then try again.");
+      imageStatus("Waiting for the shared screen. Check that it’s still being shared, then try again.");
       return;
     }
     try {
@@ -537,7 +540,7 @@
       imageStatus("");
       send(input.value,snapshot,true);
     } catch {
-      imageStatus("Couldn’t capture this screen. Try sharing a tab or attaching a screenshot.");
+      imageStatus("Couldn’t capture this screen. Try sharing again or attaching a screenshot.");
     }
   };
 
