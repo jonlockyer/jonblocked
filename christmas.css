@@ -1,0 +1,80 @@
+:root[data-theme="christmas"] {
+  --bg:#071610;--panel:#143426;--panel2:#112d20;--text:#fff6e9;--muted:#d2decb;
+  --line:#e9d2a83d;--gold:#ffd788;--chrome:#10281c;--glow:#2b5b3d;--glow2:#63202c;
+  --bar:#10281cf5;--focus:#ffdc97;--focus-ring:#ffdc9739;--hover:#ffdc978c;
+  --primary:#b13c4b;--primary-deep:#7c2339;--primary-shadow:#bd435960;--accent:#ffd788;
+  --featured-border:#ffd78886;--featured-glow:#7d3236;--featured-bg:#143528;--on-accent:#291a0e;
+  --card-face:#fff1d8;--card-ink:#702630;--card-inset:#d8a270;--selected:#8c3142;--selected-shadow:#c85c6d55;
+  --card-hover:#ffdb947c;--cover-edge:#122d22;--badge:#10291edc;
+  --category-ink:#ffdf9c;--category-fill:#ffdc9726;--category-border:#ffdc974d;
+  --feature-glow:#79414b99;--feature-bg:#123626d9;--footer:#c5d5bf;
+  --overlay:#08170fea;--game-shell:#122d21;--game-bar:#17392a;--frame-bg:#091a11;
+  --chat-border:#ffe5b2;--chat-ink:#2b1b13;--chat-accent:#ffcf82;--chat-shadow:#e8b76565;
+  --chat-hover:#ffe6b7;--chat-bg:#143026;--chat-glow:#e8b76542;--chat-head:#823548;
+  --chat-head-deep:#4b2733;--chat-rule:#ffd78870;--chat-subtitle:#fff0d8;--chat-control:#34182388;
+  --bubble-ink:#fff8e9;--bubble-user:#803848;--dialog-backdrop:#08170fd9;
+}
+.christmas-lights{display:none}
+:root[data-theme="christmas"] body{
+  background:
+    radial-gradient(ellipse at 12% 4%,#315842 0,transparent 47%),
+    radial-gradient(ellipse at 100% 40%,#602a32 0,transparent 43%),
+    repeating-linear-gradient(135deg,#fdf0c807 0 1px,transparent 1px 8px),
+    var(--bg);
+}
+:root[data-theme="christmas"] body::before{
+  opacity:.45;mask-image:linear-gradient(#000,transparent 72%);
+  background-image:radial-gradient(circle,#fff9e3 0 1px,transparent 2px),
+    radial-gradient(circle,#ffdb9fbf 0 1.5px,transparent 2.5px),
+    radial-gradient(circle,#fff9e387 0 2px,transparent 3px);
+  background-size:43px 59px,97px 79px,149px 129px;
+  background-position:0 0,29px 10px,14px 57px;
+  animation:christmas-snow 27s linear infinite;
+}
+:root[data-theme="christmas"] .topbar{border-bottom-color:#e0b36f72;padding-bottom:18px}
+:root[data-theme="christmas"] .christmas-lights{
+  display:flex;position:absolute;inset:auto 0 -1px;justify-content:space-around;gap:4px;
+  height:11px;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at top,#2b6a4e 0 49%,transparent 51%) 0 0/42px 8px repeat-x;
+}
+.christmas-lights i{
+  flex:none;margin-top:3px;width:7px;height:7px;border-radius:55% 55% 65% 65%;
+  color:#ffce80;background:currentColor;box-shadow:0 0 9px currentColor;
+  animation:christmas-light 3.5s ease-in-out infinite alternate;
+}
+.christmas-lights i:nth-child(3n+1){color:#ff8b88;animation-delay:-1.5s}
+.christmas-lights i:nth-child(3n+2){color:#baf2b1;animation-delay:-2.5s}
+.christmas-lights i:nth-child(5n){animation-delay:-.7s}
+:root[data-theme="christmas"] .hero h1 span{
+  color:#ffe2a8;text-shadow:0 3px #632e36,0 8px 28px #ffc57529;
+}
+:root[data-theme="christmas"] .featured-game::before{
+  content:"";position:absolute;z-index:0;inset:7px;border:1px solid #ffe2a87c;border-radius:17px;pointer-events:none;
+  background:linear-gradient(45deg,#fff2d22a,transparent 11%,transparent 89%,#fff2d22a);
+}
+:root[data-theme="christmas"] .gamecard{
+  background:linear-gradient(147deg,#fff2cc15,transparent 45%),var(--panel2);
+  border-color:#edc88843;
+}
+:root[data-theme="christmas"] .cover::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 0 15px #12211666;
+  background:radial-gradient(circle,#fff8ebad 0 1px,transparent 2px) 0 0/29px 33px repeat;
+  mask-image:linear-gradient(#0007,transparent 45%);
+}
+.theme-swatch.christmas-swatch{
+  background:conic-gradient(#a94453 0 33%,#ffd788 0 66%,#3c885e 0);
+}
+:root[data-theme="christmas"] .jonai-avatar{background:linear-gradient(145deg,#ffebb8,#f1bd66)}
+:root[data-theme="christmas"] .jonai-header{border-bottom:1px solid #ffdb8a63}
+@keyframes christmas-snow{to{background-position:43px 118px,126px 168px,163px 315px}}
+@keyframes christmas-light{from{opacity:.64}to{opacity:1}}
+@media(max-width:680px){
+  :root[data-theme="christmas"]{scroll-padding-top:145px}
+  .christmas-lights i:nth-child(even){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme="christmas"] body::before,.christmas-lights i{animation:none}
+}
+:root[data-motion="reduced"][data-theme="christmas"] body::before,
+:root[data-motion="reduced"] .christmas-lights i{animation:none}
