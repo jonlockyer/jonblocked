@@ -221,6 +221,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
 const API_URL = "https://jonblockedai.jrlockyer0.workers.dev/api/chat";
 const games = [
+{id:"chess",title:"Chess",cat:"Strategy",emoji:"♞",c1:"#d3a486",c2:"#38243b",art:"games/chess-card.webp",desc:"Challenge JonAI or learn chess one move at a time. Online play is coming soon.",tags:["chess","board","strategy","learn","jonai"],url:"games/chess/index.html"},
 {id:"rooftop-radio",title:"Rooftop Radio",cat:"Idle",emoji:"📻",c1:"#d78592",c2:"#4b4464",art:"games/rooftop-radio.webp",desc:"Run a radio station. Schedule shows, build neighborhood relays, and earn while you're away.",tags:["idle","tycoon","simulation","radio","strategy"],url:"games/rooftop-radio.html"},
 {id:"mechanic-simulator",title:"Jon Motor Works",cat:"Simulation",emoji:"🔧",c1:"#b87946",c2:"#29353c",desc:"Run a repair shop. Change oil, inspect brakes, diagnose electrical faults, and unlock fleet work.",tags:["cars","mechanic","garage","strategy","simulation"],url:"games/mechanic-simulator.html"},
 {id:"jon-clicker",title:"Jon Clicker",cat:"Idle",emoji:"⚡",c1:"#b278b2",c2:"#303d69",desc:"Tap for sparks, build an orbital studio, and earn permanent blueprints. Progress autosaves.",tags:["incremental","idle","clicker","upgrades","prestige"],url:"games/jon-clicker.html"},
@@ -234,7 +235,7 @@ const games = [
 {id:"brick-breaker",title:"Brick Breaker",cat:"Arcade",emoji:"🧱",c1:"#ff7b7b",c2:"#42152b",desc:"Clear the neon wall with a bouncing ball.",tags:["classic","arcade","reflex"],kind:"brick"},
 {id:"merge",title:"Merge",cat:"Puzzle",emoji:"🔢",c1:"#ffca77",c2:"#5c2b24",desc:"Combine matching tiles and build a bigger number.",tags:["2048","puzzle","brain","strategy"],kind:"merge"},
 {id:"retro-bowl",title:"Retro Bowl",cat:"Sports",emoji:"🏈",c1:"#e9a54d",c2:"#4e2814",desc:"Coach and quarterback your own football team.",tags:["football","sports","management"],url:"https://retro-bowl-six.vercel.app"},
-{id:"slope",title:"Slope",cat:"Arcade",emoji:"🟢",c1:"#4ce2bd",c2:"#103e54",desc:"Steer a ball down an endless neon slope.",tags:["quick","reflex","runner","challenge"],url:"https://catfoolyou.github.io/Slope/"},
+{id:"slope",title:"Slope",cat:"Arcade",emoji:"🟢",c1:"#4ce2bd",c2:"#103e54",art:"games/slope-card.webp",desc:"Steer a ball down an endless neon slope.",tags:["quick","reflex","runner","challenge"],url:"https://catfoolyou.github.io/Slope/"},
 {id:"duck-life-3",title:"Duck Life 3",cat:"Adventure",emoji:"🦆",c1:"#f6c34c",c2:"#68400e",desc:"Train your duck and race to the top.",tags:["adventure","training","racing"],soon:true}
 ];
 const $=s=>document.querySelector(s);let category="All",query="",currentGame=null;
