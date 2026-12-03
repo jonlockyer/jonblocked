@@ -111,7 +111,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
-<link rel="stylesheet" href="jonai.css?v=live-mode">
+<link rel="stylesheet" href="jonai.css?v=live-tip">
 <link rel="stylesheet" href="christmas.css">
 </head>
 <body>
@@ -194,6 +194,10 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
   </div>
   <div id="messages" class="jonai-messages" role="log" aria-label="Conversation" aria-live="polite"><div class="jonai-bubble bot">Mic’s on. I’m JonAI, your arcade host. Tell me what kind of game you’re after, or ask for a tip on one you’re playing.</div></div>
   <form class="jonai-form" id="chatForm">
+    <div class="jonai-live-tip" id="chatLiveTip" hidden>
+      <p><strong>Live Mode</strong> works a bit like Google Lens for your screen. Hit Send to share one screenshot with your question.</p>
+      <button id="chatDismissLiveTip" type="button" aria-label="Dismiss the Live Mode tip">×</button>
+    </div>
     <div class="jonai-attachment" id="chatAttachment" hidden>
       <img id="chatImagePreview" alt="Image preview" width="48" height="48">
       <span>Image ready to send</span><button id="chatRemoveImage" type="button" aria-label="Remove attached image">Remove</button>
@@ -465,6 +469,6 @@ document.addEventListener("keydown", event => {
 });
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
-<script src="jonai.js?v=study-images"></script>
+<script src="jonai.js?v=live-tip"></script>
 </body>
 </html>

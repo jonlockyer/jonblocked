@@ -8,6 +8,9 @@
   const mobile = matchMedia("(max-width: 760px), (max-height: 510px)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const panelKey = "jonblocked.jonai.window.v1";
+  const liveTipKey = "jonblocked.jonai.liveTipDismissed.v1";
+  const liveTip = $("#chatLiveTip");
+  const shareScreen = $("#chatShareScreen");
   const padding = 10;
 
   let opener = launchers[0];
@@ -21,6 +24,7 @@
   let imageRead = 0;
   let imagesAvailable = false;
   let checkingImages = false;
+  let liveTipDismissed = false;
   let screenStream;
   let screenRequest = 0;
   let screenStarting = false;
@@ -40,6 +44,14 @@
       y: clamp(position.y, padding, size.height - height - padding)
     };
   }
+
+  try { liveTipDismissed = localStorage.getItem(liveTipKey) === "1"; } catch {}
+  $("#chatDismissLiveTip").onclick = () => {
+    liveTipDismissed = true;
+    liveTip.hidden = true;
+    try { localStorage.setItem(liveTipKey, "1"); } catch {}
+    (shareScreen.disabled ? input : shareScreen).focus({preventScroll:true});
+  };
 
   try {
     const saved = JSON.parse(localStorage.getItem(panelKey));
@@ -193,7 +205,8 @@
       const response = await fetch(API_URL,{cache:"no-store",signal:controller.signal});
       imagesAvailable = response.ok && (await response.json()).images === true;
       $("#chatAttach").hidden = !imagesAvailable;
-      $("#chatShareScreen").hidden = !imagesAvailable || typeof navigator.mediaDevices?.getDisplayMedia !== "function";
+      shareScreen.hidden = !imagesAvailable || typeof navigator.mediaDevices?.getDisplayMedia !== "function";
+      liveTip.hidden = shareScreen.hidden || liveTipDismissed;
     } catch {
       imagesAvailable = false;
     } finally {
