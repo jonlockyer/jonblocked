@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="burgundy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c111c">
+<title>Prism Blocks · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="prism.css">
+</head>
+<body>
+<main class="studio">
+  <header class="masthead">
+    <div class="identity">
+      <div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div><h1>Prism Blocks</h1><p>Fit pieces. Clear lines.</p></div>
+    </div>
+    <button type="button" id="guideButton" class="utility" aria-label="How to play" title="How to play">?</button>
+  </header>
+
+  <div class="playfield">
+    <section class="board-shell" aria-label="Puzzle">
+      <div class="board" id="board" role="grid" aria-label="Puzzle board, eight rows and eight columns" aria-describedby="controls"></div>
+      <div class="effects" id="effects" aria-hidden="true"></div>
+      <div class="end-state" id="end" hidden>
+        <p>Final score <strong id="finalScore">0</strong></p>
+        <h2>No space left</h2>
+        <div class="end-actions">
+          <button class="secondary" type="button" id="endUndo">Undo move</button>
+          <button class="primary" type="button" id="again">Play again</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="console" aria-label="Game controls">
+      <dl class="stats">
+        <div class="score-card"><dt>Score</dt><dd id="score">0</dd></div>
+        <div><dt>Best</dt><dd id="best">0</dd></div>
+        <div><dt>Lines</dt><dd id="lines">0</dd></div>
+      </dl>
+      <section class="tray-panel" aria-labelledby="trayTitle">
+        <div class="tray-heading"><h2 id="trayTitle">Piece tray</h2><span id="streak" hidden></span></div>
+        <div class="tray" id="tray">
+          <button type="button" class="piece" data-slot="0" aria-pressed="false"></button>
+          <button type="button" class="piece" data-slot="1" aria-pressed="false"></button>
+          <button type="button" class="piece" data-slot="2" aria-pressed="false"></button>
+        </div>
+        <p id="controls">Drag a piece, or select it and choose a square.</p>
+      </section>
+      <div class="actions">
+        <button class="secondary" type="button" id="undo" disabled>Undo move</button>
+        <button class="secondary" type="button" id="newGame">New game</button>
+      </div>
+      <p class="save-note" id="saveNote">Progress saves on this device.</p>
+    </aside>
+  </div>
+  <p class="sr-only" id="announcement" role="status"></p>
+</main>
+
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle">How to play</h2>
+  <p>Place all three pieces to get a fresh tray. Fill a row or column to clear it. Clearing multiple lines together or on consecutive moves earns bonus points.</p>
+  <p>Use <kbd>1</kbd>–<kbd>3</kbd> to pick a piece, arrow keys to aim, and <kbd>Enter</kbd> to place it. <kbd>Esc</kbd> clears your selection.</p>
+  <form method="dialog"><button class="primary" autofocus>Play</button></form>
+</dialog>
+<dialog id="restart" aria-labelledby="restartTitle">
+  <h2 id="restartTitle">Start a new board?</h2>
+  <p>Your current run will end. Your best score stays saved.</p>
+  <form method="dialog" class="end-actions">
+    <button value="cancel" class="secondary" autofocus>Keep playing</button>
+    <button value="start" class="primary">Start new game</button>
+  </form>
+</dialog>
+<script type="module" src="prism.mjs"></script>
+</body>
+</html>
