@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Count Control · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="count.css">
+</head>
+<body>
+<header class="site-game-bar ios-bar" id="siteHome" hidden><nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Count Control</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav></header>
+<main>
+<header class="mast"><div><h1>Count Control</h1><p>Route your drone fleet through number gates.</p></div><button type="button" id="openLevels">Levels</button></header>
+<div class="layout">
+<section class="stage" aria-label="Drone track">
+<canvas id="field" width="480" height="640" tabindex="0" aria-label="Three-lane gate track. Use the arrow keys or 1, 2 and 3 to steer."></canvas>
+<div class="overlay" id="overlay"><h2 id="headline"></h2><p id="message"></p><p class="medals" id="medals" hidden></p><div class="actions"><button type="button" id="retry" hidden>Retry</button><button type="button" class="primary" id="overlayAction">Launch</button></div></div>
+</section>
+<aside class="panel" aria-label="Level and controls">
+<dl class="stats"><div><dt>Drones</dt><dd id="count">0</dd></div><div><dt>Goal</dt><dd id="goal">0</dd></div><div><dt>Level</dt><dd id="level">1</dd></div></dl>
+<div class="route"><div><strong id="sector"></strong><span id="gateNumber"></span></div><progress id="progress" value="0" max="100" aria-label="Track progress"></progress></div>
+<div class="forecast" aria-label="Next gate"><h2>Next gate</h2><div id="forecast" class="gate-grid"></div></div>
+<div class="pad" aria-label="Choose a lane"><button type="button" data-lane="0">← Left</button><button type="button" data-lane="1">Center</button><button type="button" data-lane="2">Right →</button></div>
+<div class="actions"><button type="button" id="pause">Pause</button></div>
+<details><summary>How to play</summary><p class="muted">Tap a lane or drag on the track. Use arrows, A/D, or 1–3 on a keyboard. The number gate changes your fleet size. Reach the goal before the finish. P or Escape pauses.</p></details>
+</aside>
+</div>
+<p id="status" class="sr" role="status"></p>
+</main>
+<dialog id="levels" aria-labelledby="levelsTitle"><h2 id="levelsTitle">Choose a level</h2><p id="levelSummary" class="muted"></p><div class="level-map" id="levelMap"></div><form method="dialog"><button type="button" id="closeLevels">Close</button></form></dialog>
+<script type="module" src="count.mjs"></script>
+</body>
+</html>

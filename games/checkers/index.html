@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15131a" id="chrome">
+<title>Checkers · Jonblocked</title>
+<link rel="icon" href="../../jb-mark.png" type="image/png">
+<link rel="apple-touch-icon" href="../../logo.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../chess/chess.css">
+<link rel="stylesheet" href="checkers.css">
+<script type="module" src="checkers.mjs"></script>
+</head>
+<body>
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Checkers</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main>
+<div class="mast">
+<h1>Checkers<span>.</span></h1>
+<nav class="modes" aria-label="Checkers modes"><button type="button" data-mode="compete" aria-pressed="true">Compete</button><button type="button" data-mode="learn" aria-pressed="false">Learn</button><button type="button" data-mode="online" aria-pressed="false">Online Play <small>Coming soon</small></button></nav>
+</div>
+<section id="online" class="panel online" hidden><span aria-hidden="true">◉</span><h2>Online Play</h2><p>Coming soon. For now, challenge JonAI or practice in Learn.</p><button class="primary" type="button" id="onlineBack">Play JonAI</button></section>
+<div class="layout" id="play">
+<section class="arena" aria-label="Checkerboard">
+<div class="player"><div class="avatar" id="topAvatar" aria-hidden="true">◉</div><div><strong id="topName">JonAI</strong><small id="topSide">Ivory</small></div><span class="captured" id="topCaptured"></span></div>
+<div class="board-frame"><div id="board" role="group" aria-label="Checkerboard. Use the arrow keys to move between squares."></div></div>
+<div class="player"><div class="avatar" id="bottomAvatar" aria-hidden="true">◉</div><div><strong id="bottomName">You</strong><small id="bottomSide">Onyx</small></div><span class="captured" id="bottomCaptured"></span><button type="button" id="flip">Flip board</button></div>
+</section>
+<section class="panel" aria-label="Checkers controls">
+<div class="state"><span class="state-dot" aria-hidden="true"></span><strong id="status" role="status">Loading board…</strong></div>
+<div id="competeControls">
+<div class="settings"><label>JonAI level<select id="level"><option value="0">Relaxed</option><option value="1" selected>Club</option><option value="2">Expert</option></select></label><label>Play as<select id="side"><option value="1">Onyx</option><option value="-1">Ivory</option><option value="random">Random</option></select></label></div>
+<div class="buttons"><button class="primary" type="button" id="newGame">New game</button><button type="button" id="undo">Undo turn</button></div>
+<h2>Move history</h2>
+<div id="moves" class="moves" aria-label="Move history"></div>
+<div class="buttons"><button type="button" id="copy">Copy PDN</button></div>
+</div>
+<div id="learnControls" hidden>
+<label class="lesson-picker">Lesson<select id="lesson"></select></label>
+<h2 id="lessonTitle"></h2><p id="lessonIntro" class="lesson-copy"></p>
+<p id="lessonFeedback" class="coach" role="status"></p>
+<div class="buttons"><button class="primary" type="button" id="hint">Show hint</button><button type="button" id="resetLesson">Reset lesson</button><button type="button" id="nextLesson">Next lesson</button></div>
+</div>
+<details><summary>Board appearance</summary><label>Board palette<select id="palette"><option value="site">Follow site theme</option><option value="classic">Classic walnut</option><option value="burgundy">Burgundy</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="amethyst">Amethyst</option><option value="christmas">Christmas</option></select></label></details>
+</section>
+</div>
+</main>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+<h2 id="confirmTitle">Start a new game?</h2><p>Your current match will be replaced.</p>
+<div class="buttons"><button type="button" id="cancelNew" autofocus>Keep playing</button><button class="primary" type="button" id="confirmNew">New game</button></div>
+</dialog>
+</body>
+</html>
