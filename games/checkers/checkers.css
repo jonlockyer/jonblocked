@@ -1,0 +1,51 @@
+:root {
+  --onyx: #4f3a50;
+  --onyx-edge: #201424;
+  --ivory: #f4d7ad;
+  --ivory-edge: #9f693e;
+}
+:root[data-board="ocean"] { --onyx:#255277; --onyx-edge:#122942; --ivory:#d9f5f4; --ivory-edge:#64969e; }
+:root[data-board="forest"] { --onyx:#295344; --onyx-edge:#172f25; --ivory:#f1e7bd; --ivory-edge:#989366; }
+:root[data-board="amethyst"] { --onyx:#583974; --onyx-edge:#281a42; --ivory:#f0dcfa; --ivory-edge:#b084c1; }
+:root[data-board="christmas"] { --onyx:#862f43; --onyx-edge:#481629; --ivory:#fff0c5; --ivory-edge:#ba8c4e; }
+:root[data-board="classic"] { --onyx:#4c3028; --onyx-edge:#211514; --ivory:#f4d9af; --ivory-edge:#a8774c; }
+.disc {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 77%;
+  aspect-ratio: 1;
+  border: 1px solid var(--disc-edge);
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at 50% 48%, transparent 0 53%, #fff3 55% 56%, transparent 58% 62%, #0003 63% 64%, transparent 66%),
+    radial-gradient(circle at 34% 25%, #fff4, transparent 46%),
+    linear-gradient(155deg, var(--disc), var(--disc-edge));
+  box-shadow: inset 0 2px #ffffff54, inset 0 -3px var(--disc-edge), 0 3px 5px #200f2080;
+  pointer-events: none;
+}
+.disc.onyx { --disc:var(--onyx); --disc-edge:var(--onyx-edge); color:#ffe4ae; }
+.disc.ivory { --disc:var(--ivory); --disc-edge:var(--ivory-edge); color:#412626; }
+.disc::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  border: 1px solid #ffffff45;
+  box-shadow: inset 0 0 0 2px #0002;
+}
+.disc.king {
+  font: 700 clamp(14px, 4.1vw, 44px)/1 Georgia, serif;
+  text-shadow: 0 1px 2px #0003;
+}
+.disc.king::before {
+  border-color: currentColor;
+  opacity: .62;
+}
+.avatar .disc { width: 64%; box-shadow: inset 0 1px #fff5, inset 0 -2px var(--disc-edge), 0 2px 3px #0005; }
+.square { -webkit-tap-highlight-color: transparent; }
+.square.capture::after { inset: 17%; border-color: #1f1b3bcc; border-style: dashed; }
+.square .captured-ghost { position: absolute; }
+.captured { font: 650 12px system-ui; letter-spacing: normal; }
+.move-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); overflow-wrap: anywhere; }
