@@ -13,3 +13,13 @@ progress{width:100%;height:7px;accent-color:var(--accent)}
 .level-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.level-grid button{display:grid;place-items:center;min-width:0;padding:2px;font-size:12px}.level-grid small{font-size:9px;letter-spacing:-1px;color:var(--accent)}
 @media(max-width:680px){.layout{display:flex;flex-direction:column;align-items:center}.stage{width:min(100%,390px,calc((100dvh - 235px)*.75));min-width:min(210px,100%)}.panel{width:min(100%,440px)}.mast{max-width:440px;margin-inline:auto}}
 @media(max-width:430px){.mast p{display:none}.mast button{min-height:36px}.stats div{padding:4px 7px}.route{padding:4px 6px}.gate-grid span{min-height:31px}}
+
+.forecast-heading{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+#arrival,#ahead{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px}
+#ahead{margin-top:4px;overflow-wrap:anywhere}
+#shield{color:var(--t8);font-weight:800}
+.gate-grid [data-type=utility]{color:var(--t8)}
+.gate-grid [data-type=mixed]{color:var(--t7)}
+.gate-grid [data-selected]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--deep))}
+.level-grid button[aria-current=true]{border-color:var(--accent)}
+@media(max-width:680px){.stage{width:min(100%,390px,calc((100dvh - 295px)*.75))}.panel .pad{grid-row:2}.panel .actions{grid-row:3}.panel .pad button,.panel .actions button{min-height:44px}}
