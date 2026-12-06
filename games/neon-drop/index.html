@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Neon Drop · Jonblocked</title>
+<title>Tetris · Jonblocked</title>
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
 <link rel="stylesheet" href="drop.css">
 </head>
 <body>
-<header class="site-game-bar ios-bar" id="siteHome" hidden><nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Neon Drop</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav></header>
+<header class="site-game-bar ios-bar" id="siteHome" hidden><nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Tetris</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav></header>
 <main>
-<header class="mast"><div><h1>Neon Drop</h1><p>Stack falling shapes and clear full rows.</p></div><button id="openKeys" type="button">Controls</button></header>
+<header class="mast"><div><h1>Tetris</h1><p>Stack falling shapes and clear full rows.</p></div><button id="openKeys" type="button">Controls</button></header>
 <div class="layout">
 <section class="stage" aria-label="Falling blocks playfield">
 <canvas id="field" width="330" height="600" tabindex="0" aria-label="Falling blocks board. Open Controls for keyboard shortcuts and gestures."></canvas>
-<div class="overlay" id="overlay"><h2 id="headline">Neon Drop</h2><p id="message">Choose a mode, then start a run.</p><button type="button" class="primary" id="overlayAction">Start</button></div>
+<div class="overlay" id="overlay"><h2 id="headline">Tetris</h2><p id="message">Choose a mode, then start a run.</p><button type="button" class="primary" id="overlayAction">Start</button></div>
 </section>
 <aside class="panel" aria-label="Game controls">
 <dl class="stats"><div><dt>Score</dt><dd id="score">0</dd></div><div><dt>Rows</dt><dd id="rows">0</dd></div><div><dt id="thirdLabel">Level</dt><dd id="third">1</dd></div></dl>
@@ -32,6 +32,6 @@
 </main>
 <dialog id="keys" aria-labelledby="keysTitle"><h2 id="keysTitle">Controls</h2><p class="muted">Tap a binding to set a custom key. On the board, tap to rotate, swipe sideways to move, swipe down to drop faster, or swipe up to hard drop.</p><div id="keyList" class="key-list"></div><p id="keyMessage" role="status"></p><form class="actions" method="dialog"><button type="button" id="restoreKeys">Restore defaults</button><button type="button" class="primary" id="doneKeys">Done</button></form></dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Start a new run?</h2><p>Your current board will be cleared.</p><form method="dialog" class="actions"><button type="button" value="cancel" autofocus>Keep playing</button><button type="button" value="start" class="primary">Start new run</button></form></dialog>
-<script type="module" src="drop.mjs"></script>
+<script type="module" src="drop.mjs?v=title"></script>
 </body>
 </html>

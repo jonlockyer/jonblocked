@@ -79,7 +79,7 @@ function overlay(title, message, action) {
 function ready() {
   state = "ready"; board=blank(); queue=[]; held=null; active=null;
   usedHold=false; fx=[]; banner=null; score=cleared=elapsed=0; nextSurge=18000; input.clear();
-  overlay("Neon Drop",modes[mode()],"Start");
+  overlay("Tetris",modes[mode()],"Start");
   hud(); previews();
 }
 function start() {
