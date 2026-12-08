@@ -2,9 +2,15 @@
   "name": "jonblocked",
   "private": true,
   "scripts": {
-    "start": "node poker/server.mjs"
+    "start": "node poker/server.mjs",
+    "build:offline": "node scripts/build-offline.mjs"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "fflate": "0.8.2",
+    "parse5": "7.3.0"
   }
 }

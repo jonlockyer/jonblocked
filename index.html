@@ -109,6 +109,9 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 :root[data-motion="reduced"] body *,:root[data-motion="reduced"] body *::before,:root[data-motion="reduced"] body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .featured-art{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
 .featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
+.backup-tools{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.backup-tools summary{cursor:pointer;font-weight:700}.backup-tools .actions{flex-wrap:wrap}
+.backup-tools p:empty{display:none}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
 <link rel="stylesheet" href="jonai.css?v=live-tip">
@@ -160,6 +163,12 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <label class="settings-toggle"><input type="checkbox" id="playableOnly"> Show playable games only</label>
 <label class="settings-toggle"><input type="checkbox" id="reduceMotion"> Reduce site motion</label>
 </div>
+<details class="backup-tools"><summary>Offline edition and backups</summary>
+<p>Download one HTML file for offline play. Export favorites, settings, and game saves to move them between browsers or into the offline edition.</p>
+<div class="actions"><a class="btn" id="offlineDownload" href="Jonblocked-Offline.html" download>Download offline edition</a><button class="btn" id="exportSaves" type="button">Export saves</button><button class="btn" id="importSaves" type="button">Import saves</button><button class="btn primary" id="applyBackup" type="button" hidden>Apply backup</button></div>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
+<p id="backupStatus" role="status"></p>
+</details>
 <div class="actions"><button class="btn" id="urlHide" type="button" aria-haspopup="dialog">URL Hide</button><button class="btn primary" id="closeSettings" type="button">Done</button></div>
 <p id="settingsWarning" role="status" hidden>Browser storage is unavailable. Changes apply for this visit.</p>
 </dialog>
@@ -222,6 +231,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
   <span class="jonai-corner" id="chatResize" aria-hidden="true" title="Drag to resize">◢</span>
 </aside>
 <script>
+const offlineBundle = window.jonblockedOfflineBundle;
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
 const API_URL = "https://jonblockedai.jrlockyer0.workers.dev/api/chat";
 const games = [
@@ -249,20 +259,26 @@ const games = [
 const $=s=>document.querySelector(s);let category="All",query="",currentGame=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const preferenceKey = "jonblocked.preferences.v1";
-let savedPreferences;
-try { savedPreferences = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
-const settings = {
-  theme: ["ocean","forest","amethyst","christmas"].includes(savedPreferences?.theme) ? savedPreferences.theme : "burgundy",
-  density: savedPreferences?.density === "compact" ? "compact" : "standard",
-  sort: ["title","recent"].includes(savedPreferences?.sort) ? savedPreferences.sort : "default",
-  playableOnly: savedPreferences?.playableOnly === true,
-  reduceMotion: savedPreferences?.reduceMotion === true
-};
-const favorites = new Set(Array.isArray(savedPreferences?.favorites)
-  ? savedPreferences.favorites.filter(id => games.some(game => game.id === id)) : []);
-const recent = Array.isArray(savedPreferences?.recent)
-  ? [...new Set(savedPreferences.recent.filter(id => games.some(game => game.id === id && !game.soon)))].slice(0,12)
-  : [];
+const settings = {};
+const favorites = new Set();
+const recent = [];
+function loadPreferences() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
+  settings.theme = ["ocean","forest","amethyst","christmas"].includes(saved?.theme) ? saved.theme : "burgundy";
+  settings.density = saved?.density === "compact" ? "compact" : "standard";
+  settings.sort = ["title","recent"].includes(saved?.sort) ? saved.sort : "default";
+  settings.playableOnly = saved?.playableOnly === true;
+  settings.reduceMotion = saved?.reduceMotion === true;
+  favorites.clear();
+  if (Array.isArray(saved?.favorites)) {
+    for (const id of saved.favorites) if (games.some(game => game.id === id)) favorites.add(id);
+  }
+  const playableRecent = Array.isArray(saved?.recent)
+    ? [...new Set(saved.recent.filter(id => games.some(game => game.id === id && !game.soon)))].slice(0,12) : [];
+  recent.splice(0, recent.length, ...playableRecent);
+}
+loadPreferences();
 function applySettings() {
   document.documentElement.dataset.theme = settings.theme;
   const chrome = {burgundy:"#16080d",ocean:"#082432",forest:"#083213",amethyst:"#1b0832",christmas:"#10281c"};
@@ -311,10 +327,20 @@ for (const [name,id] of [["density","#siteDensity"],["sort","#siteSort"]]) {
 }
 applySettings();
 
+window.applyJonblockedPreferences = () => {
+  loadPreferences();
+  for (const radio of document.querySelectorAll('input[name="siteTheme"]')) radio.checked = radio.value === settings.theme;
+  for (const name of ["playableOnly","reduceMotion"]) $("#"+name).checked = settings[name];
+  $("#siteDensity").value = settings.density;
+  $("#siteSort").value = settings.sort;
+  applySettings();
+  render();
+};
+const onlineOnly = game => Boolean(offlineBundle && !game.soon && !game.kind && !offlineBundle.games[game.url]);
 function render(){
  const cats=["All","Favorites","Recently played",...new Set(games.map(g=>g.cat))];$("#filters").innerHTML=cats.map(c=>`<button class="filter" data-cat="${esc(c)}" aria-pressed="${c===category}">${esc(c)}</button>`).join("");
  const shown=games.filter(g=>{
-  if(settings.playableOnly&&g.soon)return false;
+  if(settings.playableOnly&&(g.soon||onlineOnly(g)))return false;
   if(category==="Favorites"&&!favorites.has(g.id))return false;
   if(category==="Recently played"&&!recent.includes(g.id))return false;
   if(!["All","Favorites","Recently played"].includes(category)&&g.cat!==category)return false;
@@ -327,13 +353,14 @@ function render(){
   if(category==="Recently played")return byRecent(a,b);
   return pinned || (settings.sort==="title"?a.title.localeCompare(b.title):settings.sort==="recent"?byRecent(a,b):0);
  });
- $("#count").textContent=`${shown.filter(g=>!g.soon).length} playable games${shown.some(g=>g.soon)?" · more coming soon":""}`;
+ $("#count").textContent=`${shown.filter(g=>!g.soon&&!onlineOnly(g)).length} playable games${shown.some(g=>g.soon)?" · more coming soon":""}`;
  $("#grid").innerHTML=shown.length?shown.map(g=>`<article class="gamecard" style="--c1:${g.c1};--c2:${g.c2}">
-  <div class="cover" aria-hidden="true">${g.art?`<img src="${esc(g.art)}" alt="" loading="lazy" width="768" height="350">`:`<span class="emoji">${g.emoji}</span>`}</div>
+  <div class="cover" aria-hidden="true">${g.art?`<img src="${esc(offlineBundle?.art[g.art] ?? g.art)}" alt="" loading="lazy" width="768" height="350">`:`<span class="emoji">${g.emoji}</span>`}</div>
   <button type="button" class="favorite" data-favorite="${esc(g.id)}" aria-pressed="${favorites.has(g.id)}" aria-label="Favorite ${esc(g.title)}" title="Favorite"><span aria-hidden="true">${favorites.has(g.id)?"★":"☆"}</span></button>
   <div class="cardbody"><h3>${esc(g.title)}</h3><span class="category">${esc(g.cat)}</span><p>${esc(g.desc)}</p>
   <div class="card-actions">${g.soon
     ? `<span class="card-status">Coming soon${g.progress?" · "+g.progress+"% finished":""}</span>`
+    : onlineOnly(g) ? `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Play online</a>`
     : `<button type="button" class="play-pill" data-play="${esc(g.id)}" aria-label="Play ${esc(g.title)}">Play</button>`}</div></div></article>`).join(""):`<div class="empty">${category==="Favorites"&&!query?"No favorites yet. Tap the star on any game.":category==="Recently played"&&!query?"Games you open will appear here.":"No games found. Try another search or category."}</div>`;
 }
 function gameDoc(kind){
@@ -364,7 +391,28 @@ function recordPlay(id){
  savePreferences();
 }
 let gameOpener;
-function launch(id, opener=document.activeElement){let g=games.find(x=>x.id===id);if(!g||g.soon)return;recordPlay(g.id);currentGame=g;gameOpener=opener;$("#gameTitle").textContent=g.title;let f=$("#gameFrame");f.sandbox.toggle("allow-forms",g.id==="lan-poker");if(g.kind){f.removeAttribute("src");f.srcdoc=gameDoc(g.kind)}else{f.removeAttribute("srcdoc");f.src=g.url}$("#overlay").hidden=false;document.body.style.overflow="hidden";window.jonAI?.gameChanged();$("#closeGame").focus({preventScroll:true})}
+function launch(id, opener=document.activeElement) {
+  const game = games.find(item => item.id === id);
+  if (!game || game.soon || onlineOnly(game)) return;
+  recordPlay(game.id);
+  currentGame = game;
+  gameOpener = opener;
+  $("#gameTitle").textContent = game.title;
+  const frame = $("#gameFrame");
+  frame.sandbox.toggle("allow-forms", game.id === "lan-poker");
+  const doc = game.kind ? gameDoc(game.kind) : offlineBundle?.games[game.url];
+  if (doc) {
+    frame.removeAttribute("src");
+    frame.srcdoc = doc;
+  } else {
+    frame.removeAttribute("srcdoc");
+    frame.src = game.url;
+  }
+  $("#overlay").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("#closeGame").focus({preventScroll:true});
+  window.jonAI?.gameChanged();
+}
 function closeGame(){
  const overlay=$("#overlay"), frame=$("#gameFrame");
  if(overlay.hidden)return;
@@ -425,7 +473,7 @@ function openURLHide() {
 
 const urlHideButton = $("#urlHide");
 const urlHidePrompt = $("#urlHidePrompt");
-if (window.top === window.self) {
+if (!offlineBundle && window.top === window.self) {
   const status = $("#urlHideStatus");
   urlHideButton.onclick = () => {
     status.hidden = true;
@@ -454,7 +502,7 @@ const suggestionDialog = $("#gameSuggestion");
 let suggestedGame;
 $("#featuredPlay").onclick = () => launch("rooftop-radio", $("#featuredPlay"));
 $("#surprise").onclick = () => {
-  const choices = games.filter(game => !game.soon && game.cat !== "Card");
+  const choices = games.filter(game => !game.soon && !onlineOnly(game) && game.cat !== "Card");
   suggestedGame = choices[Math.floor(Math.random() * choices.length)];
   $("#suggestionTitle").textContent = suggestedGame.title;
   $("#suggestionDescription").textContent = suggestedGame.desc;
@@ -471,8 +519,19 @@ document.addEventListener("keydown", event => {
   if (event.key !== "Escape" || window.jonAI?.dismiss()) return;
   if (!$("#overlay").hidden) closeGame();
 });
+if (offlineBundle) {
+  window.jonblockedOfflineExit = source => {
+    if (source === $("#gameFrame").contentWindow) closeGame();
+  };
+  $("#offlineDownload").hidden = true;
+  if (window.jonblockedOfflineStorage.temporary) {
+    $("#settingsWarning").hidden = false;
+    $("#settingsWarning").textContent = "Browser storage is unavailable. Export a backup before closing this file.";
+  }
+}
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
 <script src="jonai.js?v=live-tip"></script>
+<script src="save-transfer.js"></script>
 </body>
 </html>
