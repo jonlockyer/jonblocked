@@ -5,6 +5,14 @@ Responsive browser game library with mobile controls and AI chat.
 ## GitHub Pages
 In Settings → Pages, choose Deploy from a branch, main, / (root), then Save.
 
+## Offline edition and backups
+
+Open **Settings → Offline edition and backups** to download `Jonblocked-Offline.html`, then open that file in a browser. It includes the built-in games and site themes. Externally hosted games open online. JonAI chat and Live Mode run on the live site.
+
+Use **Export saves** and **Import saves** in the same Settings section to move favorites, preferences, and supported game saves. The backup leaves out chat history, online sessions, and the separate Blackjack/Poker points balance. Browser storage for local files can vary. Keep a JSON backup when moving or replacing the file.
+
+After changing the library or a bundled game, regenerate the downloadable file with `npm ci` and `npm run build:offline`. `npm run build:offline -- --check` verifies that the checked-in copy is current.
+
 ## JonAI backend
 
 JonAI uses a separate Cloudflare Worker at `https://jonblockedai.jrlockyer0.workers.dev/api/chat`. In Workers & Pages, open the `jonblockedai` Worker, keep the Workers AI binding named `JONBLOCKED`, set `ALLOWED_ORIGIN` to `https://jonblocked.com`, and deploy the contents of `worker/src/index.js`. You can also deploy from the repository root with `npx wrangler deploy --config worker/wrangler.toml` after signing in.
