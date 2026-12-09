@@ -109,8 +109,15 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 :root[data-motion="reduced"] body *,:root[data-motion="reduced"] body *::before,:root[data-motion="reduced"] body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .featured-art{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
 .featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
-.backup-tools{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-.backup-tools summary{cursor:pointer;font-weight:700}.backup-tools .actions{flex-wrap:wrap}
+.patch-notes,.backup-tools{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.patch-notes summary,.backup-tools summary{cursor:pointer;font-weight:700}
+.patch-notes summary{padding:8px 0}
+.patch-notes summary:focus-visible{outline:2px solid var(--focus,var(--gold));outline-offset:3px;border-radius:4px}
+.patch-notes article{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.patch-notes h3{margin:0;font-size:15px}
+.patch-notes ul{margin:5px 0 0;padding-inline-start:20px;color:var(--muted);font-size:14px}
+.patch-notes li+li{margin-top:4px}
+.backup-tools .actions{flex-wrap:wrap}
 .backup-tools p:empty{display:none}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
@@ -163,6 +170,30 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <label class="settings-toggle"><input type="checkbox" id="playableOnly"> Show playable games only</label>
 <label class="settings-toggle"><input type="checkbox" id="reduceMotion"> Reduce site motion</label>
 </div>
+<details class="patch-notes" id="patchNotes">
+<summary>Patch Notes</summary>
+<article>
+<h3>Jonblocked Offline</h3>
+<ul>
+<li>Download one HTML file with 16 built-in games, site themes, and offline opponents for Chess and Checkers.</li>
+<li>Export and import favorites, settings, and supported game saves from Settings.</li>
+</ul>
+</article>
+<article>
+<h3>Count Control expansion</h3>
+<ul>
+<li>The campaign now has 64 levels, with up to 36 gates per track.</li>
+<li>Tracks speed up as you play. Later levels add toll gates, shields, and tighter slaloms.</li>
+</ul>
+</article>
+<article>
+<h3>Tetris and Checkers</h3>
+<ul>
+<li>Tetris, previously Neon Drop, includes four modes, hold and swap, and remappable keys.</li>
+<li>Checkers includes three JonAI difficulty levels and seven guided lessons. Online Play is marked Coming Soon.</li>
+</ul>
+</article>
+</details>
 <details class="backup-tools"><summary>Offline edition and backups</summary>
 <p>Download one HTML file for offline play. Export favorites, settings, and game saves to move them between browsers or into the offline edition.</p>
 <div class="actions"><a class="btn" id="offlineDownload" href="Jonblocked-Offline.html" download>Download offline edition</a><button class="btn" id="exportSaves" type="button">Export saves</button><button class="btn" id="importSaves" type="button">Import saves</button><button class="btn primary" id="applyBackup" type="button" hidden>Apply backup</button></div>
