@@ -353,6 +353,21 @@ for(const view of views){
 }
 window.addEventListener("blur",clearSteer);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
+let thumbnailScene;
+const thumbnails=new Map();
+function previewSkin(id){
+  const palette=id==="pearl"?theme.panel+theme.t3+theme.accent:"";
+  const key=id+palette;
+  if(thumbnails.has(key))return thumbnails.get(key);
+  try{
+    thumbnailScene??=createScene(document.createElement("canvas"),theme,true);
+    const url=thumbnailScene?.thumbnail(id);
+    if(url)thumbnails.set(key,url);
+    return url;
+  }catch{
+    return null;
+  }
+}
 function renderShop(focusId) {
   wallet();
   const cards=Object.entries(skins).map(([id,skin])=>{
@@ -365,6 +380,13 @@ function renderShop(focusId) {
     swatch.setAttribute("aria-hidden","true");
     swatch.style.setProperty("--skin-base",skin.base);
     swatch.style.setProperty("--skin-pattern",skin.pattern);
+    const url=previewSkin(id);
+    if(url){
+      const preview=new Image();
+      preview.src=url;
+      preview.alt="";
+      swatch.append(preview);
+    }
     const title=document.createElement("h3");
     title.textContent=skin.name;
     const description=document.createElement("p");

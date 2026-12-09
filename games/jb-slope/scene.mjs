@@ -55,6 +55,107 @@ float grain(vec2 coord) {
 float stripe(float field,float width) {
   return 1.0-smoothstep(width,width+.028,abs(fract(field)-.5));
 }
+float noise(vec2 p) {
+  vec2 cell=floor(p), blend=fract(p);
+  blend=blend*blend*(3.0-2.0*blend);
+  return mix(mix(grain(cell),grain(cell+vec2(1,0)),blend.x),
+    mix(grain(cell+vec2(0,1)),grain(cell+1.0),blend.x),blend.y);
+}
+vec3 ballFinish(vec3 n,vec3 spin) {
+  vec2 uv=vec2(atan(spin.z,spin.x)/6.2831853, asin(clamp(spin.y,-1.0,1.0))/3.1415927);
+  vec2 xy=spin.xy+spin.z*vec2(.23,.31);
+  float cloud=noise(xy*5.0)*.72+noise(xy*19.0)*.28;
+  float fine=grain(floor(xy*92.0));
+  float pattern=0.0, gloss=.43, emissive=0.0, relief=0.0;
+  vec3 low=uSkin, high=uPattern;
+  if(uSkinId<.5){
+    float flow=spin.y*3.6+spin.x*.54+sin(spin.z*6.0)*.34+cloud*.37;
+    pattern=stripe(flow,.066)*.63+noise(xy*12.0)*.30;
+    high=mix(high,vec3(.95,.70,.82),smoothstep(.60,.95,cloud)*.28);
+    gloss=.72;
+  }else if(uSkinId<1.5){
+    vec2 board=uv*vec2(18.0,9.0);
+    float mesh=max(stripe(board.x,.027),stripe(board.y,.047));
+    float pin=1.0-smoothstep(.061,.12,length(fract(board)-.5));
+    float panels=stripe(board.x+board.y*.5,.015)*.25;
+    pattern=mesh*.64+pin*.65+panels;
+    emissive=.27*pattern;
+    gloss=.64;
+  }else if(uSkinId<2.5){
+    float split=abs(sin(spin.x*15.6+spin.z*9.0+spin.y*6.0+cloud*8.0));
+    float thread=1.0-smoothstep(.048,.23,split);
+    pattern=thread*.91+(1.0-smoothstep(.14,.55,split))*.15;
+    relief=fine*.22+cloud*.24;
+    emissive=thread*.36;
+    gloss=.16;
+  }else if(uSkinId<3.5){
+    float tilt=(spin.y+spin.x*.48)*3.3+sin(spin.z*5.0)*.14;
+    float rings=stripe(tilt,.046)*.86+stripe(tilt+.16,.018)*.44;
+    float stars=step(.965,grain(floor(uv*vec2(126.0,67.0))));
+    pattern=rings+stars*.49+cloud*.23;
+    low=mix(low,vec3(.44,.19,.54),cloud*.57);
+    emissive=.10*rings;
+    gloss=.59;
+  }else if(uSkinId<4.5){
+    float flow=spin.y*4.8+sin(spin.z*6.9)*.87+cloud*.43;
+    float ribbon=stripe(flow,.09);
+    pattern=ribbon*.51+stripe(flow+.21,.04)*.42+cloud*.22;
+    low=mix(low,vec3(.15,.31,.61),cloud*.72);
+    emissive=.19*ribbon;
+    gloss=.67;
+  }else if(uSkinId<5.5){
+    vec2 weave=uv*vec2(46.0,24.0);
+    float tile=mod(floor(weave.x)+floor(weave.y),2.0);
+    float fibre=mix(fract(weave.x),fract(weave.y),tile);
+    pattern=.12+sin(fibre*25.13274)*.07+tile*.16;
+    relief=.17*max(stripe(weave.x,.022),stripe(weave.y,.022));
+    gloss=.37;
+  }else if(uSkinId<6.5){
+    float seam=stripe(spin.y*2.0,.09);
+    float rivet=seam*(1.0-smoothstep(.07,.16,length(fract(uv*vec2(22.0,6.0))-.5)));
+    float brushed=stripe(spin.y*43.0+cloud*.34,.11);
+    pattern=cloud*.45+seam*.33+rivet*.43+brushed*.11;
+    relief=noise(xy*32.0)*.15;
+    gloss=.90;
+  }else if(uSkinId<7.5){
+    vec2 cut=(uv+vec2(cloud*.04,0))*vec2(13.0,7.0);
+    float shard=step(1.0,fract(cut.x)+fract(cut.y));
+    float facet=grain(floor(cut)+shard*37.0);
+    float edge=max(stripe(cut.x,.018),stripe(cut.x+cut.y,.027));
+    pattern=facet*.58+edge*.47+cloud*.17;
+    relief=fine*.07;
+    gloss=.83;
+  }else if(uSkinId<8.5){
+    float curl=length(spin.xy-vec2(.33,-.22))*8.2+cloud*1.29+sin(spin.z*5.0)*.75;
+    pattern=stripe(curl,.10)*.61+stripe(curl+.21,.048)*.28+cloud*.23;
+    gloss=.79;
+  }else if(uSkinId<9.5){
+    float split=abs(sin(spin.y*10.0+spin.x*5.7+cloud*7.5));
+    pattern=cloud*.69+(1.0-smoothstep(.018,.13,split))*.47+fine*.09;
+    low=mix(low,vec3(.42,.18,.40),noise(xy*9.0)*.64);
+    gloss=.75;
+  }else if(uSkinId<10.5){
+    float pits=smoothstep(.47,.77,noise(xy*37.0))*.55+smoothstep(.60,.91,noise(xy*12.0))*.41;
+    float hot=stripe(spin.y*3.9+spin.x*.5+cloud*.95,.039);
+    pattern=hot*.66+step(.89,fine)*.36;
+    relief=pits;
+    emissive=.13*hot;
+    gloss=.24;
+  }else{
+    float wave=spin.y*3.2+spin.x*.68+cloud*.36;
+    high=.58+.39*cos(6.2831853*(wave+vec3(.08,.43,.75)-n.z*.32));
+    float etch=stripe(wave*6.0,.045);
+    pattern=.46+stripe(wave,.09)*.32+etch*.14;
+    emissive=.11*etch;
+    gloss=.93;
+  }
+  vec3 albedo=mix(low,high,clamp(pattern,0.0,1.0));
+  float diffuse=.62+.39*max(0.0,dot(n,vec3(-.48,.77,-.42)));
+  float studio=max(0.0,dot(n,vec3(-.37,.59,-.72)));
+  float highlight=pow(studio,mix(9.0,50.0,gloss))*.75*gloss;
+  float rim=pow(1.0-max(0.0,-n.z),3.0)*(.12+gloss*.14);
+  return albedo*(diffuse-relief*.42)+vec3(1.0,.96,.92)*highlight+high*(emissive+rim);
+}
 void main() {
   vec3 color=vColor;
   vec3 p=vWorld;
@@ -90,28 +191,7 @@ void main() {
     vec3 spin=n;
     spin.yz=mat2(cos(uRoll),-sin(uRoll),sin(uRoll),cos(uRoll))*spin.yz;
     spin.xy=mat2(cos(uSideRoll),-sin(uSideRoll),sin(uSideRoll),cos(uSideRoll))*spin.xy;
-    float bands=sin(spin.y*16.0+sin(spin.z*7.0)*1.9);
-    float seam=stripe(spin.y*3.1,.047);
-    float flecks=grain(floor(spin.xz*78.0)+floor(spin.y*73.0));
-    float pattern=seam*.72+bands*.13+.08;
-    if(uSkinId>.5 && uSkinId<1.5){
-      float grid=max(stripe(spin.y*4.0,.056),stripe(atan(spin.z,spin.x)*2.22,.052));
-      pattern=grid*.89+stripe(spin.y*8.0,.014)*.19;
-      pattern+=step(.84,flecks)*.15;
-    }else if(uSkinId>=1.5 && uSkinId<2.5){
-      float crack=abs(sin(spin.x*17.4+sin(spin.y*11.1)*1.6+spin.z*9.8));
-      pattern=1.0-smoothstep(.05,.23,crack);
-      pattern+=max(0.0,bands)*.27+flecks*.13;
-    }else if(uSkinId>=2.5 && uSkinId<3.5){
-      pattern=stripe((spin.y+spin.x*.28)*3.2,.07)*.92+step(.96,flecks)*.63;
-    }else if(uSkinId>=3.5){
-      pattern=smoothstep(-.65,.85,bands)*.60+stripe(spin.y*3.7+sin(spin.x*10.0)*.24,.034)*.35;
-    }
-    float diffuse=.59+.42*max(0.0,dot(n,normalize(vec3(-.5,.77,-.43))));
-    float specular=pow(max(0.0,dot(n,normalize(vec3(-.37,.58,-.73)))),24.0);
-    float fresnel=pow(1.0-max(0.0,-n.z),3.0);
-    color=mix(uSkin,uPattern,clamp(pattern,0.0,1.0))*diffuse;
-    color+=vec3(1.0,.95,.92)*specular*.69+uPattern*fresnel*.12;
+    color=ballFinish(n,spin);
   }
   float fog = smoothstep(48.0,191.0,vDepth);
   gl_FragColor = vec4(mix(color,uFog,fog),1.0);
@@ -123,7 +203,6 @@ const rgb = hex => {
 };
 const mix = (a,b,t) => a.map((n,i)=>n+(b[i]-n)*t);
 const light = (a,f) => a.map(c=>Math.min(1,c*f));
-const skinOrder=Object.keys(skins);
 const sphere=[],rings=16,segments=28;
 for (let i=0;i<rings;i++) for (let j=0;j<segments;j++) {
   const point = (row,col) => {
@@ -134,8 +213,8 @@ for (let i=0;i<rings;i++) for (let j=0;j<segments;j++) {
   sphere.push(a,b,c,a,c,d);
 }
 
-export function createScene(canvas, theme) {
-  const gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,powerPreference:"low-power"});
+export function createScene(canvas, theme, preview=false) {
+  const gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,powerPreference:"low-power",preserveDrawingBuffer:preview});
   if(!gl) return null;
   function compile(type,code){
     const shader=gl.createShader(type);
@@ -355,12 +434,15 @@ export function createScene(canvas, theme) {
         tri(contact,point(i),point(i+1),light(c.base,.51));
       }
     }
+    drawBall(run,c,skinId);
+  }
+  function drawBall(run,c,skinId){
     const skin=skins[skinId]??skins.pearl;
     const material=skinId==="pearl"?mix(c.ocean,c.panel,.35):rgb(skin.base);
     const pattern=skinId==="pearl"?mix(c.ocean,c.edge,.81):rgb(skin.pattern);
     gl.uniform3fv(uniforms.uSkin,material);
     gl.uniform3fv(uniforms.uPattern,pattern);
-    gl.uniform1f(uniforms.uSkinId,Math.max(0,skinOrder.indexOf(skinId)));
+    gl.uniform1f(uniforms.uSkinId,skin.finish);
     gl.uniform1f(uniforms.uRoll,theme.reduced?0:(run.roll??0)%(2*Math.PI));
     gl.uniform1f(uniforms.uSideRoll,theme.reduced?0:(run.sideRoll??0)%(2*Math.PI));
     const squash=theme.reduced?0:(run.impact??0)*.16;
@@ -408,5 +490,21 @@ export function createScene(canvas, theme) {
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.TRIANGLES,0,cursor/10);
   }
-  return {draw};
+  function thumbnail(skinId){
+    const size=176;
+    canvas.width=canvas.height=size;
+    gl.viewport(0,0,size,size);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(uniforms.uCamera,0,.15,-2.6);
+    gl.uniform2f(uniforms.uView,3.19,3.19);
+    gl.uniform2f(uniforms.uLens,0,-.369);
+    gl.uniform1f(uniforms.uBank,0);
+    gl.uniform3f(uniforms.uFog,0,0,0);
+    cursor=0;
+    drawBall({x:0,y:0,z:0,roll:.47,sideRoll:.3},palette(),skinId);
+    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.TRIANGLES,0,cursor/10);
+    return canvas.toDataURL("image/png");
+  }
+  return {draw,thumbnail};
 }

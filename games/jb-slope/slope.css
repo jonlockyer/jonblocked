@@ -140,11 +140,13 @@ kbd { color: var(--ink); }
 .skin-card p { min-height:38px; font-size:12px; color:var(--muted); }
 .skin-card button { min-height:39px; padding-inline:6px; font-size:12px; }
 .skin-swatch {
-  width:50px; aspect-ratio:1; border-radius:50%; border:1px solid #fff5;
+  position:relative; width:clamp(58px,10vw,80px); aspect-ratio:1; border-radius:50%;
   background:radial-gradient(circle at 32% 24%,#fff9,transparent 32%),
     repeating-linear-gradient(125deg,var(--skin-base) 0 8px,var(--skin-pattern) 9px 11px,var(--skin-base) 12px 18px);
   box-shadow:inset -8px -9px 12px #0008,0 3px 10px #0009;
 }
+.skin-swatch:has(img){background:none;box-shadow:none}
+.skin-swatch img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 5px #0007)}
 #shopStatus { min-height:19px; margin-top:10px; font-size:13px; color:var(--accent); }
 .sound-option { display:flex; align-items:center; gap:6px; margin-top:13px; }
 .sound-option input{accent-color:var(--accent)}

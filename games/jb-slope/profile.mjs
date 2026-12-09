@@ -3,11 +3,18 @@ import {modes} from "./track.mjs";
 
 export const saveKey="jonblocked.jb-slope.v1";
 export const skins = {
-  pearl: {name:"Pearl", price:0, base:"#9ce2d0", pattern:"#f2dbb5", description:"Soft bands that follow your site theme."},
-  grid: {name:"City Grid", price:12, base:"#173351", pattern:"#54eaff", description:"Electric blue lines on midnight enamel."},
-  lava: {name:"Magma", price:24, base:"#6f253c", pattern:"#ffb359", description:"Hot coral veins through dark stone."},
-  orbit: {name:"Orbit", price:40, base:"#3c3172", pattern:"#c1b0ff", description:"Lavender rings around a violet core."},
-  aurora: {name:"Aurora", price:60, base:"#146b6b", pattern:"#b5ffd6", description:"Mint light rippling across teal glass."},
+  pearl: {name:"Pearl", price:0, finish:0, base:"#9ce2d0", pattern:"#f2dbb5", description:"Iridescent layers that follow your site theme."},
+  grid: {name:"City Grid", price:12, finish:1, base:"#16335a", pattern:"#69edff", description:"Blue enamel with glowing traces and junctions."},
+  lava: {name:"Magma", price:24, finish:2, base:"#4a2238", pattern:"#ff9a39", description:"Jagged lava seams through cracked volcanic rock."},
+  orbit: {name:"Orbit", price:40, finish:3, base:"#38296c", pattern:"#ded0ff", description:"Tilted rings, violet clouds, and flecks of starlight."},
+  aurora: {name:"Aurora", price:60, finish:4, base:"#12676e", pattern:"#c4ffad", description:"Layered ribbons of light across teal glass."},
+  carbon: {name:"Carbon Weave", price:8, finish:5, base:"#292c38", pattern:"#b7bdcf", description:"Interlaced graphite fibers under a satin finish."},
+  copper: {name:"Copper Forge", price:18, finish:6, base:"#803d32", pattern:"#ffc17b", description:"Hammered copper with brushed bands and rivets."},
+  glacier: {name:"Glacier", price:30, finish:7, base:"#2d6195", pattern:"#bceeff", description:"Blue ice fractured into bright, frosted facets."},
+  malachite: {name:"Malachite", price:36, finish:8, base:"#17463c", pattern:"#8df185", description:"Layered green mineral bands in polished stone."},
+  rose: {name:"Rose Quartz", price:48, finish:9, base:"#883f6a", pattern:"#ffd0e0", description:"Pink crystal with cloudy inclusions and bright veins."},
+  meteor: {name:"Meteor", price:68, finish:10, base:"#514963", pattern:"#ffcb97", description:"Pitted space rock with metallic flecks and hot seams."},
+  holo: {name:"Holographic", price:80, finish:11, base:"#422c7a", pattern:"#e2aeff", description:"A prismatic finish with etched diffraction lines."},
 };
 
 export function readProfile() {
