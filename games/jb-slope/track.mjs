@@ -8,6 +8,7 @@ export const modes = {
   descent: "An endless route with faster sections and tighter turns.",
   trial: "Race the same 1,296-meter course and beat your best time.",
   practice: "A gentler version of the endless route. Learn the jumps and turns.",
+  duel: "Two players, one course. A/D on the left, arrow keys on the right. Last ball rolling wins.",
 };
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
@@ -71,6 +72,7 @@ export function makeTrack(mode, seed = 2026) {
     return {
       part,s,half,
       center:part.entry+(part.exit-part.entry)*blend,
+      bank:clamp((part.exit-part.entry)*.013,-.088,.088)*Math.sin(Math.PI*t)**2,
       height:-z*.105+Math.sin(z*.036)*.80+ramp,
       gap:Boolean(part.gap && s>=part.gap.start && s<part.gap.end),
     };
@@ -78,6 +80,14 @@ export function makeTrack(mode, seed = 2026) {
   return {chunk,surface};
 }
 
+export function deckHeight(road,x) {
+  return road.height+clamp(x-road.center,-road.half,road.half)*road.bank;
+}
+export function duelResult(left,right) {
+  if(!left.result&&!right.result)return null;
+  if(left.result&&right.result)return "tie";
+  return left.result?"right":"left";
+}
 export function obstacleX(obstacle,time) {
   return obstacle.x + (obstacle.shift ?? 0)*Math.sin(time*1.6+(obstacle.phase ?? 0));
 }
@@ -85,6 +95,7 @@ export function createRun(mode, seed) {
   return {
     world:worldAt(0).id, mode,track:makeTrack(mode,seed),x:0,y:radius,z:0,vx:0,vy:0,speed:0,elapsed:0,
     grounded:true,boostTime:0,orbCount:0,collected:new Set(),events:[],result:null,
+    courseVelocity:0,roll:0,sideRoll:0,impact:0,passedObstacles:new Set(),
   };
 }
 export function step(run,dt,steer) {
@@ -92,6 +103,7 @@ export function step(run,dt,steer) {
   const old = run.track.surface(run.z), oldZ = run.z, oldX = run.x, oldY = run.y;
   run.elapsed += dt;
   run.boostTime = Math.max(0,run.boostTime-dt);
+  run.impact = Math.max(0,run.impact-dt*3.7);
   const practice = run.mode==="practice";
   const target = (practice ? 17 : 22) + Math.min(practice ? 11 : 23,run.z/(practice ? 180 : 83)) + (run.boostTime>0 ? 8 : 0);
   run.speed += clamp(target-run.speed,-21*dt,26*dt);
@@ -102,9 +114,18 @@ export function step(run,dt,steer) {
     run.world=world.id;
     run.events.push({type:"world",world});
   }
-  run.vx += (steer*(practice ? 13.6 : 16.3)-run.vx)*Math.min(1,dt*(run.grounded?8.6:5.9));
-  run.x += run.vx*dt;
-  const inside = Math.abs(run.x-ground.center) < ground.half+.12;
+  const roadShift=ground.center-old.center;
+  if(run.grounded)run.courseVelocity=roadShift/dt;
+  const steeringSpeed=practice?12.5:14.4+Math.min(3.2,run.speed*.072);
+  const traction=run.grounded?(steer?9.8:12.5):4.9;
+  run.vx+=(steer*steeringSpeed-run.vx)*Math.min(1,dt*traction);
+  // Lane displacement stays relative to the banked road while in contact.
+  // In the air the ball carries its takeoff direction and can still steer.
+  run.x+=(run.grounded?roadShift:run.courseVelocity*dt)+run.vx*dt;
+  run.roll+=(run.z-oldZ)/radius;
+  run.sideRoll+=(run.x-oldX)/radius;
+  const floor=deckHeight(ground,run.x)+radius;
+  const inside=Math.abs(run.x-ground.center)<ground.half+.12;
   const overLip = old.part.gap && old.part===ground.part && old.s<old.part.gap.start && ground.s>=old.part.gap.start;
   if (run.grounded && overLip && inside) {
     run.grounded=false;
@@ -115,31 +136,43 @@ export function step(run,dt,steer) {
     run.grounded=false;
     run.vy=0;
   }
-  if (run.grounded) run.y=ground.height+radius;
+  if (run.grounded) run.y=floor;
   else {
     run.vy-=22*dt;
     run.y+=run.vy*dt;
-    const floor=ground.height+radius;
     if (inside && !ground.gap && run.vy<0 && oldY>=floor && run.y<=floor) {
       run.grounded=true;
       run.y=floor;
+      run.impact=1;
       run.events.push({type:"land"});
     }
   }
   if (run.y < ground.height-8) run.result="fall";
   const part=ground.part;
-  for (const obstacle of part.hazards) {
-    const z=part.i*span+obstacle.at;
-    if (Math.abs(run.z-z)>1.72) continue;
+  for (const [index,obstacle] of part.hazards.entries()) {
+    const z=part.i*span+obstacle.at, ahead=z-run.z;
+    if(Math.abs(ahead)>2.5)continue;
     const road=run.track.surface(z);
-    if (Math.abs(run.x-road.center-obstacleX(obstacle,run.elapsed))<obstacle.w/2+radius*.75 &&
-        run.y+radius>road.height && run.y-radius<road.height+obstacle.h) run.result="crash";
+    const x=road.center+obstacleX(obstacle,run.elapsed);
+    const clearance=Math.max(0,Math.abs(run.x-x)-obstacle.w/2);
+    const longitudinal=Math.max(0,Math.abs(ahead)-1.05);
+    const elevated=run.y-radius>=deckHeight(road,x)+obstacle.h || run.y+radius<=deckHeight(road,x);
+    if(!elevated && Math.hypot(clearance,longitudinal)<radius*.92) {
+      run.result="crash";
+      return;
+    }
+    const id=part.i*4+index;
+    if(!elevated && ahead< -1.75 && clearance<radius+.45 && !run.passedObstacles.has(id)){
+      run.passedObstacles.add(id);
+      run.events.push({type:"near"});
+    }
   }
+  if(run.result)return;
   for (const [index,orb] of part.orbs.entries()) {
     const id=part.i*4+index, z=part.i*span+orb.at;
     if (run.collected.has(id) || Math.abs(z-run.z)>1.35) continue;
     const road=run.track.surface(z);
-    if (Math.abs(run.x-road.center-orb.x)<1.45 && Math.abs(run.y-road.height-1.2)<1.55) {
+    if (Math.abs(run.x-road.center-orb.x)<1.45 && Math.abs(run.y-deckHeight(road,road.center+orb.x)-1.2)<1.55) {
       run.collected.add(id);
       run.orbCount++;
       run.events.push({type:"orb"});

@@ -15,33 +15,60 @@
 </header>
 <main class="slope-shell">
 <section class="race" id="race" data-state="home" aria-label="Downhill course">
+<div class="race-views">
+<div class="race-view" id="leftView">
 <div class="sky" aria-hidden="true"></div>
 <div class="boost-flare" aria-hidden="true"></div>
 <canvas id="course" tabindex="0" aria-label="3D course. Use the left and right arrows or A and D to steer."></canvas>
+<div class="pilot" id="leftPilot" hidden><strong>Player 1</strong><span>A / D</span></div>
 <div class="race-hud">
 <div class="race-stat"><span>Distance</span><strong id="distance">0 m</strong></div>
 <div class="race-stat"><span>Speed</span><strong id="speed">0 MPH</strong></div>
 <div class="race-stat"><span>Crystals</span><strong id="crystals">0</strong></div>
-<button type="button" id="pause" aria-label="Pause run" disabled>Pause</button>
 </div>
 <div class="route" hidden id="trialProgress"><progress value="0" max="1296" aria-label="Time Trial distance"></progress><span id="clock">0:00.00</span></div>
 <div class="world-hud" id="worldHud" aria-hidden="true"><span id="world">Sky Ridge</span></div>
-<p id="eventNote" aria-hidden="true"></p>
-<div id="boostBanner" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
+<p class="event-note" id="eventNote" aria-hidden="true"></p>
+<div class="boost-banner" id="boostBanner" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
 <div class="steering" aria-label="Touch steering">
 <button type="button" data-steer="-1" aria-label="Steer left">←</button>
 <button type="button" data-steer="1" aria-label="Steer right">→</button>
 </div>
+</div>
+<div class="race-view rival-view" id="rightView" hidden>
+<div class="sky" aria-hidden="true"></div>
+<div class="boost-flare" aria-hidden="true"></div>
+<canvas id="rivalCourse" tabindex="-1" aria-label="Player 2 course. Use the left and right arrow keys."></canvas>
+<div class="pilot"><strong>Player 2</strong><span>← / →</span></div>
+<div class="race-hud">
+<div class="race-stat"><span>Distance</span><strong id="rivalDistance">0 m</strong></div>
+<div class="race-stat"><span>Speed</span><strong id="rivalSpeed">0 MPH</strong></div>
+<div class="race-stat rival-crystals"><span>Crystals</span><strong id="rivalCrystals">0</strong></div>
+</div>
+<div class="world-hud" id="rivalWorldHud" aria-hidden="true"><span id="rivalWorld">Sky Ridge</span></div>
+<p class="event-note" id="rivalEvent" aria-hidden="true"></p>
+<div class="boost-banner" id="rivalBoost" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
+<div class="steering" aria-label="Player 2 touch steering">
+<button type="button" data-steer="-1" aria-label="Player 2 steer left">←</button>
+<button type="button" data-steer="1" aria-label="Player 2 steer right">→</button>
+</div>
+</div>
+</div>
+<button type="button" id="pause" aria-label="Pause run" disabled>Pause</button>
 <div class="race-overlay" id="screen">
 <section class="run-panel" aria-labelledby="runTitle">
 <p class="run-caption" id="runCaption">Downhill arcade</p>
 <h1 id="runTitle">JB Slope</h1>
 <p id="runMessage">Roll through sky bridges, moving barriers, and five changing worlds.</p>
 <div class="mode-picker" id="modePicker" role="group" aria-label="Game mode">
-<button type="button" data-mode="descent">Descent</button><button type="button" data-mode="trial">Time Trial</button><button type="button" data-mode="practice">Practice</button>
+<button type="button" data-mode="descent">Descent</button><button type="button" data-mode="trial">Time Trial</button><button type="button" data-mode="practice">Practice</button><button type="button" data-mode="duel">2 Players</button>
 </div>
 <p class="mode-description" id="modeDescription"></p>
 <p class="record" id="record"></p>
+<div class="duel-result" id="duelResult" hidden>
+<div><span>Player 1</span><strong id="leftResult"></strong></div>
+<div><span>Player 2</span><strong id="rightResult"></strong></div>
+</div>
 <div class="actions game-actions">
 <button type="button" class="primary" id="start">Start run</button>
 <button type="button" id="restart" hidden>Restart</button>
@@ -58,7 +85,7 @@
 <p class="sr" role="status" id="announce"></p>
 </section>
 <div class="race-footer">
-<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Blue pads boost your speed. Collect crystals for your run total. Press P or Escape to pause.</p></details>
+<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Blue pads boost your speed. Collect crystals to unlock ball textures. In 2 Players, Player 1 uses A/D and Player 2 uses the arrow keys, or each player can use the touch controls on their side. Press P or Escape to pause.</p></details>
 
 </div>
 </main>
