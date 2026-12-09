@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JB Slope · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="slope.css">
+</head>
+<body>
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>JB Slope</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main class="slope-shell">
+<section class="race" id="race" data-state="home" aria-label="Downhill course">
+<div class="sky" aria-hidden="true"></div>
+<div class="boost-flare" aria-hidden="true"></div>
+<canvas id="course" tabindex="0" aria-label="3D course. Use the left and right arrows or A and D to steer."></canvas>
+<div class="race-hud">
+<div class="race-stat"><span>Distance</span><strong id="distance">0 m</strong></div>
+<div class="race-stat"><span>Speed</span><strong id="speed">0 MPH</strong></div>
+<div class="race-stat"><span>Crystals</span><strong id="crystals">0</strong></div>
+<button type="button" id="pause" aria-label="Pause run" disabled>Pause</button>
+</div>
+<div class="route" hidden id="trialProgress"><progress value="0" max="1296" aria-label="Time Trial distance"></progress><span id="clock">0:00.00</span></div>
+<div class="world-hud" id="worldHud" aria-hidden="true"><span id="world">Sky Ridge</span></div>
+<p id="eventNote" aria-hidden="true"></p>
+<div id="boostBanner" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
+<div class="steering" aria-label="Touch steering">
+<button type="button" data-steer="-1" aria-label="Steer left">←</button>
+<button type="button" data-steer="1" aria-label="Steer right">→</button>
+</div>
+<div class="race-overlay" id="screen">
+<section class="run-panel" aria-labelledby="runTitle">
+<p class="run-caption" id="runCaption">Downhill arcade</p>
+<h1 id="runTitle">JB Slope</h1>
+<p id="runMessage">Roll through sky bridges, moving barriers, and five changing worlds.</p>
+<div class="mode-picker" id="modePicker" role="group" aria-label="Game mode">
+<button type="button" data-mode="descent">Descent</button><button type="button" data-mode="trial">Time Trial</button><button type="button" data-mode="practice">Practice</button>
+</div>
+<p class="mode-description" id="modeDescription"></p>
+<p class="record" id="record"></p>
+<div class="actions game-actions">
+<button type="button" class="primary" id="start">Start run</button>
+<button type="button" id="restart" hidden>Restart</button>
+<button type="button" id="backHome" hidden>Game home</button>
+</div>
+<nav class="game-tools" aria-label="JB Slope menu">
+<button type="button" id="openShop">Texture shop <span id="wallet">0</span></button>
+<button type="button" id="openGameSettings">Settings</button>
+</nav>
+<p class="route-teaser" id="routeTeaser">Sky Ridge → Neon District → Sunward Ruins</p>
+<p class="keys-help">Steer with <kbd>←</kbd> <kbd>→</kbd>, <kbd>A</kbd> <kbd>D</kbd>, or drag the track.</p>
+</section>
+</div>
+<p class="sr" role="status" id="announce"></p>
+</section>
+<div class="race-footer">
+<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Blue pads boost your speed. Collect crystals for your run total. Press P or Escape to pause.</p></details>
+
+</div>
+</main>
+<dialog id="gameSettings" aria-labelledby="gameSettingsTitle">
+<header class="modal-header"><h2 id="gameSettingsTitle">JB Slope settings</h2><button type="button" id="closeGameSettings">Done</button></header>
+<label for="speedUnit">Speed units <select id="speedUnit"><option value="mph">Miles per hour (MPH)</option><option value="kmh">Kilometers per hour (KM/H)</option></select></label>
+<label class="sound-option" for="sound"><input type="checkbox" id="sound"> Sound effects</label>
+</dialog>
+<dialog id="shop" aria-labelledby="shopTitle">
+<header class="modal-header"><h2 id="shopTitle">Texture shop</h2><button type="button" id="closeShop">Done</button></header>
+<p class="shop-intro"><strong id="shopBalance">0 crystals</strong> · Earn crystals by rolling through them during runs.</p>
+<div id="skins" class="skin-grid"></div>
+<p id="shopStatus" role="status"></p>
+</dialog>
+<script type="module" src="slope.mjs"></script>
+</body>
+</html>

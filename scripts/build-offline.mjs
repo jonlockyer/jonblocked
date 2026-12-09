@@ -148,11 +148,11 @@ for (const id of ["chatLaunch","chatPanel","gameChat"]) {
 }
 const head = [...descendants(doc)].find(node => node.tagName === "head");
 append(head,fragment("<style>[hidden]{display:none!important}</style>"));
-const assistant = byId("openAssistant").parentNode.parentNode;
+const assistant = byId("openAssistant").parentNode;
 replace(assistant,fragment('<section class="feature"><div><h2>JonAI online</h2><p>Chat and Live Mode are available on the live site.</p><a class="btn small" target="_blank" rel="noopener" href="' + site + '">Open Jonblocked online</a></div></section>'));
-const hero = [...descendants(body)].find(node => attribute(node,"class") === "hero");
+const hero = [...descendants(body)].find(node => attribute(node,"class")?.split(" ").includes("hero"));
 const heroDescription = [...descendants(hero)].find(node => node.tagName === "p");
-replace(heroDescription,fragment("<p>Offline edition. Built-in games are ready to play. Games marked Play online need a connection.</p>"));
+append(heroDescription.parentNode,fragment('<p class="offline-note">Offline edition · Games marked Play online need a connection.</p>'));
 const description = [...descendants(byId("siteSettings"))].find(node => node.tagName === "p" && node.parentNode?.tagName === "details");
 replace(description,fragment("<p>Export your favorites, settings, and game saves to carry them to another copy or browser.</p>"));
 const mainScript = [...descendants(doc)].find(node => node.tagName === "script" && node.childNodes[0]?.value.includes("const offlineBundle"));

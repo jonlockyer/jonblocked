@@ -5,6 +5,7 @@
   const keys = [
     "jonblocked.preferences.v1",
     "jonblocked.neon-drop.v1",
+    "jonblocked.jb-slope.v1",
     "jonblocked.count-control.v1",
     "jonblocked.prism-blocks.v1",
     "jonblocked.chess.v1",

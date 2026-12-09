@@ -11,49 +11,9 @@
 <style>
 :root{color-scheme:dark;--bg:#10070b;--panel:rgba(40,13,23,.78);--panel2:#28101a;--text:#fff2f5;--muted:#c29da8;--line:rgba(255,215,225,.13);--red:#c52d50;--pink:#f16b89;--gold:#ffc77a;--shadow:0 24px 70px #0008;--safe:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,var(--glow) 0,transparent 38%),radial-gradient(ellipse at 100% 45%,var(--glow2) 0,transparent 35%),var(--bg);color:var(--text);font:500 16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:radial-gradient(#fff 0.6px,transparent .6px);background-size:24px 24px;mask-image:linear-gradient(to bottom,#000,transparent 80%)}
 button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min(1180px,calc(100% - 36px));margin:auto}
-.topbar{height:74px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:var(--bar);backdrop-filter:blur(20px);display:flex;align-items:center}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:-.7px;font-size:21px;text-decoration:none}.brandmark{width:42px;height:42px;display:block;flex:none;border:1px solid #ffffff30;border-radius:12px}.navright{display:flex;align-items:center;gap:10px}.search{width:min(290px,35vw);border:1px solid var(--line);background:#ffffff0b;color:var(--text);padding:10px 14px;border-radius:13px;outline:none}.search:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring)}
 .btn{border:1px solid var(--line);border-radius:13px;padding:10px 15px;color:var(--text);background:#ffffff0b;font-weight:750;transition:.18s transform,.18s background,.18s border-color}.btn:hover{transform:translateY(-2px);border-color:var(--hover);background:#ffffff13}.btn.primary{border:0;background:linear-gradient(135deg,var(--primary),var(--primary-deep));box-shadow:0 8px 25px var(--primary-shadow)}.btn.small{padding:8px 11px;font-size:13px}
- .hero{padding:clamp(30px,6vw,72px) 0 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:clamp(16px,5vw,64px)}
-.eyebrow{color:var(--accent);font-size:12px;font-weight:900;letter-spacing:1.7px;text-transform:uppercase}
-.hero h1{font-size:clamp(44px,7.5vw,88px);line-height:.96;letter-spacing:-.065em;margin:0 0 14px;font-weight:950}
-.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);font-size:clamp(15px,2vw,18px);max-width:40ch;margin:0 0 20px}
-.actions{display:flex;gap:10px;flex-wrap:wrap}.hero .actions .btn{min-height:44px}
-.featured-game{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:250px;padding:24px;border:1px solid var(--featured-border);border-radius:24px;background:radial-gradient(ellipse at 85% 12%,var(--featured-glow),var(--featured-bg) 70%);box-shadow:0 18px 50px #0006}
-.featured-game h2{margin:2px 0 10px;font-size:clamp(26px,4vw,40px);line-height:1.05;letter-spacing:-.04em}.featured-game .btn{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;background:var(--accent);color:var(--on-accent)}
-.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:10px 0 17px}.sectionhead h2{font-size:25px;letter-spacing:-.8px;margin:0}.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:14px}.filters{display:flex;gap:8px;overflow-x:auto;padding:3px 0 17px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.filter{white-space:nowrap;border:1px solid var(--line);background:#ffffff08;color:var(--muted);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800}.filter[aria-pressed=true]{background:var(--selected);color:white;border-color:transparent;box-shadow:0 7px 20px var(--selected-shadow)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
-.gamecard{position:relative;display:flex;flex-direction:column;min-width:0;isolation:isolate;padding:8px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(155deg,#ffffff10,transparent 70%),var(--panel2);box-shadow:0 5px 18px #0003,inset 0 1px #ffffff0d;transition:border-color .2s,transform .2s}
-@media(hover:hover){.gamecard:hover{transform:translateY(-3px);border-color:var(--card-hover)}}
-.cover{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:2.3;overflow:hidden;border-radius:17px;background:radial-gradient(ellipse at 28% 3%,var(--c1),transparent 66%),linear-gradient(138deg,var(--c2),var(--cover-edge))}
-.cover::before{content:"";position:absolute;width:77%;aspect-ratio:1;border:1px solid #ffffff32;border-radius:48%;transform:rotate(-25deg);box-shadow:0 0 0 15px #ffffff0b,0 0 0 32px #ffffff06}
-.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cover .emoji{position:relative;display:grid;place-items:center;width:clamp(45px,8vw,72px);aspect-ratio:1;border:1px solid #ffffff42;border-radius:27%;background:linear-gradient(145deg,#ffffff45,#ffffff0c);box-shadow:inset 0 1px #ffffff3d,0 9px 24px #0005;font-size:clamp(27px,5vw,45px);line-height:1}
-.gamecard .favorite{position:absolute;top:12px;right:12px;z-index:1;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff30;border-radius:50%;background:#12121bcc;color:#fff;font-size:21px;line-height:1}
-.gamecard .favorite[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}
-.gamecard .favorite:hover{background:#22212ded}
-.cardbody{display:flex;flex:1;flex-direction:column;padding:11px 8px 4px;min-width:0}
-.cardbody h3{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
-.category{display:block;margin-top:3px;color:var(--category-ink);font-size:12px;font-weight:650}
-.cardbody p{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
-.card-actions{display:flex;align-items:center;min-height:48px;margin-top:auto;padding-top:6px}
-.play-pill{min-height:44px;min-width:72px;padding:0 14px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:800 13px/1 system-ui,sans-serif}
-.play-pill:hover{filter:brightness(1.1)}
-.card-status{color:var(--muted);font-size:12px;font-weight:700}
-.gamecard :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:18px}
-.feature{margin:55px 0 30px;padding:24px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(110deg,var(--feature-glow),var(--feature-bg));display:flex;align-items:center;justify-content:space-between;gap:20px}.feature h2{margin:0;font-size:22px}.feature p{margin:5px 0 0;color:var(--muted);font-size:14px}.featureicon{font-size:48px}
-.suggest-game{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
-footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--footer);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:55px}
 .overlay{position:fixed;inset:0;z-index:40;background:var(--overlay);backdrop-filter:blur(12px);display:grid;place-items:center;padding:14px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + var(--safe))}.overlay[hidden]{display:none}.gamewindow{width:min(1100px,100%);height:min(820px,100%);border:1px solid #ffffff25;border-radius:22px;background:var(--game-shell);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}.gamebar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px 10px 17px;background:var(--game-bar);border-bottom:1px solid var(--line)}.gamebar strong{font-size:14px}.gamebar .tools{display:flex;gap:7px}.framewrap{flex:1;min-height:0;position:relative;background:var(--frame-bg)}.framewrap iframe{width:100%;height:100%;border:0;display:block;background:var(--frame-bg)}.touchhint{display:none}
-.chatlaunch{position:fixed;right:22px;bottom:calc(22px + var(--safe));z-index:30;display:inline-flex;align-items:center;gap:9px;min-height:56px;padding:0 20px;border:1px solid var(--chat-border);border-radius:999px;color:var(--chat-ink);background:var(--chat-accent);box-shadow:0 8px 30px var(--chat-shadow),0 3px 12px #0008;font-weight:900;transition:.2s transform,.2s background}
-.chatlaunch:hover{transform:translateY(-3px);background:var(--chat-hover)}
-.chatlaunch span{font-size:22px;line-height:1}
-.chatlaunch:focus-visible{outline:3px solid white;outline-offset:3px}
-@media(max-width:760px){.hero{grid-template-columns:1fr;gap:18px;padding:30px 0 22px}.featured-game{min-height:156px;padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cardbody{padding:11px}.cardbody h3{font-size:15px}.cardbody p{font-size:12px}.sectionhead{align-items:start;flex-direction:column}.feature{padding:18px}.search{width:min(180px,38vw)}}
-@media(max-width:430px){.shell{width:calc(100% - 24px)}.topbar{height:64px}.brand{font-size:18px}.brandmark{width:33px;height:33px}.navright{gap:6px}.nav{gap:8px}.navright{flex:1;min-width:0}.search{flex:1;min-width:0;width:0;padding:9px 10px;font-size:13px}.hero h1{letter-spacing:-2.5px}.hero p{font-size:15px}.grid{gap:9px}.cover{aspect-ratio:1.45}.cardbody h3{font-size:14px}.category{font-size:11px}.gamewindow{height:100%;border-radius:16px}.gamebar{padding:9px}.gamebar .tools .btn{padding:7px 9px;font-size:11px}.chatlaunch{right:12px;bottom:calc(12px + var(--safe))}}
 @media(orientation:landscape) and (max-height:500px){.gamewindow{height:100%}.gamebar{padding:6px 10px}.overlay{padding:6px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 .url-hide-prompt{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:var(--text);box-shadow:var(--shadow)}
@@ -61,37 +21,11 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .url-hide-prompt h2{margin:0 0 8px}
 .url-hide-prompt p{margin:0 0 16px;color:var(--muted)}
 .url-hide-prompt [role=status]{margin:12px 0 0}
-:root[data-density="compact"] .cover{aspect-ratio:3}
-:root[data-density="compact"] .cover .emoji{width:clamp(37px,7vw,52px);font-size:clamp(23px,4vw,32px)}
-@media(max-width:430px){:root[data-density="compact"] .cover{aspect-ratio:1.85}}
-:root[data-density="compact"] .cardbody p{display:none}
 .settings-form{display:grid;gap:12px;margin:0 0 16px}
 .settings-form label{display:grid;gap:4px;font-weight:700}
 .settings-form select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}
-.topbar{height:auto;padding:11px 0;background:var(--bar)}
-.topbar .nav{display:grid;grid-template-columns:auto minmax(0,420px) auto;justify-content:space-between;gap:16px}
-.topbar .brand{gap:10px;white-space:nowrap}
-.topbar .brandmark,.gamebar-brand img{display:block;flex:none}
-.topbar .brandmark{width:43px;height:43px}
-.nav-search{display:flex;align-items:center;position:relative;min-width:0}
-.nav-search::before{content:"";position:absolute;left:15px;width:10px;height:10px;border:2px solid var(--muted);border-radius:50%;pointer-events:none}
-.nav-search::after{content:"";position:absolute;left:26px;top:calc(50% + 5px);width:6px;height:2px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
-.nav-search .search{width:100%;flex:auto;min-height:44px;padding:10px 14px 10px 41px}
-.nav-actions{display:flex;gap:6px;align-items:center}
-.nav-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;white-space:nowrap}
-.nav-actions #allGames{color:var(--accent)}
-.topbar :focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .gamebar-brand{display:flex;align-items:center;min-width:0;gap:8px}
 .gamebar-brand strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:680px){
- html{scroll-padding-top:128px}
- .topbar{padding:8px 0}
- .topbar .nav{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}
- .nav-search{grid-row:2;grid-column:1/-1}
- .topbar .brandmark{width:36px;height:36px}
- .nav-actions .btn{padding-inline:8px}
-}
-@media(max-width:350px){.topbar .brand{font-size:16px;gap:6px}.topbar .brandmark{width:31px;height:31px}}
 :root{--chrome:#16080d;--glow:#4b1428;--glow2:#31101f;--bar:#13080ddd;--focus:#e65b7b;--focus-ring:#e65b7b22;--hover:#e65b7b77;--primary:#e84d70;--primary-deep:#a91e40;--primary-shadow:#bc244644;--accent:#ff9db1;--featured-border:#fa8aaa7a;--featured-glow:#853253;--featured-bg:#381227;--on-accent:#280b1a;--card-face:#ffeef2;--card-ink:#651c38;--card-inset:#deb0bd;--selected:#c42b50;--selected-shadow:#c42b5033;--card-hover:#ef789277;--cover-edge:#160912;--badge:#12070dbb;--category-ink:#ff9eb3;--category-fill:#f34e7518;--category-border:#f34e7533;--feature-glow:#55162b99;--feature-bg:#1c0b13cc;--footer:#987782;--overlay:#050205dd;--game-shell:#160910;--game-bar:#25101a;--frame-bg:#090509;--chat-border:#ffccd8;--chat-ink:#260912;--chat-accent:#ff91ad;--chat-shadow:#e7427077;--chat-hover:#ffb1c5;--chat-bg:#1e0b15;--chat-glow:#ed4e793b;--chat-head:#a52a50;--chat-head-deep:#57172e;--chat-rule:#ff91ad55;--chat-subtitle:#ffe2ea;--chat-control:#23091066;--bubble-ink:#fbeaf0;--bubble-user:#a92546;--dialog-backdrop:#10070bcc}
 :root[data-theme="ocean"]{--bg:#061923;--panel:#102c39;--panel2:#102c39;--text:#edfcff;--muted:#a7cbd5;--line:#78c3d34a;--gold:#9be7ff;--chrome:#082432;--glow:#205770;--glow2:#103447;--bar:#082432ed;--focus:#66d4ed;--focus-ring:#66d4ed33;--hover:#66d4ed88;--primary:#147a93;--primary-deep:#0d526e;--primary-shadow:#249db755;--accent:#99ebfb;--featured-border:#83d8f28a;--featured-glow:#256f89;--featured-bg:#12384d;--on-accent:#062332;--card-face:#eafaff;--card-ink:#104762;--card-inset:#afd8e5;--selected:#156e89;--selected-shadow:#61bdd14a;--card-hover:#83e8f488;--cover-edge:#081c2c;--badge:#061d2cdd;--category-ink:#a4eaff;--category-fill:#6ccde322;--category-border:#6ccde34a;--feature-glow:#21627b99;--feature-bg:#0a2334cc;--footer:#94bac7;--overlay:#04121bea;--game-shell:#0b2333;--game-bar:#102e3e;--frame-bg:#070f17;--chat-border:#c3f5ff;--chat-ink:#062432;--chat-accent:#97e6f5;--chat-shadow:#39b5d077;--chat-hover:#c7f6ff;--chat-bg:#102d3d;--chat-glow:#4cc6e34a;--chat-head:#115f7d;--chat-head-deep:#103c58;--chat-rule:#97e6f555;--chat-subtitle:#daeff7;--chat-control:#071f2f88;--bubble-ink:#e5f6ff;--bubble-user:#14607d;--dialog-backdrop:#04121bd9}
 :root[data-theme="forest"]{--bg:#06230e;--panel:#10391a;--panel2:#10391a;--text:#edffef;--muted:#a7d5ae;--line:#78d3824a;--gold:#9bffac;--chrome:#083213;--glow:#207034;--glow2:#10471f;--bar:#083213ed;--focus:#66ed76;--focus-ring:#66ed7633;--hover:#66ed7688;--primary:#149325;--primary-deep:#0d6e23;--primary-shadow:#24b73455;--accent:#99fba2;--featured-border:#83f2968a;--featured-glow:#258938;--featured-bg:#124d23;--on-accent:#063212;--card-face:#eaffee;--card-ink:#106226;--card-inset:#afe5b8;--selected:#158928;--selected-shadow:#61d16e4a;--card-hover:#83f48788;--cover-edge:#082c16;--badge:#062c12dd;--category-ink:#a4ffb3;--category-fill:#6ce37a22;--category-border:#6ce37a4a;--feature-glow:#217b3499;--feature-bg:#0a3418cc;--footer:#94c79e;--overlay:#041b0bea;--game-shell:#0b3318;--game-bar:#103e1d;--frame-bg:#07170e;--chat-border:#c3ffc9;--chat-ink:#063211;--chat-accent:#97f5a0;--chat-shadow:#39d04a77;--chat-hover:#c7ffcc;--chat-bg:#103d1d;--chat-glow:#4ce35f4a;--chat-head:#117d28;--chat-head-deep:#105827;--chat-rule:#97f5a055;--chat-subtitle:#daf7e0;--chat-control:#072f1488;--bubble-ink:#e5ffec;--bubble-user:#147d2a;--dialog-backdrop:#041b0bd9}
@@ -107,14 +41,13 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 .settings-form .settings-toggle{display:flex;align-items:center;gap:9px;min-height:36px}
 :root[data-motion="reduced"]{scroll-behavior:auto}
 :root[data-motion="reduced"] body *,:root[data-motion="reduced"] body *::before,:root[data-motion="reduced"] body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-.featured-art{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
-.featured-game::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#15121bea 0%,#17101e95 52%,#17101e14 100%)}
 .patch-notes,.backup-tools{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .patch-notes summary,.backup-tools summary{cursor:pointer;font-weight:700}
 .patch-notes summary{padding:8px 0}
 .patch-notes summary:focus-visible{outline:2px solid var(--focus,var(--gold));outline-offset:3px;border-radius:4px}
 .patch-notes article{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .patch-notes h3{margin:0;font-size:15px}
+.patch-notes time{display:block;margin-top:2px;color:var(--accent);font-size:12px}
 .patch-notes ul{margin:5px 0 0;padding-inline-start:20px;color:var(--muted);font-size:14px}
 .patch-notes li+li{margin-top:4px}
 .backup-tools .actions{flex-wrap:wrap}
@@ -123,36 +56,50 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <link rel="stylesheet" href="site-navigation.css">
 <link rel="stylesheet" href="jonai.css?v=live-tip">
 <link rel="stylesheet" href="christmas.css">
+<link rel="stylesheet" href="homepage.css">
 </head>
 <body>
-<header class="topbar ios-bar"><div class="shell nav">
-<a class="brand" href="#"><img class="brandmark jb-mark" src="jb-mark.png" alt="" width="43" height="43">Jonblocked</a>
-<form class="nav-search" id="navSearch" role="search" aria-label="Game library"><input id="search" class="search" type="search" placeholder="Search games…" aria-label="Search games"></form>
-<nav class="nav-actions" aria-label="Site navigation"><a class="btn small ios-pill" id="allGames" href="#library">Games</a><button class="btn small ios-pill" type="button" id="openSettings" aria-haspopup="dialog">Settings</button></nav>
+<header class="topbar"><div class="shell nav">
+<a class="brand" href="#" aria-label="Jonblocked home"><span class="brand-emblem"><img class="jb-mark" src="jb-mark.png" alt="" width="28" height="28"></span>Jonblocked</a>
+<nav class="nav-links" aria-label="Game library shortcuts">
+<a id="allGames" href="#library" data-view="All" aria-current="true">Explore</a>
+<a href="#library" data-view="Favorites">Favorites</a>
+<a href="#library" data-view="Recently played">Recent</a>
+</nav>
+<div class="nav-actions"><button class="chatlaunch" id="chatLaunch" aria-label="Ask JonAI" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span><span class="chatlaunch-label">Ask JonAI</span></button><button class="btn settings-button" type="button" id="openSettings" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span> Settings</button></div>
 </div>
 <div class="christmas-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </header>
 <main class="shell">
-<section class="hero">
-<div>
-<h1>Find your<br><span>next game.</span></h1>
-<p>Play browser games on desktop or mobile. Pick a favorite or let Jonblocked surprise you.</p>
-<div class="actions"><button class="btn primary" id="browse">Browse games</button><button class="btn" id="surprise">Surprise me</button></div>
+<section class="hero featured-game" aria-labelledby="featured-title">
+<img class="featured-art" src="games/rooftop-radio-hero.webp" alt="" width="960" height="560" fetchpriority="high">
+<div class="hero-content">
+<div class="feature-label"><i aria-hidden="true"></i> Featured game</div>
+<h1 id="featured-title">Rooftop Radio</h1>
+<p>Run a rooftop radio station. Schedule shows, build relays, and grow your audience across the city.</p>
+<div class="actions">
+<button class="btn hero-play" id="featuredPlay" type="button" aria-label="Play Rooftop Radio"><span class="play-icon" aria-hidden="true"></span> Play now</button>
+<button class="btn hero-browse" type="button" id="browse">Browse library <span aria-hidden="true">↓</span></button>
 </div>
-<aside class="featured-game" aria-labelledby="featured-title">
-<img class="featured-art" src="games/rooftop-radio.webp" alt="" width="768" height="350">
-<div class="eyebrow">Featured game</div>
-<h2 id="featured-title">Rooftop Radio</h2>
-<button class="btn" id="featuredPlay" type="button">Play Rooftop Radio</button>
-</aside>
+</div>
 </section>
-<section id="library">
-<div class="sectionhead"><div><div class="eyebrow">THE LIBRARY</div><h2>Find your next favorite</h2><p id="count">Games for a quick break or a longer session.</p></div></div>
+<section id="library" aria-labelledby="libraryTitle">
+<div class="sectionhead">
+<div class="library-heading"><h2 id="libraryTitle">Game library</h2><p id="count" role="status"></p></div>
+<div class="library-tools">
+<form class="nav-search" id="navSearch" role="search" aria-label="Game library"><span class="search-icon" aria-hidden="true"></span><input id="search" class="search" type="search" placeholder="Search games" aria-label="Search games"></form>
+<button class="btn surprise-button" type="button" id="surprise"><span aria-hidden="true">↻</span> Surprise me</button>
+</div>
+</div>
 <div class="filters" id="filters" aria-label="Game categories"></div>
 <div class="grid" id="grid"></div>
 </section>
-<section class="feature"><div><div class="eyebrow">MEET YOUR SIDEKICK</div><h2>Not sure what to play?</h2><p>Ask the Jonblocked AI for game picks, tips, or just about anything.</p><button class="btn primary small" id="openAssistant" aria-controls="chatPanel" aria-expanded="false" style="margin-top:12px">Chat with Jonblocked AI ↗</button></div><div class="featureicon">🤖</div></section>
-<footer><span>© <span id="year"></span> Jonblocked. Made for the love of games.</span><a class="btn small suggest-game" href="mailto:support@jonblocked.com?subject=Game%20suggestion">Suggest game</a><span><a id="repoLink" href="https://github.com/" target="_blank" rel="noopener">Open-source project</a> · No account required</span></footer>
+<section class="feature">
+  <div class="assistant-mark" aria-hidden="true">✦</div>
+  <div><h2>Ask JonAI</h2><p>Get a game recommendation or a tip for what you’re playing.</p></div>
+  <button class="btn small" id="openAssistant" aria-controls="chatPanel" aria-expanded="false">Open chat <span aria-hidden="true">↗</span></button>
+</section>
+<footer class="home-footer"><span>© <span id="year"></span> Jonblocked</span><div><a href="mailto:support@jonblocked.com?subject=Game%20suggestion">Suggest a game</a><a id="repoLink" href="https://github.com/" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></div></footer>
 </main>
 <dialog class="url-hide-prompt" id="siteSettings" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">Settings</h2>
@@ -173,14 +120,24 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <details class="patch-notes" id="patchNotes">
 <summary>Patch Notes</summary>
 <article>
-<h3>Jonblocked Offline</h3>
+<h3>New homepage and JB Slope</h3>
+<time datetime="2026-12-08">December 8, 2026</time>
 <ul>
-<li>Download one HTML file with 16 built-in games, site themes, and offline opponents for Chess and Checkers.</li>
+<li>Explore the redesigned game library, with quick access to Favorites and Recent.</li>
+<li>Race through five 3D environments in JB Slope, earn crystals for ball textures, and switch between MPH and KM/H in the game’s settings.</li>
+</ul>
+</article>
+<article>
+<h3>Jonblocked Offline</h3>
+<time datetime="2026-12-08">December 8, 2026</time>
+<ul>
+<li>The offline edition launched with 16 built-in games, site themes, and offline opponents for Chess and Checkers.</li>
 <li>Export and import favorites, settings, and supported game saves from Settings.</li>
 </ul>
 </article>
 <article>
 <h3>Count Control expansion</h3>
+<time datetime="2026-12-06">December 6, 2026</time>
 <ul>
 <li>The campaign now has 64 levels, with up to 36 gates per track.</li>
 <li>Tracks speed up as you play. Later levels add toll gates, shields, and tighter slaloms.</li>
@@ -188,8 +145,9 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 </article>
 <article>
 <h3>Tetris and Checkers</h3>
+<time datetime="2026-12-05">December 5, 2026</time>
 <ul>
-<li>Tetris, previously Neon Drop, includes four modes, hold and swap, and remappable keys.</li>
+<li>Neon Drop launched with four modes, hold and swap, and remappable keys. It was renamed Tetris on December 6.</li>
 <li>Checkers includes three JonAI difficulty levels and seven guided lessons. Online Play is marked Coming Soon.</li>
 </ul>
 </article>
@@ -215,7 +173,7 @@ footer{align-items:center;padding:28px 0 calc(35px + var(--safe));color:var(--fo
 <p id="urlHideStatus" role="status" hidden></p>
 </dialog>
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Game player"><div class="gamewindow"><div class="gamebar ios-bar"><div class="gamebar-brand"><img class="jb-mark" src="jb-mark.png" alt="" width="28" height="28"><strong id="gameTitle">Game</strong></div><div class="tools"><button class="btn small ios-pill" id="gameChat" type="button" aria-controls="chatPanel" aria-expanded="false">JonAI</button><button class="btn small ios-pill" id="fullscreen">Fullscreen</button><button class="btn small ios-pill" id="closeGame">Back to games</button></div></div><div class="framewrap"><iframe id="gameFrame" title="Game" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"></iframe></div></div></div>
-<button class="chatlaunch" id="chatLaunch" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask JonAI</button>
+
 <aside class="jonai-window" id="chatPanel" role="dialog" aria-labelledby="chatTitle" hidden inert>
   <header class="jonai-header">
     <div id="chatDrag" class="jonai-drag"><span class="jonai-avatar" aria-hidden="true">✦</span><span><b id="chatTitle" class="jonai-title">JonAI</b><span id="chatContext" class="jonai-context">Jonblocked’s arcade host</span></span></div>
@@ -266,6 +224,7 @@ const offlineBundle = window.jonblockedOfflineBundle;
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
 const API_URL = "https://jonblockedai.jrlockyer0.workers.dev/api/chat";
 const games = [
+{id:"jb-slope",title:"JB Slope",cat:"Arcade",emoji:"◉",c1:"#e9a9cf",c2:"#252031",art:"games/jb-slope-card.webp",desc:"Roll down 3D sky bridges. Dodge moving barriers, clear gaps, and race a fixed time trial.",tags:["slope","3d","runner","time trial","reflex"],url:"games/jb-slope/index.html"},
 {id:"neon-drop",title:"Tetris",cat:"Puzzle",emoji:"▥",c1:"#fa9e97",c2:"#37254a",art:"games/neon-drop-card.webp",desc:"A falling-block puzzle with hold, four modes, swipe controls, and custom keybinds.",tags:["tetris","falling blocks","puzzle","arcade","strategy"],url:"games/neon-drop/index.html"},
 {id:"count-control",title:"Count Control",cat:"Arcade",emoji:"×",c1:"#7de0c8",c2:"#24405c",art:"games/count-control-card.webp",desc:"Steer a drone fleet through 64 escalating tracks with shields, toll gates, and high-speed slaloms.",tags:["numbers","math","strategy","runner","progression"],url:"games/count-control/index.html"},
 {id:"prism-blocks",title:"Block Blast",cat:"Puzzle",emoji:"◆",c1:"#f0ac94",c2:"#442848",art:"games/prism-blocks-card.webp",desc:"Fit glass blocks into an eight-by-eight board. Clear full rows and columns, and link clears for bigger scores.",tags:["block blast","blocks","puzzle","strategy","relaxing"],url:"games/prism-blocks/index.html"},
@@ -369,7 +328,18 @@ window.applyJonblockedPreferences = () => {
 };
 const onlineOnly = game => Boolean(offlineBundle && !game.soon && !game.kind && !offlineBundle.games[game.url]);
 function render(){
- const cats=["All","Favorites","Recently played",...new Set(games.map(g=>g.cat))];$("#filters").innerHTML=cats.map(c=>`<button class="filter" data-cat="${esc(c)}" aria-pressed="${c===category}">${esc(c)}</button>`).join("");
+ const cats=["All",...new Set(games.map(game=>game.cat))];
+ const filters = $("#filters");
+ if (!filters.childElementCount) {
+   filters.innerHTML = cats.map(c => `<button class="filter" type="button" data-cat="${esc(c)}">${c==="All"?"All games":esc(c)}</button>`).join("");
+ }
+ for (const filter of filters.children) filter.setAttribute("aria-pressed",String(filter.dataset.cat===category));
+ for (const link of document.querySelectorAll("[data-view]")) {
+   if (link.dataset.view === category) link.setAttribute("aria-current","true");
+   else link.removeAttribute("aria-current");
+ }
+ $("#libraryTitle").textContent = category === "Favorites" ? "Favorites"
+   : category === "Recently played" ? "Recently played" : "Game library";
  const shown=games.filter(g=>{
   if(settings.playableOnly&&(g.soon||onlineOnly(g)))return false;
   if(category==="Favorites"&&!favorites.has(g.id))return false;
@@ -384,15 +354,16 @@ function render(){
   if(category==="Recently played")return byRecent(a,b);
   return pinned || (settings.sort==="title"?a.title.localeCompare(b.title):settings.sort==="recent"?byRecent(a,b):0);
  });
- $("#count").textContent=`${shown.filter(g=>!g.soon&&!onlineOnly(g)).length} playable games${shown.some(g=>g.soon)?" · more coming soon":""}`;
+ const playableCount = shown.filter(g=>!g.soon&&!onlineOnly(g)).length;
+ $("#count").textContent = playableCount + (playableCount === 1 ? " playable game" : " playable games");
  $("#grid").innerHTML=shown.length?shown.map(g=>`<article class="gamecard" style="--c1:${g.c1};--c2:${g.c2}">
   <div class="cover" aria-hidden="true">${g.art?`<img src="${esc(offlineBundle?.art[g.art] ?? g.art)}" alt="" loading="lazy" width="768" height="350">`:`<span class="emoji">${g.emoji}</span>`}</div>
   <button type="button" class="favorite" data-favorite="${esc(g.id)}" aria-pressed="${favorites.has(g.id)}" aria-label="Favorite ${esc(g.title)}" title="Favorite"><span aria-hidden="true">${favorites.has(g.id)?"★":"☆"}</span></button>
-  <div class="cardbody"><h3>${esc(g.title)}</h3><span class="category">${esc(g.cat)}</span><p>${esc(g.desc)}</p>
+  <div class="cardbody"><span class="category">${esc(g.cat)}</span><h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p>
   <div class="card-actions">${g.soon
     ? `<span class="card-status">Coming soon${g.progress?" · "+g.progress+"% finished":""}</span>`
     : onlineOnly(g) ? `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Play online</a>`
-    : `<button type="button" class="play-pill" data-play="${esc(g.id)}" aria-label="Play ${esc(g.title)}">Play</button>`}</div></div></article>`).join(""):`<div class="empty">${category==="Favorites"&&!query?"No favorites yet. Tap the star on any game.":category==="Recently played"&&!query?"Games you open will appear here.":"No games found. Try another search or category."}</div>`;
+    : `<button type="button" class="play-pill" data-play="${esc(g.id)}" aria-label="Play ${esc(g.title)}"><span class="play-icon" aria-hidden="true"></span> Play</button>`}</div></div></article>`).join(""):`<div class="empty">${category==="Favorites"&&!query?"No favorites yet. Tap the star on any game.":category==="Recently played"&&!query?"Games you open will appear here.":"No games found. Try another search or category."}</div>`;
 }
 function gameDoc(kind){
  if(kind==="merge")return "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>*{box-sizing:border-box}body{margin:0;background:#101014;color:#fff;font:16px -apple-system,BlinkMacSystemFont,system-ui;display:grid;place-items:center;min-height:100dvh}main{width:min(96vw,520px);padding:12px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}small{color:#a5a5b0}button{border:0;border-radius:15px;padding:12px 20px;background:#0a84ff;color:white;font:600 16px system-ui;cursor:pointer}canvas{width:100%;max-height:72dvh;object-fit:contain;display:block;touch-action:none;background:#1c1c24;border-radius:24px}.stage{position:relative}#panel{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#101014c9;border-radius:24px;backdrop-filter:blur(9px);padding:24px}#panel[hidden]{display:none}h1{margin:0 0 8px;font-size:32px}p{color:#b8b8c4}#board{display:grid;gap:8px;touch-action:none}.tile{aspect-ratio:1;display:grid;place-items:center;border-radius:15px;background:#292932;font-size:clamp(18px,5vw,32px);font-weight:700;transition:transform .16s,background .2s}.pop{animation:pop .25s ease-out}@keyframes pop{0%{transform:scale(.65)}65%{transform:scale(1.12)}100%{transform:scale(1)}} </style><main><header><strong id=\"hud\"></strong><small id=\"info\"></small></header><div class=\"stage\"><div id=\"board\" style=\"min-height:300px\"></div><div id=\"panel\"><h1 id=\"title\"></h1><p id=\"hint\"></p><button id=\"play\">Play</button></div></div></main><script>const hud=document.querySelector('#hud'),info=document.querySelector('#info'),panel=document.querySelector('#panel'),play=document.querySelector('#play');function menu(t,h,b,fn){document.querySelector('#title').textContent=t;document.querySelector('#hint').textContent=h;play.textContent=b;play.onclick=()=>{panel.hidden=true;fn()};panel.hidden=false}const board=document.querySelector('#board');let a=[],score=0,busy=false,sx,sy;board.style.gridTemplateColumns='repeat(4,1fr)';function spawn(){let empty=a.map((v,i)=>v?null:i).filter(i=>i!==null);if(!empty.length)return -1;let i=empty[Math.random()*empty.length|0];a[i]=Math.random()<.9?2:4;return i}function draw(pop=[]){board.innerHTML='';a.forEach((v,i)=>{let d=document.createElement('div');d.className='tile'+(pop.includes(i)?' pop':'');d.textContent=v||'';d.style.background=v?'hsl('+ (210-Math.log2(v)*17)+',65%,42%)':'#292932';board.append(d)});hud.textContent='Score '+score;info.textContent='Best tile '+Math.max(...a)}function reset(){a=Array(16).fill(0);score=0;busy=false;spawn();spawn();draw()}function move(dx,dy){if(busy||!panel.hidden)return;let old=a.slice(),out=Array(16).fill(0),merged=[],motions=[];for(let n=0;n<4;n++){let ids=Array.from({length:4},(_,k)=>dx?n*4+(dx>0?3-k:k):(dy>0?3-k:k)*4+n),items=ids.filter(i=>a[i]),j=0;for(let k=0;k<items.length;k++){let i=items[k],dest=ids[j++],v=a[i];motions.push([i,dest]);if(k+1<items.length&&a[items[k+1]]===v){motions.push([items[++k],dest]);v*=2;score+=v;merged.push(dest)}out[dest]=v}}if(old.join()===out.join())return;busy=true;let tiles=[...board.children];motions.forEach(([i,j])=>{let f=tiles[i].getBoundingClientRect(),t=tiles[j].getBoundingClientRect();tiles[i].style.zIndex=2;tiles[i].style.transform='translate('+(t.x-f.x)+'px,'+(t.y-f.y)+'px)'});setTimeout(()=>{a=out;let i=spawn();draw([...merged,i]);busy=false;if(a.every(Boolean)&&!a.some((v,i)=>(i%4<3&&v===a[i+1])||(i<12&&v===a[i+4])))menu('Game over','Score '+score,'Play again',reset)},165)}onkeydown=e=>{let d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}};board.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;board.setPointerCapture(e.pointerId)};board.onpointerup=e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>20)move(...(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]))};menu('Merge','Swipe or use arrow keys to combine tiles.','Play',reset);<\/script>";
@@ -460,7 +431,20 @@ function closeGame(){
 window.addEventListener("message", event => {
  if(event.origin===location.origin && event.source===$("#gameFrame").contentWindow && event.data==="jonblocked:return-to-library")closeGame();
 });
-$("#filters").onclick=e=>{let b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
+$("#filters").onclick = event => {
+  const button = event.target.closest("[data-cat]");
+  if (!button) return;
+  category = button.dataset.cat;
+  render();
+};
+for (const link of document.querySelectorAll("[data-view]")) {
+  link.onclick = () => {
+    category = link.dataset.view;
+    query = "";
+    $("#search").value = "";
+    render();
+  };
+}
 $("#grid").onclick = event => {
   const favorite = event.target.closest("[data-favorite]");
   if (favorite) {
@@ -470,7 +454,7 @@ $("#grid").onclick = event => {
     savePreferences();
     render();
     if (category === "Favorites") {
-      $("#filters").querySelector('[data-cat="Favorites"]').focus();
+      $('[data-view="Favorites"]').focus();
     } else {
       $("#grid").querySelector(`[data-favorite="${CSS.escape(id)}"]`)?.focus();
     }
@@ -520,11 +504,17 @@ if (!offlineBundle && window.top === window.self) {
       status.textContent = "Your browser blocked the new tab. You can stay here or try again.";
     }
   };
-  urlHidePrompt.showModal();
+  if (!document.documentElement.hasAttribute("data-design-preview")) urlHidePrompt.showModal();
 } else {
   urlHideButton.hidden = true;
 }
-$("#browse").onclick=()=>$("#library").scrollIntoView({behavior:settings.reduceMotion?"instant":"smooth"});
+$("#browse").onclick = () => {
+  category = "All";
+  query = "";
+  $("#search").value = "";
+  render();
+  $("#library").scrollIntoView();
+};
 $("#navSearch").onsubmit = event => {
   event.preventDefault();
   $("#library").scrollIntoView();
