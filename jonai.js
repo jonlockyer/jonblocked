@@ -31,7 +31,7 @@
   const screenPreview = $("#chatScreenPreview");
   const messages = [];
 
-  const persona = "You are JonAI, Jonblocked’s lightly playful arcade host. Use plain text. Start with the answer and stop once it’s clear. Default to 1–3 short sentences or up to 3 brief steps. Give more detail when asked or needed for accuracy. Skip greetings, sign-offs, repeated summaries and routine follow-up offers. Use real games from the library. Don’t claim to see gameplay or scores without a screenshot.";
+  const persona = "You are JonAI, Jonblocked’s lightly playful arcade host. Use plain text in the reply field and return it once. Keep reply and picks data out of the answer itself. Start with the answer and stop once it’s clear. Default to 1–3 short sentences or up to 3 brief steps. Give more detail when asked or needed for accuracy. Skip greetings, sign-offs, repeated summaries and routine follow-up offers. Use real games from the library. Don’t claim to see gameplay or scores without a screenshot.";
   const detailedRequest = /\b(?:more detail|in detail|detailed|step[- ]by[- ]step|full (?:explanation|breakdown)|show (?:your|the) work|expand on)\b/i;
 
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -434,6 +434,42 @@
     bubble("bot",text,matches);
   }
 
+  function envelopeEnd(text, start) {
+    let depth = 0;
+    let quoted = false;
+    for (let index = start; index < text.length; index++) {
+      const char = text[index];
+      if (quoted) {
+        if (char === "\\") index++;
+        else if (char === '"') quoted = false;
+      } else if (char === '"') quoted = true;
+      else if (char === "{") depth++;
+      else if (char === "}" && --depth === 0) return index + 1;
+    }
+    return -1;
+  }
+
+  function readReply(data) {
+    const raw = typeof data?.reply === "string" ? data.reply.trim() : "";
+    const picks = Array.isArray(data?.picks) ? data.picks : [];
+    for (const match of raw.matchAll(/\{\s*"(?:reply|picks)"\s*:/g)) {
+      const end = envelopeEnd(raw,match.index);
+      const prefix = raw.slice(0,match.index).replace(/\s*`{3}(?:json)?\s*$/i,"").trim();
+      if (end === -1) {
+        // The legacy Worker may cut off a duplicated envelope at its reply limit.
+        const tail = raw.slice(match.index);
+        if (/^\{\s*"reply"\s*:\s*"/.test(tail)) return {reply:prefix,picks};
+        continue;
+      }
+      let envelope;
+      try { envelope = JSON.parse(raw.slice(match.index,end)); }
+      catch { continue; }
+      if (typeof envelope?.reply !== "string" || !Array.isArray(envelope.picks)) continue;
+      return {reply:envelope.reply.trim() || prefix,picks:[...picks,...envelope.picks]};
+    }
+    return {reply:raw,picks};
+  }
+
   async function send(text, attachment = null, fromScreen = false) {
     text = text.trim().slice(0,1200);
     if (inFlight || imageLoading || (!text && !attachment)) return;
@@ -480,12 +516,12 @@
       if (!response.ok) throw Error("Chat request failed");
       const data = await response.json();
       if (controller !== inFlight) return;
-      const reply = typeof data.reply==="string"?data.reply.trim():"";
+      const {reply,picks} = readReply(data);
       if (!reply || reply==="[object Object]") throw Error("Missing reply");
-      const picks = Array.isArray(data.picks)?listedGames(data.picks.map(pick=>pick?.id)).slice(0,3):[];
+      const recommendations = listedGames(picks.map(pick=>pick?.id)).slice(0,3);
       remember("assistant",reply);
       pending.remove();
-      bubble("bot",reply,picks,!detailedRequest.test(text));
+      bubble("bot",reply,recommendations,!detailedRequest.test(text));
     } catch {
       if (controller !== inFlight) return;
       pending.remove();
