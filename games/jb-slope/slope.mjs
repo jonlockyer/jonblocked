@@ -2,7 +2,8 @@ import {$,appearance,clamp} from "../arcade-studio.mjs";
 import {createRun,duelResult,modes,step,trialEnd} from "./track.mjs";
 import {createScene} from "./scene.mjs";
 import {readProfile,saveKey,selectSkin,skins,updateProfile} from "./profile.mjs";
-import {worldAt} from "./worlds.mjs";
+import {worldAt} from "./worlds.mjs?v=backdrop";
+import {drawBackdrop} from "../arcade-backdrop.mjs";
 
 const theme=appearance(), race=$("race");
 const gameSettings=$("gameSettings"), shop=$("shop");
@@ -16,6 +17,7 @@ const views=[
 for(const view of views){
   view.buttons=[...view.root.querySelectorAll("[data-steer]")];
   view.pressed=new Map();
+  view.sky=view.root.querySelector(".sky").getContext("2d");
 }
 const [left,right]=views;
 let profile=readProfile(),mode=profile.mode,state="home",seed=2026;
@@ -51,6 +53,9 @@ function environment(view,world,animate=false){
   view.root.style.setProperty("--world-sky",world.sky);
   view.root.style.setProperty("--world-glow",world.glow);
   view.root.style.setProperty("--world-light",world.lights);
+  const old=view.backdrop;
+  view.backdrop={id:world.id,style:world.scenery,tint:world.lights,atmosphere:world.glow};
+  view.previousBackdrop=animate?old:null;
   view.world.textContent=world.name;
   view.root.dataset.world=world.id;
   const label=view.worldHud;
@@ -272,6 +277,17 @@ function steering(view){
   if(view.drag)return view.drag.amount;
   return clamp([...view.pressed.values()].reduce((sum,n)=>sum+n,0),-1,1);
 }
+function paintSky(view) {
+  if(!view.sky)return;
+  const {game,sky,backdrop,previousBackdrop}=view;
+  const remaining=previousBackdrop?1-clamp((game.z-worldAt(game.z).start)/53,0,1):0;
+  const shift=game.x*1.05;
+  const {width,height,clientWidth,clientHeight}=sky.canvas;
+  const aspect=clientHeight?clientWidth/clientHeight:width/height;
+  drawBackdrop(sky,width,height,theme,remaining>0?previousBackdrop:backdrop,shift,1,aspect);
+  if(remaining>0)drawBackdrop(sky,width,height,theme,backdrop,shift,1-remaining,aspect);
+  else view.previousBackdrop=null;
+}
 function frame(now){
   const dt=Math.min(.064,(now-(last||now))/1000);
   last=now;
@@ -307,7 +323,10 @@ function frame(now){
   }
   if(state==="playing"||now-lastPaint>=80){
     document.documentElement.dataset.slopeMotion=theme.reduced?"reduced":"full";
-    for(const view of visible)view.scene?.draw(view.game,dt,view.effects,view===left?profile.equipped:"pearl");
+    for(const view of visible){
+      paintSky(view);
+      view.scene?.draw(view.game,dt,view.effects,view===left?profile.equipped:"pearl");
+    }
     lastPaint=now;
   }
   requestAnimationFrame(frame);

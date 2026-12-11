@@ -1,4 +1,5 @@
 import {$, appearance, clamp, display, number, read, rounded, write} from "../arcade-studio.mjs";
+import {drawBackdrop} from "../arcade-backdrop.mjs";
 import {applyGate, gateLabel, gateRole, gateTiming, levelsPerSector, makeLevel, openingPace, paceAt, rating, sectors, totalLevels} from "./levels.mjs?v=velocity";
 
 const W=480,H=640,near=526,horizon=125;
@@ -15,8 +16,13 @@ let state="ready", fleet=current.start, distance=0, passed=0, lane=1, x=1;
 let flash=null, particles=[], frame=0, time=0, lastProgress=-1, drag=null, shield=false;
 let bank=0, trails=[], crossed=null, lastHud="";
 const laneButtons=[...document.querySelectorAll("[data-lane]")];
-const skySeeds=Array.from({length:55},(_,i)=>[(i*157.89)%W,(i*39.17)%230,.46+(i%7)*.20]);
 const sectorLights = ["t4","t6","t1","t5","t3","t8","t7","t2"];
+const sectorScenery = [
+  {style:"ridge",atmosphere:"#29495a"}, {style:"garden",atmosphere:"#415f53"},
+  {style:"foundry",atmosphere:"#683d57"}, {style:"orbit",atmosphere:"#354467"},
+  {style:"aurora",atmosphere:"#275c60"}, {style:"storm",atmosphere:"#424259"},
+  {style:"rift",atmosphere:"#4f3b6b"}, {style:"eclipse",atmosphere:"#3a2b5c"},
+];
 const laneX = index => W / 2 + (index - 1) * 120.5;
 
 function save(){write(saveKey,{scores,selected:current.index});}
@@ -312,40 +318,9 @@ function drones() {
 }
 function backdrop() {
   const light = theme[sectorLights[current.tier]];
-  const sky = ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,theme.deep);sky.addColorStop(.32,theme.glow);sky.addColorStop(1,theme.deep);
-  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-  const sun = ctx.createRadialGradient(W*.5,horizon-24,4,W*.5,horizon-24,128);
-  sun.addColorStop(0,light);sun.addColorStop(.38,theme.glow);sun.addColorStop(1,theme.deep+"00");
-  ctx.fillStyle=sun;ctx.fillRect(W/2-132,0,264,235);
-  for (const [px,py,r] of skySeeds) {
-    ctx.globalAlpha=theme.reduced?.55:.47+Math.sin(time*.8+px)*.18;
-    ctx.fillStyle=theme.ink;ctx.fillRect(px,py,r,r);
-  }
-  ctx.globalAlpha=1;
-  ctx.save();
-  ctx.translate(W/2,horizon-27);
-  ctx.strokeStyle=light;
-  ctx.globalAlpha=.28;
-  for (let ring = 0; ring < 2 + current.tier % 3; ring++) {
-    ctx.beginPath();
-    ctx.ellipse(0,0,48 + ring * 14,12 + ring * 13, -.19 + current.tier * .055,0,Math.PI*2);
-    ctx.stroke();
-  }
-  ctx.restore();
-  for(let layer=0;layer<2;layer++){
-    ctx.globalAlpha=layer?.83:.49;
-    for(let index=0;index<14;index++){
-      const px=(index*(44+layer*7)+current.tier*9)%W;
-      const h=26+(index*(24+current.tier)+layer*11)%(57+current.tier*6);
-      const base=horizon+32+layer*23, w=13+(index%4)*5+layer*5;
-      const wall=ctx.createLinearGradient(px,0,px+w,0);
-      wall.addColorStop(0,theme.deep);wall.addColorStop(.73,theme.panel);wall.addColorStop(1,theme.glow);
-      rounded(ctx,px,base-h,w,h,2,wall,theme.edge);
-      ctx.fillStyle=light;ctx.fillRect(px+3,base-h+4,w-6,1);
-      for(let window=0;window<4&&window*8<h-9;window++)ctx.fillRect(px+4,base-h+8+window*8,window===0?w*.47:2,1.3);
-    }
-  }
+  drawBackdrop(ctx,W,H,theme,{
+    id:current.sector,...sectorScenery[current.tier],tint:light,
+  },(x-1)*-7);
   for(let index=10;index>=0;index--){
     const z=index*3.8+2-distance%3.8, point=projection(z), scale=point.scale;
     for(const side of [-1,1]){
