@@ -54,7 +54,7 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 .backup-tools p:empty{display:none}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
-<link rel="stylesheet" href="jonai.css?v=live-tip">
+<link rel="stylesheet" href="jonai.css?v=brief-replies">
 <link rel="stylesheet" href="christmas.css">
 <link rel="stylesheet" href="homepage.css">
 </head>
@@ -208,7 +208,7 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
   <div class="jonai-suggestions" role="group" aria-label="Chat shortcuts">
     <button id="chatPick" type="button">Game picks</button><button id="chatTips" type="button" hidden>Tips for this game</button><button id="chatFavorites" type="button">Favorites</button><button id="chatRecent" type="button">Recent</button><button id="chatSearch" type="button">Search library</button>
   </div>
-  <div id="messages" class="jonai-messages" role="log" aria-label="Conversation" aria-live="polite"><div class="jonai-bubble bot">Mic’s on. I’m JonAI, your arcade host. Tell me what kind of game you’re after, or ask for a tip on one you’re playing.</div></div>
+  <div id="messages" class="jonai-messages" role="log" aria-label="Conversation" aria-live="polite"><div class="jonai-bubble bot">Mic’s on. What can I help with?</div></div>
   <form class="jonai-form" id="chatForm">
     <div class="jonai-live-tip" id="chatLiveTip" hidden>
       <p><strong>Live Mode</strong> works a bit like Google Lens for your screen. Hit Send to share one screenshot with your question.</p>
@@ -216,7 +216,7 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
     </div>
     <div class="jonai-attachment" id="chatAttachment" hidden>
       <img id="chatImagePreview" alt="Image preview" width="48" height="48">
-      <span>Image ready to send</span><button id="chatRemoveImage" type="button" aria-label="Remove attached image">Remove</button>
+      <span>Image ready. Check it for personal info before sending.</span><button id="chatRemoveImage" type="button" aria-label="Remove attached image">Remove</button>
     </div>
     <div class="jonai-screen" id="chatScreenPanel" hidden>
       <video id="chatScreenPreview" aria-label="Local preview of the shared screen" muted playsinline width="70" height="42"></video>
@@ -234,7 +234,6 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
       <button id="chatSend" type="submit">Send</button>
     </div>
   </form>
-  <p class="jonai-note">For homework help, add a photo or use Live Mode. Keep names, grades, and other personal info out of screenshots.</p>
   <span class="jonai-corner" id="chatResize" aria-hidden="true" title="Drag to resize">◢</span>
 </aside>
 <script>
@@ -551,7 +550,7 @@ if (offlineBundle) {
 }
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
-<script src="jonai.js?v=live-tip"></script>
+<script src="jonai.js?v=brief-replies"></script>
 <script src="save-transfer.js"></script>
 </body>
 </html>

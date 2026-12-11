@@ -5,7 +5,7 @@
   right: 22px;
   bottom: calc(88px + var(--safe));
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   width: min(640px, calc(100vw - 36px));
   height: min(680px, calc(100dvh - 110px - var(--safe)));
   color: var(--text);
@@ -40,13 +40,15 @@
 .jonai-bubble{max-width:min(92%,56ch);padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.48;overflow-wrap:anywhere;white-space:pre-wrap;animation:jonai-message .24s ease-out both}
 .jonai-bubble.bot{align-self:flex-start;border:1px solid var(--ai-edge);border-bottom-left-radius:6px;background:#ffffff0b;color:var(--bubble-ink)}
 .jonai-bubble.user{align-self:flex-end;border-bottom-right-radius:6px;background:var(--bubble-user);color:#fff}
+.jonai-more{margin-top:7px}
+.jonai-more summary{width:fit-content;color:var(--chat-accent);cursor:pointer;font-size:13px;font-weight:750}
+.jonai-more[open] summary{margin-bottom:7px}
 .jonai-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
 .jonai-picks button{min-height:36px;border-radius:999px;color:var(--chat-accent);font-size:12px}
-.jonai-form{display:grid;gap:6px;padding:10px 13px 6px;border-top:1px solid var(--ai-edge)}
+.jonai-form{display:grid;gap:6px;padding:10px 34px 11px 13px;border-top:1px solid var(--ai-edge)}
 .jonai-form input[type="text"],.jonai-form input:not([type]){width:100%;min-width:0;min-height:44px;padding:9px 13px;border-radius:15px;border:1px solid var(--ai-edge);background:#0003;color:inherit;font-size:16px}
 .jonai-form #chatSend{min-height:44px;border-radius:15px;background:var(--chat-accent);color:var(--chat-ink)}
 .jonai-form #chatSend:hover:not(:disabled){background:var(--chat-hover)}
-.jonai-note{margin:0;padding:0 40px 9px 14px;color:var(--muted);font-size:11px}
 .jonai-corner{position:absolute;bottom:0;right:0;width:30px;height:28px;cursor:nwse-resize;touch-action:none;color:var(--chat-accent);display:grid;place-items:center}
 .jonai-menu{position:absolute;z-index:2;top:62px;right:13px;display:grid;gap:4px;width:min(240px,90%);padding:7px;border:1px solid var(--ai-edge);background:var(--chat-bg);border-radius:15px;box-shadow:0 8px 28px #0007}
 .jonai-menu button{text-align:left;font-size:13px}
@@ -60,7 +62,7 @@
  .jonai-drag{cursor:default;touch-action:auto}
  .jonai-corner,#chatExpand,#chatMoveHint,#chatDock{display:none}
  .jonai-header{padding-inline:11px}
- .jonai-note{padding-right:14px}
+ .jonai-form{padding-right:13px}
  .jonai-messages{padding:11px}
 }
 @media(max-width:380px){.jonai-avatar{width:33px;height:33px}.jonai-context{font-size:11px}.jonai-controls{gap:4px}.jonai-controls button{min-width:34px}}
