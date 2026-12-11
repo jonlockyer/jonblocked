@@ -5,6 +5,7 @@ export const sectors = [
 export const levelsPerSector = 8;
 export const totalLevels = sectors.length * levelsPerSector;
 const maxFleet = 99999;
+export const openingPace = 1.38;
 
 export function applyGate(count, gate, shield = false) {
   let fleet = count;
@@ -70,8 +71,9 @@ export function makeLevel(index) {
   const tier = Math.floor((index - 1) / levelsPerSector);
   const start = 11 + (index - 1) % 4 * 2 + tier * 2;
   const total = 8 + Math.floor((index - 1) / 2) - Math.floor((index - 1) / 16);
-  const speed = 1.43 + (index - 1) * .033;
-  const ramp = .1 + (index - 1) * .006;
+  const progress = (index - 1) / (totalLevels - 1);
+  const speed = openingPace + (index - 1) * .037 + 1.12 * progress ** 2;
+  const ramp = .12 + progress * .42;
   const spacing = 3.7 - tier * .085;
   const gates = [];
   let best = [start, 0], previousLane = -1, at = 3;
@@ -114,7 +116,11 @@ export function makeLevel(index) {
     }
     previousLane = lane;
     best = advance(best, choices);
-    if (i) at += slalom ? Math.max(spacing * .78, speed * (1 + ramp) * .62) : spacing + random() * .34;
+    if (i) {
+      // Keep late split lanes readable even at the fastest end of a level.
+      const gap = slalom ? spacing * .77 : spacing + random() * .34;
+      at += Math.max(gap, speed * (1 + ramp) * (slalom ? .57 : .70));
+    }
     gates.push({at, choices, name, slalom});
   }
   const ideal = Math.max(...best);

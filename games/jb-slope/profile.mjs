@@ -1,5 +1,5 @@
 import {read,write} from "../arcade-studio.mjs";
-import {modes} from "./track.mjs";
+import {modes,trialSpeedVersion} from "./track.mjs";
 
 export const saveKey="jonblocked.jb-slope.v1";
 export const skins = {
@@ -28,9 +28,18 @@ export function readProfile() {
   const owned=["pearl",...Object.keys(skins).filter(id=>id!=="pearl"&&Array.isArray(stored.owned)&&stored.owned.includes(id))];
   const best=Object.fromEntries(Object.keys(modes).map(mode=>{
     const entry=stored.best?.[mode];
-    return [mode,Object.fromEntries(["distance","time","crystals"].map(field=>[
+    const record=Object.fromEntries(["distance","time","crystals"].map(field=>[
       field,Number.isFinite(entry?.[field])?Math.max(0,entry[field]):0,
-    ]))];
+    ]));
+    if(mode==="trial"){
+      record.previousTime=Number.isFinite(entry?.previousTime)?Math.max(0,entry.previousTime):0;
+      if(entry?.speedVersion!==trialSpeedVersion){
+        record.previousTime=record.time||record.previousTime;
+        record.time=0;
+      }
+      record.speedVersion=trialSpeedVersion;
+    }
+    return [mode,record];
   }));
   return {
     mode:Object.hasOwn(modes,stored.mode)?stored.mode:"descent",

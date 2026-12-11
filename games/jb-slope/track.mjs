@@ -4,8 +4,10 @@ const TAU = Math.PI * 2;
 export const radius = .68;
 export const span = 108;
 export const trialEnd = span * 12;
+export const descentSpeedCap = 96; // meters per second
+export const trialSpeedVersion = 2;
 export const modes = {
-  descent: "A fast endless descent with broken decks, tighter turns, and speed chains.",
+  descent: "Build speed on a long descent with broken decks and tighter turns.",
   trial: "Race the same 1,296-meter course and beat your best time.",
   practice: "A gentler route to practice steering, jumps, and speed pads.",
   duel: "Two players, one course. A/D on the left, arrow keys on the right. Last ball rolling wins.",
@@ -115,17 +117,31 @@ export function obstacleX(obstacle,time) {
 export function createRun(mode, seed) {
   return {
     world:worldAt(0).id, mode,track:makeTrack(mode,seed),x:0,y:radius,z:0,vx:0,vy:0,speed:0,elapsed:0,
-    grounded:true,boostTime:0,boostPower:0,orbChain:0,chainUntil:0,jumped:false,orbCount:0,collected:new Set(),events:[],result:null,
+    grounded:true,boostTime:0,boostPower:0,lastPadCue:-Infinity,orbChain:0,chainUntil:0,jumped:false,orbCount:0,collected:new Set(),events:[],result:null,
     courseVelocity:0,roll:0,sideRoll:0,impact:0,passedObstacles:new Set(),
   };
 }
 function boost(run, source, power, duration) {
-  const stacking=run.boostTime>0;
-  run.boostPower=Math.min(22,Math.max(power,run.boostPower)+(stacking?3:0));
-  run.boostTime=Math.min(3.4,Math.max(run.boostTime,duration)+(stacking?.36:0));
-  run.speed+=stacking?2.2:1.4;
-  run.events.push({type:"boost", source:stacking?"Boost chain · "+source:source});
+  const practice = run.mode==="practice";
+  const distanceScale = .32 + .68 * Math.min(1,run.z/1850);
+  const strength = power * (practice ? .7 : distanceScale);
+  run.boostPower = Math.max(strength,run.boostPower);
+  run.boostTime = Math.max(run.boostTime,duration);
+  // Small rewards keep their feedback without repeatedly taking over the screen.
+  const strong=(source==="Speed pad"||source==="Edge pad") && run.elapsed-run.lastPadCue>2.2;
+  if(strong)run.lastPadCue=run.elapsed;
+  run.events.push({type:"boost",source,strong});
 }
+function speedTarget(run, road) {
+  const practice = run.mode==="practice";
+  const opening = 1-Math.exp(-run.z/280);
+  const longRun = Math.min(1,run.z/4250);
+  const grade = clamp((road.height-run.track.surface(run.z+4).height-.32)*3,-1.2,1.5);
+  const cruise = practice ? 16+10*(1-Math.exp(-run.z/720)) : 20+12*opening+54*longRun;
+  const boost = run.boostPower * Math.min(1,run.boostTime/.55);
+  return Math.min(practice?32:descentSpeedCap,cruise+grade*(practice?.35:1)+boost);
+}
+
 export function step(run,dt,steer) {
   if (run.result) return;
   const old = run.track.surface(run.z), oldZ = run.z, oldX = run.x, oldY = run.y;
@@ -135,10 +151,9 @@ export function step(run,dt,steer) {
   if(run.elapsed>run.chainUntil)run.orbChain=0;
   run.impact = Math.max(0,run.impact-dt*3.7);
   const practice = run.mode==="practice";
-  const descent = clamp((old.height-run.track.surface(run.z+4).height-.32)*6,-2,5);
-  const target = (practice ? 18 : 28) + Math.min(practice ? 10 : 30,run.z/(practice ? 180 : 59)) +
-    descent*(practice?.35:1) + run.boostPower;
-  run.speed += clamp(target-run.speed,-23*dt,34*dt);
+  const target = speedTarget(run,old);
+  const acceleration = run.z<108 ? 10 : 14;
+  run.speed += clamp((target-run.speed)*(1-Math.exp(-dt*3.8)),-8*dt,acceleration*dt);
   run.z += run.speed*dt;
   const ground = run.track.surface(run.z);
   const world = worldAt(run.z);
@@ -148,7 +163,7 @@ export function step(run,dt,steer) {
   }
   const roadShift=ground.center-old.center;
   if(run.grounded)run.courseVelocity=roadShift/dt;
-  const steeringSpeed=practice?12.8:15.2+Math.min(5.4,run.speed*.10);
+  const steeringSpeed=practice?12.8:14.9+Math.min(10.9,run.speed*.134);
   const traction=run.grounded?(steer?9.8:12.5):4.9;
   run.vx+=(steer*steeringSpeed-run.vx)*Math.min(1,dt*traction);
   // Lane displacement stays relative to the banked road while in contact.
@@ -162,7 +177,16 @@ export function step(run,dt,steer) {
   const overLip = old.part.gap && old.part===ground.part && old.s<old.part.gap.start && ground.s>=old.part.gap.start;
   if (run.grounded && overLip && inside) {
     run.grounded=false;
-    run.vy=practice?9.4:11.5;
+    if(practice) {
+      run.vy=9.4;
+      run.airGravity=22;
+    } else {
+      // Keep the landing on the same deck as late-game speed keeps increasing.
+      const range=old.part.gap.end-old.part.gap.start+10;
+      const flightTime=range/Math.max(17,run.speed);
+      run.vy=6.2/flightTime;
+      run.airGravity=20/(flightTime*flightTime);
+    }
     run.jumped=true;
     run.events.push({type:"jump"});
   }
@@ -173,7 +197,7 @@ export function step(run,dt,steer) {
   }
   if (run.grounded) run.y=floor;
   else {
-    run.vy-=(practice?22:43)*dt;
+    run.vy-=(run.jumped?run.airGravity:practice?22:43)*dt;
     run.y+=run.vy*dt;
     if (supported && run.vy<0 && oldY>=floor && run.y<=floor) {
       run.grounded=true;
@@ -181,7 +205,7 @@ export function step(run,dt,steer) {
       run.vy=0;
       run.impact=1;
       run.events.push({type:"land"});
-      if(run.jumped && !practice && Math.abs(run.x-ground.center)<ground.half*.42)boost(run,"Clean landing",7,1.1);
+      if(run.jumped && !practice && Math.abs(run.x-ground.center)<ground.half*.42)boost(run,"Clean landing",4,1.1);
       run.jumped=false;
       run.fellThrough=false;
     }
@@ -204,7 +228,7 @@ export function step(run,dt,steer) {
     if(!elevated && ahead< -1.75 && clearance<radius+.45 && !run.passedObstacles.has(id)){
       run.passedObstacles.add(id);
       run.events.push({type:"near"});
-      if(!practice && run.grounded)boost(run,"Close call",8,1.2);
+      if(!practice && run.grounded)boost(run,"Close call",5,1.2);
     }
   }
   if(run.result)return;
@@ -220,14 +244,14 @@ export function step(run,dt,steer) {
       run.chainUntil=run.elapsed+1.1;
       if(run.orbChain===4){
         run.orbChain=0;
-        if(!practice)boost(run,"Crystal streak",10,1.35);
+        if(!practice)boost(run,"Crystal streak",6,1.35);
       }
     }
   }
   if(run.grounded) for(const pad of part.boosts){
     const z=part.i*span+pad.at;
     if(oldZ<z && run.z>=z && Math.abs((oldX+run.x)/2-run.track.surface(z).center-pad.x)<(pad.edge?1.08:1.52)){
-      boost(run,pad.edge?"Edge pad":"Speed pad",practice?6:pad.edge?17:12,pad.edge?2.15:1.7);
+      boost(run,pad.edge?"Edge pad":"Speed pad",practice?5:pad.edge?15:10,pad.edge?2.1:1.65);
     }
   }
   if (!run.result && run.mode==="trial" && run.z>=trialEnd) run.result="finish";

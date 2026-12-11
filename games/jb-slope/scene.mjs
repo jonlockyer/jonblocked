@@ -535,8 +535,8 @@ export function createScene(canvas, theme, preview=false) {
     camera.z=run.z-(gameWidth/gameHeight<.95?12.9:11.1);
     prevRun=run;
     const aspect=w/h;
-    zoom+=((!theme.reduced&&run.boostTime>0?1:0)-zoom)*Math.min(1,dt*6);
-    const lens=Math.min(aspect*2.28,aspect<.85?1.29:1.62)-zoom*.10-(theme.reduced?0:.07*Math.min(1,Math.max(0,(run.speed-35)/37)));
+    zoom+=((!theme.reduced&&run.boostTime>0?Math.min(1,run.boostPower/12):0)-zoom)*Math.min(1,dt*6);
+    const lens=Math.min(aspect*2.28,aspect<.85?1.29:1.62)-zoom*.048-(theme.reduced?0:.07*Math.min(1,Math.max(0,(run.speed-45)/45)));
     const targetBank=theme.reduced?0:road.bank*.23-run.vx*.0017;
     bank+=(targetBank-bank)*Math.min(1,dt*7);
     gl.uniform3f(uniforms.uCamera,camera.x,camera.y,camera.z);

@@ -113,7 +113,8 @@ function modeInfo(){
   const headline=mode==="duel"?"Both players earn crystals for the shared wallet.":mode==="trial"?
     record.time?"Best time · "+duration(record.time):"Course length · "+distance(trialEnd):
     record.distance?"Best distance · "+distance(record.distance):"";
-  $("record").textContent=headline+(record?.crystals?" · Best crystals "+record.crystals:"");
+  const oldBest=mode==="trial"&&record.previousTime?" · Previous tuning "+duration(record.previousTime):"";
+  $("record").textContent=headline+oldBest+(record?.crystals?" · Best crystals "+record.crystals:"");
   $("record").hidden=state==="paused"||state==="unavailable";
   $("trialProgress").hidden=mode!=="trial";
 }
@@ -240,15 +241,19 @@ function events(view){
     if(event.type==="land"){burst(view,"edge",19,"ring");tone(185,.14,"triangle");}
     if(event.type==="jump"){burst(view,"gold",17);tone(290,.2,"triangle");}
     if(event.type==="near"){callout(view,"Close call");burst(view,"gold",10);}
-    if(event.type==="boost"){
-      burst(view,"ocean",36);burst(view,"edge",21,"ring");tone(360,.27,"triangle");
+    if(event.type==="boost"&&!event.strong){
+      if(view.banner.hidden)callout(view,event.source);
+      burst(view,"ocean",7);
+    }
+    if(event.type==="boost"&&event.strong){
+      burst(view,"ocean",16);burst(view,"edge",8,"ring");tone(360,.20,"triangle");
       view.note.textContent="";view.banner.hidden=false;
       view.banner.querySelector("span").textContent=event.source;
       view.banner.classList.remove("boost-enter");
       void view.banner.offsetWidth;
       if(!theme.reduced)view.banner.classList.add("boost-enter");
       view.root.toggleAttribute("data-boost",!theme.reduced);
-      view.noticeUntil=run.elapsed+.86;
+      view.noticeUntil=run.elapsed+.73;
     }
     if(event.type==="world"){
       environment(view,event.world,true);
@@ -258,7 +263,7 @@ function events(view){
   }
   run.events.length=0;
   if(view.noticeUntil&&run.elapsed>=view.noticeUntil){
-    view.banner.hidden=true;view.note.classList.remove("close-call");view.noticeUntil=0;
+    view.banner.hidden=true;view.note.textContent="";view.note.classList.remove("close-call");view.noticeUntil=0;
   }
   if(run.boostTime<=0)view.root.removeAttribute("data-boost");
   return earned;
@@ -288,7 +293,7 @@ function frame(now){
       view.trailTime+=dt;
       if(view.trailTime>.053&&view.game.speed>12){
         const boost=view.game.boostTime>0;
-        burst(view,boost?"ocean":"edge",boost?4:1);
+        burst(view,boost?"ocean":"edge",boost?2:1);
         view.trailTime=0;
       }
     }
