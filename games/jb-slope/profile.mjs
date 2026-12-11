@@ -15,6 +15,12 @@ export const skins = {
   rose: {name:"Rose Quartz", price:48, finish:9, base:"#883f6a", pattern:"#ffd0e0", description:"Pink crystal with cloudy inclusions and bright veins."},
   meteor: {name:"Meteor", price:68, finish:10, base:"#514963", pattern:"#ffcb97", description:"Pitted space rock with metallic flecks and hot seams."},
   holo: {name:"Holographic", price:80, finish:11, base:"#422c7a", pattern:"#e2aeff", description:"A prismatic finish with etched diffraction lines."},
+  obsidian: {name:"Obsidian Diamond", price:46, finish:12, base:"#171c30", pattern:"#8b9cc6", description:"Cut black glass with a diamond lattice."},
+  marble: {name:"Gilded Marble", price:56, finish:13, base:"#d1bdb4", pattern:"#c07b32", description:"Ivory stone threaded with gold seams."},
+  porcelain: {name:"Crackle Porcelain", price:64, finish:14, base:"#dfd8b4", pattern:"#183c78", description:"Cobalt glaze over a network of ceramic cracks."},
+  radar: {name:"Radar Glass", price:72, finish:15, base:"#15313c", pattern:"#58ffd3", description:"Bright green signal rings under smoked glass."},
+  walnut: {name:"Inlaid Walnut", price:82, finish:16, base:"#733e36", pattern:"#f8b57a", description:"Satin wood grain with thin bands of inlay."},
+  chrome: {name:"Reactor Chrome", price:96, finish:17, base:"#4b536b", pattern:"#ff837c", description:"Brushed chrome armor over a lit reactor core."},
 };
 
 export function readProfile() {

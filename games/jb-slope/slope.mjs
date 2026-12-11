@@ -52,6 +52,7 @@ function environment(view,world,animate=false){
   view.root.style.setProperty("--world-glow",world.glow);
   view.root.style.setProperty("--world-light",world.lights);
   view.world.textContent=world.name;
+  view.root.dataset.world=world.id;
   const label=view.worldHud;
   label.classList.remove("arrived");
   if(animate&&!theme.reduced){
@@ -133,7 +134,7 @@ function home(){
   clearSteer();showDuel(false);
   reset(left,createRun(mode,2026));
   setState("home");
-  updateOverlay("JB Slope","Downhill arcade","Roll through sky bridges, moving barriers, and five changing worlds.","Start run");
+  updateOverlay("JB Slope","Downhill arcade","Race across broken bridges and banked turns through six changing worlds.","Start run");
   modeInfo();hud();$("start").focus({preventScroll:true});
 }
 function enter(){
@@ -183,7 +184,7 @@ function finish(winner){
       score.crystals=Math.max(score.crystals,run.orbCount);
       if(finished&&(!score.time||run.elapsed<score.time))score.time=run.elapsed;
     }).then(modeInfo);
-    title=finished?"Trial complete":run.result==="crash"?"Run ended":"Off the track";
+    title=finished?"Trial complete":run.result==="crash"?"Run ended":run.result==="hole"?"Fell through the track":"Off the track";
     caption=newRecord?"New personal best":"JB Slope";
     message=(finished?duration(run.elapsed):distance(run.z))+" · "+run.orbCount+(run.orbCount===1?" crystal":" crystals");
   }
@@ -242,6 +243,7 @@ function events(view){
     if(event.type==="boost"){
       burst(view,"ocean",36);burst(view,"edge",21,"ring");tone(360,.27,"triangle");
       view.note.textContent="";view.banner.hidden=false;
+      view.banner.querySelector("span").textContent=event.source;
       view.banner.classList.remove("boost-enter");
       void view.banner.offsetWidth;
       if(!theme.reduced)view.banner.classList.add("boost-enter");

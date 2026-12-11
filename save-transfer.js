@@ -9,6 +9,8 @@
     "jonblocked.count-control.v1",
     "jonblocked.prism-blocks.v1",
     "jonblocked.chess.v1",
+    "jonblocked.chess-rating.v1",
+    "jonblocked.classics.v1",
     "jonblocked.checkers.v1",
     "jonblocked.mechanic.v1",
     "jonblocked.rooftop-radio.v1",

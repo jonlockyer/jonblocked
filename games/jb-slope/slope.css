@@ -214,3 +214,11 @@ kbd { color: var(--ink); }
   background: radial-gradient(ellipse at 34% 22%,#fff8,transparent 37%),
     repeating-conic-gradient(from 65deg at 72% 63%,var(--skin-base) 0 18deg,var(--skin-pattern) 46deg,var(--skin-base) 71deg);
 }
+
+.race-view[data-world="storm"] .sky::after {
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.32;
+  background:repeating-linear-gradient(112deg,transparent 0 15px,#abc8de50 16px,transparent 17px 32px);
+  mask-image:linear-gradient(#000 7%,transparent 83%);
+}
+.race-view[data-world="storm"] .sky::before { filter:saturate(.54); }
+.race-view[data-boost] .boost-banner span { color:var(--t4);text-shadow:0 1px 7px #130d20; }

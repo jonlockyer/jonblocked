@@ -1,4 +1,4 @@
-import {deckHeight, obstacleX, radius, span, trialEnd} from "./track.mjs";
+import {deckHeight, hasDeck, obstacleX, radius, span, trialEnd} from "./track.mjs";
 import {worldAt} from "./worlds.mjs";
 import {skins} from "./profile.mjs";
 
@@ -141,13 +141,37 @@ vec3 ballFinish(vec3 n,vec3 spin) {
     relief=pits;
     emissive=.13*hot;
     gloss=.24;
-  }else{
+  }else if(uSkinId<11.5){
     float wave=spin.y*3.2+spin.x*.68+cloud*.36;
     high=.58+.39*cos(6.2831853*(wave+vec3(.08,.43,.75)-n.z*.32));
     float etch=stripe(wave*6.0,.045);
     pattern=.46+stripe(wave,.09)*.32+etch*.14;
     emissive=.11*etch;
     gloss=.93;
+  }else if(uSkinId<12.5){
+    vec2 waffle=uv*vec2(19.0,13.0);
+    float diamonds=max(stripe(waffle.x+waffle.y,.03),stripe(waffle.x-waffle.y,.03));
+    pattern=diamonds*.7+fine*.23;
+    relief=1.0-diamonds;gloss=.53;
+  }else if(uSkinId<13.5){
+    float marble=spin.y*2.8+sin(spin.z*8.0+cloud*6.0)*.37+cloud*.64;
+    float seams=stripe(marble,.023)+stripe(marble+.16,.023)*.35;
+    pattern=seams*.84+cloud*.26;relief=1.0-cloud;gloss=.86;
+  }else if(uSkinId<14.5){
+    vec2 enamel=uv*vec2(14.0,7.0);
+    float cracks=max(stripe(enamel.x+enamel.y*.43,.021),stripe(enamel.y,.032));
+    pattern=cracks*.64+grain(floor(enamel))*.44;gloss=.70;
+  }else if(uSkinId<15.5){
+    vec2 cells=uv*vec2(23.0,12.0);
+    float rings=stripe(length(fract(cells)-.5)*2.0,.045);
+    pattern=rings*.76+cloud*.23;emissive=rings*.23;gloss=.48;
+  }else if(uSkinId<16.5){
+    float wood=spin.y*11.0+cloud*5.0+sin(spin.z*7.0)*.4;
+    pattern=stripe(wood,.11)*.61+cloud*.35;relief=fine*.3;gloss=.35;
+  }else{
+    float bolts=stripe(uv.x*9.0+floor(uv.y*6.0)*.5,.036);
+    float bands=stripe(uv.y*6.0,.078);
+    pattern=bolts*bands*.72+bands*.35+fine*.11;emissive=bolts*bands*.17;gloss=.91;
   }
   vec3 albedo=mix(low,high,clamp(pattern,0.0,1.0));
   float diffuse=.62+.39*max(0.0,dot(n,vec3(-.48,.77,-.42)));
@@ -166,6 +190,9 @@ void main() {
     float tread=grain(floor(vec2(p.x,p.z)*8.0));
     color*=1.0+.15*(aggregate-.5)*fade+.16*(tread-.5)*fade-.28*seams;
     color+=vec3(.055,.048,.061)*stripe(p.z*.34+.026,.012);
+    float groove=max(stripe((p.z+p.x)*2.4,.015),stripe((p.z-p.x)*2.4,.015));
+    color*=1.0-groove*.18*fade;
+    color+=vec3(.12,.1,.07)*smoothstep(.62,.87,noise(vec2(p.x,p.z)*.31))*fade;
   }else if(vMaterial>=1.5 && vMaterial<2.5){
     float veins=sin(p.y*1.27+sin(p.z*.58+p.x*.64)*2.6);
     float cells=grain(floor(vec2(p.x+p.z*.55,p.y)*8.0));
@@ -322,6 +349,18 @@ export function createScene(canvas, theme, preview=false) {
             quad(point(a,7.5),point(b,7.5),point(b,8.2),point(a,8.2),mix(c.panel,tint,.6+j*.03));
           }
           prism(x+sign*13,y+2,z+9,6,mix(c.panel,tint,.46),i*.19,1.8);
+        } else if(world.id==="storm") {
+          const shaft=sign*(16+n*.27), foot=y-7, h=19+n*.63;
+          box(shaft,foot,z,5,h,6,mix(c.panel,tint,.31),4);
+          box(shaft,foot+h-1,z,5.8,.8,6.8,tint,5);
+          box(shaft+sign*8,foot-3,z+4,4,h*.76,5,mix(c.panel,c.orchid,.52),3);
+          box(shaft+sign*6,foot+h*.5,z,16,.7,.9,light(c.panel,.77),4);
+          for(let blade=0;blade<3;blade++){
+            const a=blade*Math.PI*2/3+(theme.reduced?0:run.elapsed*1.9)+i;
+            const hub=[shaft,foot+h+3,z-3.1];
+            tri(hub,[hub[0]+Math.cos(a)*5,hub[1]+Math.sin(a)*5,hub[2]],
+              [hub[0]+Math.cos(a+.28)*4.4,hub[1]+Math.sin(a+.28)*4.4,hub[2]],mix(c.edge,tint,.7));
+          }
         } else if(world.id==="sun") {
           const column=x-sign*9, base=y-4, h=15+n*.42;
           box(column,base,z,3,h,3,mix(c.panel,tint,.50));
@@ -350,9 +389,11 @@ export function createScene(canvas, theme, preview=false) {
     const first=Math.max(-1,Math.floor((run.z-22)/span)),last=Math.floor((run.z+188)/span);
     for(let i=first;i<=last;i++){
       const start=i*span, part=run.track.chunk(Math.max(0,i));
-      const limits=i<0 ? [-24,0] : part.gap ? [0,part.gap.start,part.gap.end,span] : [0,span];
-      for(let j=0;j<limits.length;j+=2){
+      const limits=i<0 ? [-24,0] : [0,...part.holes.flatMap(hole=>[hole.start,hole.end]),
+        ...(part.gap?[part.gap.start,part.gap.end]:[]),span].sort((a,b)=>a-b);
+      for(let j=0;j<limits.length-1;j++){
         const from=limits[j],to=limits[j+1];
+        if(part.gap && from===part.gap.start)continue;
         for(let s=from;s<to;s+=3){
           const za=i<0?s:start+s,zb=i<0?Math.min(to,s+3):start+Math.min(to,s+3);
           if(zb<run.z-23 || za>run.z+190)continue;
@@ -360,12 +401,26 @@ export function createScene(canvas, theme, preview=false) {
           const zone=worldAt(za),laneTint=rgb(zone.lights);
           const trim=mix(c.edge,laneTint,.42);
           const base= Math.floor(za/6)%2 === 0 ? mix(c.panel,laneTint,.15) : mix(c.panel,c.base,.17);
-          ribbon(a,b,za,zb,-1,1,base,0,1);
-          ribbon(a,b,za,zb,-1,-.955,trim);
-          ribbon(a,b,za,zb,.955,1,trim);
-          ribbon(a,b,za,zb,-.95,-.85,mix(base,c.edge,.28));
-          ribbon(a,b,za,zb,.85,.95,mix(base,c.edge,.28));
-          if(Math.floor(za/3)%4<2)ribbon(a,b,za,zb,-.014,.014,mix(c.edge,c.panel,.36));
+          if(a.hole){
+            const {left,right}=a.hole;
+            ribbon(a,b,za,zb,-1,left,base,0,1);
+            ribbon(a,b,za,zb,right,1,base,0,1);
+            for(const [edge,side] of [[left,-1],[right,1]]){
+              ribbon(a,b,za,zb,Math.min(edge,edge+side*.035),Math.max(edge,edge+side*.035),c.gold,.04,5);
+              const x=a.center+a.half*edge, nextX=b.center+b.half*edge;
+              const top=deckHeight(a,x), nextTop=deckHeight(b,nextX);
+              quad([x,top,za],[nextX,nextTop,zb],[nextX,nextTop-1.05,zb],[x,top-1.05,za],light(c.hazard,.53),4);
+            }
+          }else ribbon(a,b,za,zb,-1,1,base,0,1);
+          const paint=(from,to,tone)=>{
+            if(!a.hole){ribbon(a,b,za,zb,from,to,tone);return}
+            const low=Math.min(to,a.hole.left), high=Math.max(from,a.hole.right);
+            if(low>from)ribbon(a,b,za,zb,from,low,tone);
+            if(high<to)ribbon(a,b,za,zb,high,to,tone);
+          };
+          paint(-1,-.955,trim);paint(.955,1,trim);
+          paint(-.95,-.85,mix(base,c.edge,.28));paint(.85,.95,mix(base,c.edge,.28));
+          if(!a.hole&&Math.floor(za/3)%4<2)ribbon(a,b,za,zb,-.014,.014,mix(c.edge,c.panel,.36));
           for(const sign of [-1,1]){
             const ax=a.center+sign*a.half,bx=b.center+sign*b.half;
             const ah=deckHeight(a,ax),bh=deckHeight(b,bx);
@@ -376,6 +431,11 @@ export function createScene(canvas, theme, preview=false) {
               const x=a.center+sign*(a.half+.24);
               box(x,deckHeight(a,x)-.23,za,.28,.51,.30,mix(c.panel,c.edge,.60));
               box(x,deckHeight(a,x)+.25,za,.32,.16,.36,c.edge);
+              if(Math.round(s)%36===0){
+                const y=deckHeight(a,x)-1.1;
+                box(x-sign*.35,y-3.6,za,.56,3.64,.62,light(c.panel,.61),4);
+                box(x-sign*.4,y-2.1,za,.79,.14,.69,mix(c.panel,trim,.68));
+              }
             }
           }
         }
@@ -391,12 +451,17 @@ export function createScene(canvas, theme, preview=false) {
           prism(a.center+sign*(a.half+.34),a.height+.55,za,.51,c.gold,run.elapsed*.7);
         }
       }
-      if(part.boost){
-        const z=start+part.boost.at,road=run.track.surface(z),x=road.center+part.boost.x;
+      for(const hole of part.holes)for(const at of [hole.start-.25,hole.end+.06]){
+        const z=start+at;
+        ribbon(run.track.surface(z),run.track.surface(z+.18),z,z+.18,hole.left,hole.right,c.gold,.045,5);
+      }
+      for(const pad of part.boosts){
+        const z=start+pad.at,road=run.track.surface(z),x=road.center+pad.x;
+        const width=pad.edge?.92:1.55, tint=pad.edge?c.orchid:c.ocean;
         for(let p=-1;p<=1;p++){
           const zz=z+p*1.35;
           const mark=(xx,zAt)=>[xx,deckHeight(run.track.surface(zAt),xx)+.062,zAt];
-          quad(mark(x-1.55,zz-.65),mark(x,zz+.05),mark(x+1.55,zz-.65),mark(x,zz+.88),c.ocean,5);
+          quad(mark(x-width,zz-.65),mark(x,zz+.05),mark(x+width,zz-.65),mark(x,zz+.88),tint,5);
         }
       }
       for(const hazard of part.hazards){
@@ -424,14 +489,15 @@ export function createScene(canvas, theme, preview=false) {
   function ball(run,c,skinId){
     const road=run.track.surface(run.z);
     const surface=deckHeight(road,run.x);
-    if(!road.gap&&run.y>=surface&&Math.abs(run.x-road.center)<road.half){
+    if(hasDeck(road,run.x)&&run.y>=surface){
       const contact=[run.x,surface+.057,run.z];
       for(let i=0;i<16;i++){
         const point=j=>{
           const x=run.x+Math.cos(j*Math.PI/8)*.82,z=run.z+Math.sin(j*Math.PI/8)*.98;
           return [x,deckHeight(run.track.surface(z),x)+.057,z];
         };
-        tri(contact,point(i),point(i+1),light(c.base,.51));
+        const a=point(i),b=point(i+1);
+        if([a,b].every(([x,,z])=>hasDeck(run.track.surface(z),x)))tri(contact,a,b,light(c.base,.51));
       }
     }
     drawBall(run,c,skinId);
@@ -470,7 +536,7 @@ export function createScene(canvas, theme, preview=false) {
     prevRun=run;
     const aspect=w/h;
     zoom+=((!theme.reduced&&run.boostTime>0?1:0)-zoom)*Math.min(1,dt*6);
-    const lens=Math.min(aspect*2.28,aspect<.85?1.29:1.62)-zoom*.10;
+    const lens=Math.min(aspect*2.28,aspect<.85?1.29:1.62)-zoom*.10-(theme.reduced?0:.07*Math.min(1,Math.max(0,(run.speed-35)/37)));
     const targetBank=theme.reduced?0:road.bank*.23-run.vx*.0017;
     bank+=(targetBank-bank)*Math.min(1,dt*7);
     gl.uniform3f(uniforms.uCamera,camera.x,camera.y,camera.z);

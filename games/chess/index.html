@@ -30,8 +30,15 @@
 <section class="panel" aria-label="Chess controls">
 <div class="state"><span class="state-dot" aria-hidden="true"></span><strong id="status" role="status">Loading board…</strong></div>
 <div id="competeControls">
-<div class="settings"><label>JonAI level<select id="level"><option value="0">Relaxed</option><option value="1" selected>Club</option><option value="2">Expert</option></select></label><label>Play as<select id="side"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select></label></div>
-<div class="buttons"><button class="primary" type="button" id="newGame">New game</button><button type="button" id="undo">Undo turn</button></div>
+<div class="rating-card">
+<div><small>Your local Elo</small><strong id="playerElo">1000</strong></div>
+<div><span id="ratedGames">0 rated games</span><b id="ratingDelta" aria-live="polite"></b></div>
+</div>
+<div class="settings"><label>JonAI level for next game<select id="level"></select></label><label>Play as<select id="side"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select></label></div>
+<label class="rated-toggle"><input id="rated" type="checkbox" checked> Rate the next match</label>
+<p class="rating-note" id="matchRating"></p>
+<div class="buttons"><button class="primary" type="button" id="newGame">New game</button><button type="button" id="undo">Undo turn</button><button type="button" id="resign" hidden>Resign</button></div>
+<details class="rating-help"><summary>How Elo works</summary><p>Play rated matches against JonAI to move up or down from 1000. Difficulty ratings are estimates for Jonblocked. Your rating is saved in this browser. Casual games allow undo and leave your Elo as it was.</p></details>
 <h2>Move history</h2>
 <div id="moves" class="moves" aria-label="Move history"></div>
 <div class="buttons"><button type="button" id="copy">Copy PGN</button></div>
@@ -51,8 +58,12 @@
 <button id="cancelPromotion" type="button">Cancel</button>
 </dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle">
-<h2 id="confirmTitle">Start a new game?</h2><p>Your current match will be replaced.</p>
+<h2 id="confirmTitle">Start a new game?</h2><p id="confirmCopy">Your current match will be replaced.</p>
 <div class="buttons"><button type="button" id="cancelNew" autofocus>Keep playing</button><button class="primary" type="button" id="confirmNew">New game</button></div>
+</dialog>
+<dialog id="resignDialog" aria-labelledby="resignTitle">
+<h2 id="resignTitle">Resign this match?</h2><p>This will count as a rated loss.</p>
+<div class="buttons"><button type="button" id="cancelResign" autofocus>Keep playing</button><button class="primary" type="button" id="confirmResign">Resign</button></div>
 </dialog>
 </body>
 </html>
