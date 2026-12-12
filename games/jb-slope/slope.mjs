@@ -1,13 +1,13 @@
 import {$,appearance,clamp} from "../arcade-studio.mjs";
 import {createRun,duelResult,modes,step,trialEnd} from "./track.mjs";
-import {createScene} from "./scene.mjs";
+import {createScene} from "./scene.mjs?v=lobby";
+import {createLobby} from "./lobby.mjs";
 import {readProfile,saveKey,selectSkin,skins,updateProfile} from "./profile.mjs";
 import {worldAt} from "./worlds.mjs?v=backdrop";
 import {drawBackdrop} from "../arcade-backdrop.mjs";
 
 const theme=appearance(), race=$("race");
 const gameSettings=$("gameSettings"), shop=$("shop");
-const modeButtons=[...document.querySelectorAll("[data-mode]")];
 const views=[
   {id:"left", root:$("leftView"), field:$("course"), world:$("world"), worldHud:$("worldHud"),
     note:$("eventNote"), banner:$("boostBanner"), distance:$("distance"), speed:$("speed"), crystals:$("crystals")},
@@ -28,6 +28,24 @@ function sceneFor(view){
   try { return createScene(view.field,theme); } catch (error) { console.warn("JB Slope graphics:",error.message); return null; }
 }
 left.scene=sceneFor(left);
+const ballCanvas=$("ballShowcase");
+let showcase=sceneFor({field:ballCanvas});
+const lobby=createLobby(theme,(skin,seconds,tilt)=>showcase?.showcase(skin,seconds,tilt),selected=>{
+  mode=selected;
+  $("lobbyStatus").hidden=true;
+  modeInfo();
+  persist(data=>{data.mode=selected;});
+});
+ballCanvas.hidden=!showcase;
+$("sampleFallback").hidden=Boolean(showcase);
+ballCanvas.addEventListener("webglcontextlost",event=>{
+  event.preventDefault();showcase=null;
+  ballCanvas.hidden=true;$("sampleFallback").hidden=false;
+});
+ballCanvas.addEventListener("webglcontextrestored",()=>{
+  showcase=sceneFor({field:ballCanvas});
+  ballCanvas.hidden=!showcase;$("sampleFallback").hidden=Boolean(showcase);
+});
 const activeViews=()=>right.root.hidden?[left]:views;
 const distance=n=>Math.floor(n).toLocaleString()+" m";
 const duration=time=>{
@@ -37,6 +55,10 @@ const duration=time=>{
 
 function wallet(){
   $("wallet").textContent=profile.balance.toLocaleString();
+  const skin=skins[profile.equipped];
+  $("equippedName").textContent=skin.name;
+  $("sampleFallback").style.setProperty("--skin-base",skin.base);
+  $("sampleFallback").style.setProperty("--skin-pattern",skin.pattern);
   $("shopBalance").textContent=profile.balance.toLocaleString()+(profile.balance===1?" crystal":" crystals");
 }
 async function persist(change){
@@ -48,6 +70,13 @@ async function persist(change){
 function setState(value){
   state=value;
   race.dataset.state=value;
+  $("lobby").hidden=value!=="home";
+  $("raceViews").hidden=value==="home";
+  $("pause").hidden=value==="home";
+  if(value==="home"){
+    $("screen").hidden=true;
+    $("lobbyStatus").hidden=true;
+  }
 }
 function environment(view,world,animate=false){
   view.root.style.setProperty("--world-sky",world.sky);
@@ -101,18 +130,13 @@ function updateOverlay(title,caption,message,action){
   $("screen").hidden=false;
   $("pause").disabled=true;
   $("restart").hidden=state!=="paused";
-  $("backHome").hidden=state==="home"||state==="unavailable";
-  $("openShop").hidden=state==="paused";
-  $("routeTeaser").hidden=state!=="home";
-  $("modePicker").hidden=state==="paused"||state==="unavailable";
-  $("modeDescription").hidden=state==="paused"||state==="unavailable";
-  $("record").hidden=state==="paused"||state==="unavailable";
+  $("backHome").hidden=state==="unavailable";
   $("duelResult").hidden=state!=="finished"||right.root.hidden;
   $("start").disabled=state==="unavailable";
   views.forEach(view=>view.buttons.forEach(button=>button.disabled=true));
 }
 function modeInfo(){
-  for(const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
+  lobby.mode(mode);
   $("modeDescription").textContent=modes[mode];
   const record=profile.best[mode];
   const headline=mode==="duel"?"Both players earn crystals for the shared wallet.":mode==="trial"?
@@ -120,7 +144,7 @@ function modeInfo(){
     record.distance?"Best distance · "+distance(record.distance):"";
   const oldBest=mode==="trial"&&record.previousTime?" · Previous tuning "+duration(record.previousTime):"";
   $("record").textContent=headline+oldBest+(record?.crystals?" · Best crystals "+record.crystals:"");
-  $("record").hidden=state==="paused"||state==="unavailable";
+  $("record").hidden=!$("record").textContent;
   $("trialProgress").hidden=mode!=="trial";
 }
 function clearSteer(){
@@ -140,8 +164,7 @@ function home(){
   clearSteer();showDuel(false);
   reset(left,createRun(mode,2026));
   setState("home");
-  updateOverlay("JB Slope","Downhill arcade","Race across broken bridges and banked turns through six changing worlds.","Start run");
-  modeInfo();hud();$("start").focus({preventScroll:true});
+  modeInfo();hud();$("playRun").focus({preventScroll:true});
 }
 function enter(){
   carry=0;setState("playing");$("screen").hidden=true;$("pause").disabled=false;
@@ -153,7 +176,9 @@ function begin(rematch=false){
   if(!left.scene)return;
   if(mode==="duel"&&!right.scene)right.scene=sceneFor(right);
   if(mode==="duel"&&!right.scene){
-    $("modeDescription").textContent="This browser couldn’t open a second 3D view. Try a solo mode.";
+    home();
+    $("lobbyStatus").textContent="A second 3D view couldn’t open. Choose a solo mode to play.";
+    $("lobbyStatus").hidden=false;
     return;
   }
   if(!rematch)seed=crypto.getRandomValues(new Uint32Array(1))[0];
@@ -321,9 +346,11 @@ function frame(now){
     }
     view.effects=view.effects.filter(p=>p.life>0);
   }
-  if(state==="playing"||now-lastPaint>=80){
+  const paintInterval=state==="home"?(theme.reduced?150:32):80;
+  if(!document.hidden&&(state==="playing"||now-lastPaint>=paintInterval)){
     document.documentElement.dataset.slopeMotion=theme.reduced?"reduced":"full";
-    for(const view of visible){
+    if(state==="home")lobby.draw(now,profile.equipped);
+    else for(const view of visible){
       paintSky(view);
       view.scene?.draw(view.game,dt,view.effects,view===left?profile.equipped:"pearl");
     }
@@ -372,6 +399,12 @@ for(const view of views){
   view.field.addEventListener("webglcontextlost",event=>{
     event.preventDefault();view.scene=null;
     if(view===right&&right.root.hidden)return;
+    if(state==="home"){
+      $("playRun").disabled=true;
+      $("lobbyStatus").textContent="WebGL is unavailable. Try reloading the game.";
+      $("lobbyStatus").hidden=false;
+      return;
+    }
     clearSteer();setState("unavailable");
     updateOverlay("Graphics paused","JB Slope","Reload the game if the 3D view does not return.","Start run");
   });
@@ -443,12 +476,7 @@ function renderShop(focusId) {
     (button?.disabled?$("closeShop"):button)?.focus({preventScroll:true});
   }
 }
-for(const button of modeButtons)button.onclick=()=>{
-  mode=button.dataset.mode;
-  const selected=mode;
-  persist(data=>{data.mode=selected;});
-  modeInfo();
-};
+$("playRun").onclick=()=>begin();
 $("pause").onclick=pause;
 $("start").onclick=()=>{
   if(state==="paused")enter();
@@ -479,7 +507,8 @@ window.addEventListener("storage",event=>{
 reset(left,createRun(mode,2026));
 wallet();modeInfo();hud();views.forEach(view=>view.buttons.forEach(button=>button.disabled=true));
 if(!left.scene){
-  setState("unavailable");
-  updateOverlay("3D graphics unavailable","JB Slope","Open this game in a browser with WebGL enabled.","Start run");
+  $("playRun").disabled=true;
+  $("lobbyStatus").textContent="This browser needs WebGL to start a run.";
+  $("lobbyStatus").hidden=false;
 }
 requestAnimationFrame(frame);

@@ -556,21 +556,24 @@ export function createScene(canvas, theme, preview=false) {
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.TRIANGLES,0,cursor/10);
   }
-  function thumbnail(skinId){
-    const size=176;
-    canvas.width=canvas.height=size;
-    gl.viewport(0,0,size,size);
+  function showcase(skinId, seconds=0, tilt=0){
+    gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.uniform3f(uniforms.uCamera,0,.15,-2.6);
-    gl.uniform2f(uniforms.uView,3.19,3.19);
-    gl.uniform2f(uniforms.uLens,0,-.369);
+    const zoom=preview?3.19:2.83;
+    gl.uniform3f(uniforms.uCamera,0,preview?.15:.075,preview?-2.6:-2.7);
+    gl.uniform2f(uniforms.uView,zoom,zoom);
+    gl.uniform2f(uniforms.uLens,0,preview?-.369:-.38);
     gl.uniform1f(uniforms.uBank,0);
     gl.uniform3f(uniforms.uFog,0,0,0);
     cursor=0;
-    drawBall({x:0,y:0,z:0,roll:.47,sideRoll:.3},palette(),skinId);
+    drawBall({x:0,y:0,z:0,roll:.47+seconds*.52,sideRoll:.29+tilt},palette(),skinId);
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.TRIANGLES,0,cursor/10);
+  }
+  function thumbnail(skinId){
+    canvas.width=canvas.height=176;
+    showcase(skinId);
     return canvas.toDataURL("image/png");
   }
-  return {draw,thumbnail};
+  return {draw,showcase,thumbnail};
 }

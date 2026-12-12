@@ -7,15 +7,50 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="slope.css?v=backdrop">
+<link rel="stylesheet" href="slope.css?v=lobby">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
 <nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>JB Slope</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
 </header>
 <main class="slope-shell">
-<section class="race" id="race" data-state="home" aria-label="Downhill course">
-<div class="race-views">
+<section class="race" id="race" data-state="home" aria-label="JB Slope">
+<section class="lobby" id="lobby" aria-labelledby="lobbyTitle">
+  <canvas id="lobbySky" width="720" height="460" aria-hidden="true"></canvas>
+  <div class="lobby-grade" aria-hidden="true"></div>
+  <nav class="lobby-tools" aria-label="Lobby tools">
+    <button type="button" id="openShop">Texture shop <span id="wallet" aria-label="Crystals">0</span></button>
+    <button type="button" id="openGameSettings">Settings</button>
+  </nav>
+  <div class="lobby-title">
+    <h1 id="lobbyTitle">JB <em>Slope</em></h1>
+    <p>Broken bridges. Banked turns. Six worlds downhill.</p>
+  </div>
+  <div class="showcase" aria-hidden="true">
+    <div class="showcase-orbit"></div>
+    <div class="showcase-ring"></div>
+    <div class="showcase-platform"></div>
+    <div class="showcase-core">
+      <div id="sampleFallback"></div>
+      <canvas id="ballShowcase" width="384" height="384"></canvas>
+    </div>
+  </div>
+  <div class="lobby-finish"><span>Equipped texture</span><strong id="equippedName">Pearl</strong></div>
+  <section class="launch-dock" aria-label="Start a run">
+    <div class="launch-info">
+      <p class="launch-kind" id="lobbyModeType">Solo · Endless</p>
+      <h2 id="lobbyModeName">Descent</h2>
+      <p id="modeDescription"></p>
+      <p class="record" id="record"></p>
+    </div>
+    <div class="launch-controls">
+      <button type="button" class="select-mode" id="openModes" aria-haspopup="dialog">Change mode <span aria-hidden="true">›</span></button>
+      <button type="button" class="play-button" id="playRun">Play <span aria-hidden="true">→</span></button>
+    </div>
+    <p id="lobbyStatus" class="lobby-status" role="status" hidden></p>
+  </section>
+</section>
+<div class="race-views" id="raceViews" hidden>
 <div class="race-view" id="leftView">
 <canvas class="sky" width="640" height="480" aria-hidden="true"></canvas>
 <div class="boost-flare" aria-hidden="true"></div>
@@ -55,16 +90,11 @@
 </div>
 </div>
 <button type="button" id="pause" aria-label="Pause run" disabled>Pause</button>
-<div class="race-overlay" id="screen">
+<div class="race-overlay" id="screen" hidden>
 <section class="run-panel" aria-labelledby="runTitle">
 <p class="run-caption" id="runCaption">Downhill arcade</p>
 <h1 id="runTitle">JB Slope</h1>
 <p id="runMessage">Race across broken bridges and banked turns through six changing worlds.</p>
-<div class="mode-picker" id="modePicker" role="group" aria-label="Game mode">
-<button type="button" data-mode="descent">Descent</button><button type="button" data-mode="trial">Time Trial</button><button type="button" data-mode="practice">Practice</button><button type="button" data-mode="duel">2 Players</button>
-</div>
-<p class="mode-description" id="modeDescription"></p>
-<p class="record" id="record"></p>
 <div class="duel-result" id="duelResult" hidden>
 <div><span>Player 1</span><strong id="leftResult"></strong></div>
 <div><span>Player 2</span><strong id="rightResult"></strong></div>
@@ -72,14 +102,8 @@
 <div class="actions game-actions">
 <button type="button" class="primary" id="start">Start run</button>
 <button type="button" id="restart" hidden>Restart</button>
-<button type="button" id="backHome" hidden>Game home</button>
+<button type="button" id="backHome" hidden>Lobby</button>
 </div>
-<nav class="game-tools" aria-label="JB Slope menu">
-<button type="button" id="openShop">Texture shop <span id="wallet">0</span></button>
-<button type="button" id="openGameSettings">Settings</button>
-</nav>
-<p class="route-teaser" id="routeTeaser">Sky Ridge → Neon District → Storm Foundry</p>
-<p class="keys-help">Steer with <kbd>←</kbd> <kbd>→</kbd>, <kbd>A</kbd> <kbd>D</kbd>, or drag the track.</p>
 </section>
 </div>
 <p class="sr" role="status" id="announce"></p>
@@ -89,6 +113,15 @@
 
 </div>
 </main>
+<dialog class="mode-dialog" id="gameModes" aria-labelledby="gameModesTitle">
+<header class="modal-header"><h2 id="gameModesTitle">Choose a mode</h2><button type="button" id="closeModes" aria-label="Close mode selector">Close</button></header>
+<div class="mode-cards">
+  <button type="button" data-mode="descent"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Endless</span><strong>Descent</strong><span>Build speed across six worlds and see how far you can ride.</span></span></button>
+  <button type="button" data-mode="trial"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Timed</span><strong>Time Trial</strong><span>Race the same 1,296-meter course and chase your best time.</span></span></button>
+  <button type="button" data-mode="practice"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Training</span><strong>Practice</strong><span>Get comfortable with steering, ramps, and speed pads on a gentler course.</span></span></button>
+  <button type="button" data-mode="duel"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Local · 2 players</span><strong>Split-screen</strong><span>Race side by side on the same course. Last ball rolling wins.</span></span></button>
+</div>
+</dialog>
 <dialog id="gameSettings" aria-labelledby="gameSettingsTitle">
 <header class="modal-header"><h2 id="gameSettingsTitle">JB Slope settings</h2><button type="button" id="closeGameSettings">Done</button></header>
 <label for="speedUnit">Speed units <select id="speedUnit"><option value="mph">Miles per hour (MPH)</option><option value="kmh">Kilometers per hour (KM/H)</option></select></label>
@@ -100,6 +133,6 @@
 <div id="skins" class="skin-grid"></div>
 <p id="shopStatus" role="status"></p>
 </dialog>
-<script type="module" src="slope.mjs?v=backdrop"></script>
+<script type="module" src="slope.mjs?v=lobby"></script>
 </body>
 </html>
