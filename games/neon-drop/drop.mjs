@@ -1,9 +1,13 @@
 import {$, appearance, clamp, display, number, read, rounded, write} from "../arcade-studio.mjs";
+import {duel} from "./duel.mjs";
+import {miniature} from "./preview.mjs";
 import {bag, blank, cols, fits, landing, lock, move, rotate, rows, shapes, spawn, surge} from "./rules.mjs";
 
 const field = $("field");
 const W = 330, H = 600, unit = 27, ox = (W - cols * unit) / 2, oy = (H - rows * unit) / 2;
 const ctx = display(field, W, H), theme = appearance();
+const versus=duel(theme);
+let multiplayer=false;
 const prefs = "jonblocked.neon-drop.v1";
 const saved = read(prefs, {});
 const records = saved.records && typeof saved.records === "object" ? saved.records : {};
@@ -44,20 +48,6 @@ function hud() {
   $("best").textContent = record ? (mode() === "dash" ? "Best time " + clock(record) : "Best score " + number(record)) : "No record yet";
   $("pause").disabled = !["playing","paused"].includes(state);
   $("pause").textContent = state === "paused" ? "Resume" : "Pause";
-}
-function miniature(id) {
-  const root = document.createElement("span");
-  root.className = "mini";
-  root.setAttribute("aria-hidden","true");
-  const shape = shapes[id];
-  root.style.setProperty("--mw", Math.max(...shape.map(([x])=>x))+1);
-  root.style.setProperty("--mh", Math.max(...shape.map(([,y])=>y))+1);
-  root.style.setProperty("--block","var(--t"+(id%8+1)+")");
-  for (const [x,y] of shape) {
-    const dot = document.createElement("i"); dot.style.gridArea = (y+1)+" / "+(x+1);
-    root.append(dot);
-  }
-  return root;
 }
 function previews() {
   $("held").replaceChildren(held === null ? document.createTextNode("Empty") : miniature(held));
@@ -283,8 +273,11 @@ function draw(dt) {
 }
 function loop(now) {
   const dt=Math.min(65,now-(frameTime||now));frameTime=now;
-  if(state==="playing")simulate(dt,now);
-  draw(dt);
+  if(multiplayer)versus.frame(now);
+  else{
+    if(state==="playing")simulate(dt,now);
+    draw(dt);
+  }
   requestAnimationFrame(loop);
 }
 function keyRows() {
@@ -301,6 +294,7 @@ function keyAction(code) {
   return Object.keys(defaults).find(action=>(overrides[action]?[overrides[action]]:defaults[action]).includes(code));
 }
 document.addEventListener("keydown",event=>{
+  if(multiplayer){versus.key(event);return;}
   if(event.metaKey||event.ctrlKey||event.altKey)return;
   if($("keys").open){
     if(!edit||event.repeat)return;
@@ -319,7 +313,7 @@ document.addEventListener("keydown",event=>{
   event.preventDefault();
   if(!event.repeat)beginInput(event.code,action);
 });
-document.addEventListener("keyup",event=>stopInput(event.code));
+document.addEventListener("keyup",event=>{stopInput(event.code);versus.release(event.code);});
 for(const button of document.querySelectorAll("[data-action]")){
   button.addEventListener("pointerdown",event=>{
     if(event.button!==0)return;
@@ -385,6 +379,22 @@ $("restoreKeys").onclick=()=>{
   for(const key of Object.keys(overrides))delete overrides[key];
   edit=null;save();keyRows();$("keyMessage").textContent="Default bindings restored.";
 };
-window.addEventListener("blur",()=>{input.clear();gesture=null;});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="playing")pause();});
+function selectPlay(twoPlayers){
+  if(multiplayer===twoPlayers)return;
+  if(twoPlayers&&state==="playing")pause();
+  input.clear();gesture=null;multiplayer=twoPlayers;
+  $("solo").hidden=twoPlayers;
+  $("openKeys").hidden=twoPlayers;
+  $("soloTab").setAttribute("aria-pressed",String(!twoPlayers));
+  $("duelTab").setAttribute("aria-pressed",String(twoPlayers));
+  versus.show(twoPlayers);
+}
+$("soloTab").onclick=()=>selectPlay(false);
+$("duelTab").onclick=()=>selectPlay(true);
+window.addEventListener("blur",()=>{input.clear();gesture=null;versus.clear();});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)return;
+  if(multiplayer)versus.suspend();
+  else if(state==="playing")pause();
+});
 ready();requestAnimationFrame(loop);

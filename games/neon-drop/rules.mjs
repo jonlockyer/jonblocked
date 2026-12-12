@@ -55,3 +55,12 @@ export function surge(board, gaps) {
   if (board[0].some(Boolean)) return null;
   return [...board.slice(1), Array.from({length:cols}, (_, index) => gaps.includes(index) ? 0 : 10)];
 }
+
+// Multi-row clears counter incoming debris before attacking the other board.
+export function sendDebris(clears, incoming, rival, nextHole) {
+  const attack=Math.max(0,clears-1), canceled=Math.min(attack,incoming.length);
+  incoming.splice(0,canceled);
+  const sent=Math.min(attack-canceled,Math.max(0,8-rival.length));
+  for(let i=0;i<sent;i++)rival.push(nextHole());
+  return sent;
+}

@@ -1,6 +1,6 @@
 import { Chess } from "./vendor/chess.mjs";
 import { chooseMove } from "./engine.mjs";
-import { levels, ratingKey, readRating, recordRating } from "./rating.mjs";
+import { levels, ratingChange, ratingKey, readRating, recordRating } from "./rating.mjs";
 
 const $ = id=>document.getElementById(id);
 const files="abcdefgh";
@@ -44,7 +44,8 @@ let rating=readRating(), ratingPending=null, ratingError=false;
 let matchId=typeof saved?.match?.id==="string" && /^[a-z0-9-]{10,80}$/.test(saved.match.id)?saved.match.id:null;
 let resigned=Boolean(matchId && saved?.match?.resigned===true);
 let flipped=player==="b", thinking=false, jobId=0, pendingPromotion=null, worker, workerTimer, pendingFen;
-let boardSignature="", focusedSquare="e2", transition, opponentDue;
+let boardSignature="", focusedSquare="e2", opponentDue;
+const moveAnimations=new Set();
 const reduced=matchMedia("(prefers-reduced-motion:reduce)");
 const board=$("board"), promote=$("promotion");
 if(Array.isArray(saved?.moves)&&saved.moves.length<2000){
@@ -80,31 +81,45 @@ function squareAt(i){return files[i%8]+(8-Math.floor(i/8))}
 function opposite(color){return color==="w"?"b":"w"}
 function sideName(color){return color==="w"?"White":"Black"}
 function current(){return mode==="learn"?learn:game}
-function ended(){return resigned||game.isGameOver()}
+function ended(){return resigned||game.isGameOver()||Boolean(matchId&&Object.hasOwn(rating.results,matchId))}
 function playable(){return mode==="learn"?!solved:mode==="compete"&&!thinking&&game.turn()===player&&!ended()}
+const signed = change => (change>0?"+":change<0?"−":"")+Math.abs(change);
 function renderRating(){
+  const opponent=levels[matchLevel];
+  const result=matchId&&rating.results[matchId];
   $("playerElo").textContent=rating.elo;
   $("ratedGames").textContent=rating.games+" rated "+(rating.games===1?"game":"games");
-  $("matchRating").textContent=(matchId?"Rated match":"Casual match")+" · "+levels[matchLevel].name+" ("+levels[matchLevel].elo+" Elo)";
-  const result=matchId && rating.results[matchId];
-  $("ratingDelta").textContent=ratingError?"Couldn’t save this rating. Reopen Chess to retry.":
-    result ? (result.delta>=0?"+":"")+result.delta+" Elo" : ratingPending&&matchId?"Saving rating…":"";
-}
-function settleRating(score) {
-  if(!matchId || Object.hasOwn(rating.results,matchId) || ratingPending===matchId)return;
-  const id=matchId;
-  ratingPending=id;ratingError=false;
-  recordRating(id,levels[matchLevel].elo,score).then(next=>{
-    rating=next;
-  }).catch(()=>{ratingError=true}).finally(()=>{
-    if(ratingPending===id)ratingPending=null;
-    render();
-  });
+  $("peakElo").textContent=rating.peak;
+  $("placement").textContent=rating.games<10?"Placement · "+rating.games+" / 10":"";
+  $("placement").hidden=rating.games>=10;
+  const tally=[0,0,0];
+  for(const value of Object.values(rating.results)){
+    if([1,.5,0].includes(value?.score))tally[(1-value.score)*2]++;
+  }
+  $("ratingRecord").textContent=tally[0]+" W · "+tally[1]+" D · "+tally[2]+" L";
+  $("matchRating").textContent=(matchId?"Rated match":"Casual match")+" · "+opponent.name+" ("+opponent.elo+" Elo)";
+  $("ratingDelta").textContent=ratingError?"Rating needs to be saved.":
+    result?signed(result.delta)+" Elo":ratingPending?"Saving rating…":"";
+  $("ratingDelta").dataset.result=result?.delta>0?"gain":result?.delta<0?"loss":"";
+  $("retryRating").hidden=!ratingError;
+  $("ratingStakes").hidden=!matchId||ended();
+  if(!$("ratingStakes").hidden)for(const [id,score] of [["winElo",1],["drawElo",.5],["lossElo",0]]){
+    $(id).textContent=signed(ratingChange(rating.exact,opponent.elo,score,rating.games));
+  }
 }
 function syncResult(){
-  if(!matchId || !ended())return;
+  if(!matchId||!ended()||Object.hasOwn(rating.results,matchId))return Promise.resolve(true);
+  if(ratingPending)return ratingPending;
   const score=resigned?0:game.isCheckmate()?Number(game.turn()!==player):.5;
-  settleRating(score);
+  ratingError=false;
+  ratingPending=recordRating(matchId,levels[matchLevel].elo,score).then(next=>{
+    rating=next;return true;
+  }).catch(()=>{
+    ratingError=true;return false;
+  }).finally(()=>{
+    ratingPending=null;render();
+  });
+  return ratingPending;
 }
 function moveInput(move){return {from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})}}
 function announce(text){if($("status").textContent!==text)$("status").textContent=text}
@@ -120,6 +135,7 @@ function updateStatus(c){
   if(resigned){announce("You resigned · JonAI wins");return}
   if(c.isCheckmate()){announce((opposite(c.turn())===player?"You win":"JonAI wins")+" by checkmate");return}
   if(c.isDraw()){announce(drawReason(c));return}
+  if(matchId&&Object.hasOwn(rating.results,matchId)){announce("Rated match already completed");return}
   if(thinking){announce("JonAI is thinking…");return}
   announce((c.turn()===player?"Your move":"JonAI’s move")+" · "+sideName(c.turn())+(c.isCheck()?" is in check":" to move"));
 }
@@ -153,7 +169,9 @@ function history(c){
   chart.replaceChildren(...Array.from({length:Math.ceil(moves.length/2)},(_,index)=>{
     const row=document.createElement("div");row.className="move-row";
     for(const value of [String(index+1)+".",moves[index*2],moves[index*2+1]??""]){
-      const cell=document.createElement("span");cell.textContent=value;row.append(cell);
+      const cell=document.createElement("span");cell.textContent=value;
+      if(index===Math.ceil(moves.length/2)-1&&row.children.length===(moves.length%2?1:2))cell.className="latest-move";
+      row.append(cell);
     }
     return row;
   }));
@@ -163,7 +181,7 @@ function render(){
   if(mode==="online")return;
   const c=current(), signature=flipped?"black":"white";
   if(boardSignature!==signature){createBoard();boardSignature=signature}
-  const moves=c.history({verbose:true}), last=moves.at(-1);
+  const moves=c.history({verbose:true}), last=moves.at(-1), inCheck=c.isCheck();
   const destinations=new Map(selected&&playable()?c.moves({square:selected,verbose:true}).map(m=>[m.to,m]):[]);
   const hint=mode==="learn"&&hintShown&&!solved?lessons[lessonIndex].move:[];
   for(const button of board.children){
@@ -175,7 +193,7 @@ function render(){
     }
     button.classList.toggle("last",sq===last?.from||sq===last?.to);
     button.classList.toggle("selected",sq===selected);
-    button.classList.toggle("checked",piece?.type==="k"&&piece.color===c.turn()&&c.isCheck());
+    button.classList.toggle("checked",piece?.type==="k"&&piece.color===c.turn()&&inCheck);
     button.classList.toggle("hint",hint.slice(0,2).includes(sq));
     button.classList.toggle("target",destinations.has(sq)&&!destinations.get(sq).captured);
     button.classList.toggle("capture",Boolean(destinations.get(sq)?.captured));
@@ -184,6 +202,7 @@ function render(){
   }
   const top=flipped?"w":"b",bottom=opposite(top);
   for(const [where,color] of [["top",top],["bottom",bottom]]){
+    $(where+"Name").closest(".player").toggleAttribute("data-turn",c.turn()===color && (mode==="learn"?!solved:!ended()));
     $(where+"Name").textContent=mode==="learn"?(color==="w"?"You":"Practice position"):(color===player?"You":"JonAI");
     $(where+"Side").textContent=sideName(color)+(mode==="compete"?" · "+(color===player?rating.elo:levels[matchLevel].elo)+" Elo":"");
     $(where+"Avatar").textContent=color===player||mode==="learn"?"♟":"♞";
@@ -206,27 +225,41 @@ function render(){
     $("nextLesson").disabled=lessonIndex===lessons.length-1||!solved;
   }
 }
+function square(name){return board.querySelector('[data-square="'+name+'"]')}
+function playAnimation(element,frames,duration,cleanup=()=>{}) {
+  if(!element?.animate)return;
+  const animation=element.animate(frames,{duration,easing:"cubic-bezier(.24,.77,.28,1)"});
+  moveAnimations.add(animation);
+  animation.oncancel=animation.onfinish=()=>{moveAnimations.delete(animation);cleanup()};
+}
 function animateMove(move){
   if(!motionOK())return;
-  const source=board.querySelector('[data-square="'+move.from+'"]');
-  const target=board.querySelector('[data-square="'+move.to+'"]');
-  const art=target?.querySelector(".piece");
-  if(!source||!art?.animate)return;
-  const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
-  transition?.cancel();
-  transition=art.animate([{transform:"translate("+(a.x-b.x)+"px,"+(a.y-b.y)+"px)",zIndex:5},{transform:"translate(0,0)",zIndex:5}],{duration:190,easing:"cubic-bezier(.2,.75,.2,1)"});
-  target.classList.add("in-motion");
-  const finish=()=>target.classList.remove("in-motion");
-  transition.onfinish=finish;
-  transition.oncancel=finish;
+  function slide(from,to,isKnight=false){
+    const source=square(from), target=square(to), piece=target?.querySelector(".piece");
+    if(!source||!piece)return;
+    const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
+    const x=a.x-b.x,y=a.y-b.y;
+    target.classList.add("in-motion");
+    playAnimation(piece,[
+      {transform:"translate("+x+"px,"+y+"px)"},
+      {transform:"translate("+x*.49+"px,"+(y*.49-(isKnight?7:2))+"px) scale(1.07)",offset:.49},
+      {transform:"none"},
+    ],215+Math.min(90,Math.hypot(x,y)*.22),()=>target.classList.remove("in-motion"));
+  }
+  slide(move.from,move.to,move.piece==="n");
   if(move.isKingsideCastle()||move.isQueensideCastle()){
     const rank=move.to[1], long=move.to[0]==="c";
-    const rook=board.querySelector('[data-square="'+(long?"d":"f")+rank+'"] .piece');
-    const from=board.querySelector('[data-square="'+(long?"a":"h")+rank+'"]');
-    if(rook?.animate&&from){
-      const offset=from.getBoundingClientRect().x-rook.parentElement.getBoundingClientRect().x;
-      rook.animate([{transform:"translateX("+offset+"px)"},{transform:"none"}],{duration:190,easing:"ease-out"});
-    }
+    slide((long?"a":"h")+rank,(long?"d":"f")+rank);
+  }
+  if(move.captured){
+    const target=square(move.isEnPassant()?move.to[0]+move.from[1]:move.to);
+    const captured=pieceArt(move.captured,opposite(move.color));
+    captured.classList.add("captured-echo");target.append(captured);
+    playAnimation(captured,[{opacity:.72,transform:"none"},{opacity:0,transform:"translateY(-15px) scale(.65)"}],250,()=>captured.remove());
+  }
+  if(move.promotion||current().isCheck()){
+    const target=move.promotion?square(move.to):board.querySelector(".checked");
+    if(target)playAnimation(target,[{filter:"brightness(1)"},{filter:"brightness(1.34)"},{filter:"brightness(1)"}],390);
   }
 }
 function commit(candidate){
@@ -246,6 +279,7 @@ function commit(candidate){
   }
   selected=null;hintShown=false;
   const hadFocus=board.contains(document.activeElement);
+  for(const animation of moveAnimations)animation.cancel();
   render();focusSquare(move.to,hadFocus);animateMove(move);
   if(mode==="compete"){save();syncResult();scheduleOpponent()}
 }
@@ -356,7 +390,8 @@ function newGame(){
   save();render();scheduleOpponent();
 }
 
-$("newGame").onclick=()=>{
+$("newGame").onclick=async()=>{
+  if(ended()&&!(await syncResult()))return;
   if(game.history().length&&!ended()){
     const forfeit=matchId&&game.history({verbose:true}).some(move=>move.color===player);
     $("confirmCopy").textContent=forfeit?"Replacing this rated match counts as a resignation.":"Your current match will be replaced.";
@@ -365,13 +400,15 @@ $("newGame").onclick=()=>{
   else newGame();
 };
 $("cancelNew").onclick=()=>$("confirm").close();
-$("confirmNew").onclick=()=>{
+$("confirmNew").onclick=async()=>{
   $("confirm").close();
-  if(matchId&&!ended()&&game.history({verbose:true}).some(move=>move.color===player)) {
-    resigned=true;save();syncResult();
+  if(matchId&&!ended()&&game.history({verbose:true}).some(move=>move.color===player)){
+    cancelOpponent();resigned=true;selected=null;save();render();
+    if(!(await syncResult()))return;
   }
   newGame();
 };
+$("retryRating").onclick=()=>syncResult();
 $("resign").onclick=()=>{if(matchId && !ended())$("resignDialog").showModal()};
 $("cancelResign").onclick=()=>$("resignDialog").close();
 $("confirmResign").onclick=()=>{
@@ -400,8 +437,18 @@ $("nextLesson").onclick=()=>{if(solved&&lessons[lessonIndex+1]){lessonIndex++;lo
 $("onlineBack").onclick=()=>changeMode("compete");
 document.querySelectorAll("[data-mode]").forEach(button=>button.onclick=()=>changeMode(button.dataset.mode));
 window.addEventListener("storage",event=>{
-  if(event.key===prefsKey||event.key===null)appearance();
-  if(event.key===ratingKey||event.key===null){rating=readRating();render()}
+  if(event.key===prefsKey||event.key===null){
+    appearance();
+    if(!motionOK())for(const animation of moveAnimations)animation.cancel();
+  }
+  if(event.key===ratingKey||event.key===null){
+    rating=readRating();
+    if(matchId&&Object.hasOwn(rating.results,matchId))cancelOpponent();
+    render();
+  }
+});
+reduced.addEventListener("change",()=>{
+  if(!motionOK())for(const animation of moveAnimations)animation.cancel();
 });
 if(!saved)save();
 appearance();syncResult();render();scheduleOpponent();

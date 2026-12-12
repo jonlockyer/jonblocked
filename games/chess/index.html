@@ -8,8 +8,8 @@
 <link rel="icon" href="../../jb-mark.png" type="image/png">
 <link rel="apple-touch-icon" href="../../logo.png">
 <link rel="stylesheet" href="../../site-navigation.css">
-<link rel="stylesheet" href="chess.css">
-<script type="module" src="chess.mjs"></script>
+<link rel="stylesheet" href="chess.css?v=clubhouse">
+<script type="module" src="chess.mjs?v=clubhouse"></script>
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -30,18 +30,26 @@
 <section class="panel" aria-label="Chess controls">
 <div class="state"><span class="state-dot" aria-hidden="true"></span><strong id="status" role="status">Loading board…</strong></div>
 <div id="competeControls">
-<div class="rating-card">
-<div><small>Your local Elo</small><strong id="playerElo">1000</strong></div>
-<div><span id="ratedGames">0 rated games</span><b id="ratingDelta" aria-live="polite"></b></div>
-</div>
+<section class="match-card" aria-label="Match setup">
+<div class="section-heading"><h2>Match setup</h2><p class="rating-note" id="matchRating"></p></div>
 <div class="settings"><label>JonAI level for next game<select id="level"></select></label><label>Play as<select id="side"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select></label></div>
 <label class="rated-toggle"><input id="rated" type="checkbox" checked> Rate the next match</label>
-<p class="rating-note" id="matchRating"></p>
 <div class="buttons"><button class="primary" type="button" id="newGame">New game</button><button type="button" id="undo">Undo turn</button><button type="button" id="resign" hidden>Resign</button></div>
-<details class="rating-help"><summary>How Elo works</summary><p>Play rated matches against JonAI to move up or down from 1000. Difficulty ratings are estimates for Jonblocked. Your rating is saved in this browser. Casual games allow undo and leave your Elo as it was.</p></details>
-<h2>Move history</h2>
+</section>
+<section class="rating-card" aria-label="Your chess rating">
+<div class="rating-overview">
+<div><small>Your Elo</small><strong id="playerElo">1000</strong></div>
+<div class="rating-meta"><b id="ratingDelta" aria-live="polite"></b><span id="placement"></span><span id="ratedGames">0 rated games</span></div>
+</div>
+<div class="rating-summary"><span id="ratingRecord">0 W · 0 D · 0 L</span><span>Peak <b id="peakElo">1000</b></span></div>
+<div class="rating-stakes" id="ratingStakes"><span>Win <b id="winElo"></b></span><span>Draw <b id="drawElo"></b></span><span>Loss <b id="lossElo"></b></span></div>
+<button type="button" id="retryRating" hidden>Retry rating save</button>
+<details class="rating-help"><summary>How Elo works</summary><p>Your local rating starts at 1000. It moves faster during your first 10 rated games. JonAI ratings are estimates. Casual games allow undo. Rated matches count wins, draws, and losses once.</p></details>
+</section>
+<section class="history-card" aria-label="Notation">
+<div class="section-heading"><h2>Move history</h2><button type="button" id="copy">Copy PGN</button></div>
 <div id="moves" class="moves" aria-label="Move history"></div>
-<div class="buttons"><button type="button" id="copy">Copy PGN</button></div>
+</section>
 </div>
 <div id="learnControls" hidden>
 <label class="lesson-picker">Lesson<select id="lesson"></select></label>

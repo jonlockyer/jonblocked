@@ -60,4 +60,54 @@ dialog{color:var(--ink);border:1px solid var(--line);border-radius:15px;backgrou
 .square.in-motion{z-index:2}
 
 .rating-card{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;padding:10px 13px;border:1px solid var(--line,#ffffff24);border-radius:14px;background:linear-gradient(120deg,#ffffff11,transparent)}
-.rating-card div{display:grid;gap:2px}.rating-card strong{font-size:30px;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}.rating-card b{color:var(--accent);text-align:right}.rating-card span,.rating-note,.rating-help p{font-size:12px;color:var(--muted)}.rated-toggle{display:flex;align-items:center;gap:8px;margin-top:7px}.rated-toggle input{accent-color:var(--accent);width:18px;height:18px}.rating-note{margin-top:7px}.rating-help{margin-block:9px}
+.rating-overview>div{display:grid;gap:2px}.rating-card strong{font-size:30px;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}.rating-card b{color:var(--accent);text-align:right}.rating-card span,.rating-note,.rating-help p{font-size:12px;color:var(--muted)}.rated-toggle{display:flex;align-items:center;gap:8px;margin-top:7px}.rated-toggle input{accent-color:var(--accent);width:18px;height:18px}.rating-note{margin-top:7px}.rating-help{margin-block:9px}
+main{width:min(1170px,calc(100% - 34px))}
+.mast{margin-bottom:20px}
+.mast h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.07em}
+.player{padding:6px 10px;border:1px solid transparent;border-radius:13px}
+.player[data-turn]{border-color:color-mix(in srgb,var(--accent) 44%,var(--line));background:color-mix(in srgb,var(--panel) 92%,var(--accent));box-shadow:inset 3px 0 var(--accent)}
+.player[data-turn] .avatar{color:var(--on);background:var(--accent)}
+.avatar{flex:none}
+.captured{min-width:0;overflow-wrap:anywhere}
+.board-frame{border-radius:17px;background:linear-gradient(145deg,#ffffff26,transparent 42%,#0005),var(--rim);box-shadow:0 21px 48px #0007,inset 0 1px #ffffff52,inset 0 -3px #0004}
+.square{background:linear-gradient(153deg,#fff2,transparent 58%,#20121f10),var(--light)}
+.square.dark{background:linear-gradient(153deg,#fff1,transparent 57%,#20121f19),var(--dark)}
+#board button.square:hover:not(:disabled){filter:brightness(1.07)}
+.square.in-motion{z-index:4}
+.square .captured-echo{position:absolute;inset:9%;z-index:0}
+.square.target::after,.square.capture::after{animation:hint-in .2s ease-out both}
+@keyframes hint-in{from{opacity:0;scale:.76}}
+.state{padding:11px 13px;border-radius:13px;margin-bottom:10px}
+#competeControls{display:grid;gap:10px}
+.match-card,.rating-card,.history-card{padding:12px;margin:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--page) 74%,var(--panel))}
+.section-heading,.rating-overview,.rating-summary,.rating-stakes{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.section-heading{margin-bottom:8px;flex-wrap:wrap}
+.section-heading h2{font-size:15px}
+.section-heading .rating-note{margin:0}
+.match-card .settings{grid-template-columns:minmax(0,1.72fr) minmax(94px,1fr)}
+.match-card .buttons{margin-bottom:0}
+.rating-card{display:grid;gap:9px;background:radial-gradient(ellipse at 2% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 68%),var(--page)}
+.rating-card [data-result=gain]{color:#a6e2b6}
+.rating-card [data-result=loss]{color:#ffadae}
+.rating-card .rating-meta{text-align:right}
+.rating-summary,.rating-stakes{padding-top:7px;border-top:1px solid var(--line)}
+.rating-stakes b{margin-left:3px}
+.rating-help{margin:0;padding-top:6px}
+.rating-help summary{font-size:12px;margin:0;color:var(--muted)}
+.rating-help p{padding-top:7px}
+.history-card #copy{min-height:31px;padding:3px 9px;font-size:12px}
+.move-row .latest-move{color:var(--accent);font-weight:750}
+@media(min-width:850px){
+  main{padding-top:25px}
+  .layout{grid-template-columns:minmax(0,1.22fr) minmax(330px,.83fr);gap:clamp(20px,3.9vw,48px)}
+  .arena{max-width:min(650px,calc(100dvh - 151px));margin:0 0 0 auto}
+  .layout>.panel{position:sticky;top:12px}
+  .moves{height:115px}
+}
+@media(max-width:730px){
+  main{width:calc(100% - 20px)}
+  .mast{margin-bottom:12px}
+  .layout>.panel{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.square.target::after,.square.capture::after{animation:none}}
+:root[data-motion=reduced] .square::after{animation:none}

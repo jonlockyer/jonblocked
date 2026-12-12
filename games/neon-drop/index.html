@@ -6,13 +6,13 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="drop.css">
+<link rel="stylesheet" href="drop.css?v=duel">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden><nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Tetris</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav></header>
 <main>
-<header class="mast"><div><h1>Tetris</h1><p>Stack falling shapes and clear full rows.</p></div><button id="openKeys" type="button">Controls</button></header>
-<div class="layout">
+<header class="mast"><div><h1>Tetris</h1><p>Stack falling shapes and clear full rows.</p></div><div class="drop-tools"><div class="drop-tabs" role="group" aria-label="Play type"><button id="soloTab" type="button" aria-pressed="true">Solo</button><button id="duelTab" type="button" aria-pressed="false">2 Players</button></div><button id="openKeys" type="button">Controls</button></div></header>
+<div class="layout" id="solo">
 <section class="stage" aria-label="Falling blocks playfield">
 <canvas id="field" width="330" height="600" tabindex="0" aria-label="Falling blocks board. Open Controls for keyboard shortcuts and gestures."></canvas>
 <div class="overlay" id="overlay"><h2 id="headline">Tetris</h2><p id="message">Choose a mode, then start a run.</p><button type="button" class="primary" id="overlayAction">Start</button></div>
@@ -28,10 +28,21 @@
 <p id="modeInfo" class="muted"></p><p id="best" class="muted"></p>
 </aside>
 </div>
+<section id="duel" aria-label="Two-player Tetris" hidden>
+<div class="duel-toolbar"><strong id="duelRound">Local versus</strong><button id="duelPause" type="button" disabled>Pause</button></div>
+<div id="duelPlayers"></div>
+<div class="duel-keys">
+  <p><strong>Player 1</strong> A/D move · W/Q rotate · S soft drop · F hard drop · E hold</p>
+  <p><strong>Player 2</strong> ←/→ move · ↑/. rotate · ↓ soft drop · / hard drop · Right Shift hold</p>
+</div>
+<div class="overlay duel-overlay" id="duelOverlay" role="group" aria-labelledby="duelTitle">
+<div><h2 id="duelTitle" aria-live="polite"></h2><p id="duelMessage"></p><button type="button" id="duelStart" class="primary">Start match</button></div>
+</div>
+</section>
 <p id="status" class="sr" role="status"></p>
 </main>
 <dialog id="keys" aria-labelledby="keysTitle"><h2 id="keysTitle">Controls</h2><p class="muted">Tap a binding to set a custom key. On the board, tap to rotate, swipe sideways to move, swipe down to drop faster, or swipe up to hard drop.</p><div id="keyList" class="key-list"></div><p id="keyMessage" role="status"></p><form class="actions" method="dialog"><button type="button" id="restoreKeys">Restore defaults</button><button type="button" class="primary" id="doneKeys">Done</button></form></dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Start a new run?</h2><p>Your current board will be cleared.</p><form method="dialog" class="actions"><button type="button" value="cancel" autofocus>Keep playing</button><button type="button" value="start" class="primary">Start new run</button></form></dialog>
-<script type="module" src="drop.mjs?v=title"></script>
+<script type="module" src="drop.mjs?v=duel"></script>
 </body>
 </html>
