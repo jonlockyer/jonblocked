@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="slope.css?v=fullscreen">
+<link rel="stylesheet" href="slope.css?v=race-hud">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -56,14 +56,6 @@
 <canvas class="sky" width="640" height="480" aria-hidden="true"></canvas>
 <div class="boost-flare" aria-hidden="true"></div>
 <canvas id="course" tabindex="0" aria-label="3D course. Use the left and right arrows or A and D to steer."></canvas>
-<div class="pilot" id="leftPilot" hidden><strong>Player 1</strong><span>A / D</span></div>
-<div class="race-hud">
-<div class="race-stat"><span>Distance</span><strong id="distance">0.000 mi</strong></div>
-<div class="race-stat"><span>Speed</span><strong id="speed">0 MPH</strong></div>
-<div class="race-stat"><span>Crystals</span><strong id="crystals">0</strong></div>
-</div>
-<div class="route" hidden id="trialProgress"><progress value="0" max="1296" aria-label="Run progress"></progress><span id="clock">0:00.00</span></div>
-<div class="world-hud" id="worldHud" aria-hidden="true"><span id="world">Sky Ridge</span></div>
 <p class="event-note" id="eventNote" aria-hidden="true"></p>
 <div class="boost-banner" id="boostBanner" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
 <div class="steering" aria-label="Touch steering">
@@ -75,13 +67,6 @@
 <canvas class="sky" width="640" height="480" aria-hidden="true"></canvas>
 <div class="boost-flare" aria-hidden="true"></div>
 <canvas id="rivalCourse" tabindex="-1" aria-label="Player 2 course. Use the left and right arrow keys."></canvas>
-<div class="pilot"><strong>Player 2</strong><span>← / →</span></div>
-<div class="race-hud">
-<div class="race-stat"><span>Distance</span><strong id="rivalDistance">0.000 mi</strong></div>
-<div class="race-stat"><span>Speed</span><strong id="rivalSpeed">0 MPH</strong></div>
-<div class="race-stat rival-crystals"><span>Crystals</span><strong id="rivalCrystals">0</strong></div>
-</div>
-<div class="world-hud" id="rivalWorldHud" aria-hidden="true"><span id="rivalWorld">Sky Ridge</span></div>
 <p class="event-note" id="rivalEvent" aria-hidden="true"></p>
 <div class="boost-banner" id="rivalBoost" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
 <div class="steering" aria-label="Player 2 touch steering">
@@ -90,6 +75,32 @@
 </div>
 </div>
 </div>
+<template id="raceDashboard">
+<section class="race-hud" aria-label="Run dashboard">
+  <header class="hud-header">
+    <div class="hud-heading"><span class="hud-mode"></span><kbd class="hud-keys" hidden></kbd></div>
+    <div class="world-hud"><span class="hud-world"></span></div>
+  </header>
+  <div class="hud-instruments">
+    <div class="hud-speed">
+      <div class="hud-dial">
+        <div class="hud-arc" aria-hidden="true"></div>
+        <div class="hud-reading"><span class="hud-label">Speed</span><strong class="hud-velocity"><span class="hud-speed-value">0</span> <span class="hud-unit">MPH</span></strong></div>
+      </div>
+      <div class="hud-peak"><span>Peak</span> <strong>0</strong></div>
+    </div>
+    <dl class="hud-stats">
+      <div><dt>Distance</dt><dd class="hud-distance">0.000 mi</dd></div>
+      <div><dt>Crystals</dt><dd class="hud-crystals">0</dd></div>
+    </dl>
+  </div>
+  <div class="hud-route">
+    <div class="hud-route-top"><span class="hud-target"></span><strong class="hud-clock">0:00.00</strong></div>
+    <progress value="0" max="1" aria-label="Run progress"></progress>
+  </div>
+  <div class="hud-boost" hidden><span>Boost</span><div></div><strong></strong></div>
+</section>
+</template>
 <button type="button" id="slopeFullscreen" aria-pressed="false">Fullscreen</button>
 <button type="button" id="pause" aria-label="Pause run" disabled>Pause</button>
 <div class="race-overlay" id="screen" hidden>
@@ -97,6 +108,12 @@
 <p class="run-caption" id="runCaption">Downhill arcade</p>
 <h1 id="runTitle">JB Slope</h1>
 <p id="runMessage">Race across broken bridges and banked turns through six changing worlds.</p>
+<dl class="run-summary" id="runSummary" hidden>
+<div><dt>Distance</dt><dd id="summaryDistance"></dd></div>
+<div><dt>Peak speed</dt><dd id="summarySpeed"></dd></div>
+<div><dt>Time</dt><dd id="summaryTime"></dd></div>
+<div><dt>Crystals</dt><dd id="summaryCrystals"></dd></div>
+</dl>
 <div class="duel-result" id="duelResult" hidden>
 <div><span>Player 1</span><strong id="leftResult"></strong></div>
 <div><span>Player 2</span><strong id="rightResult"></strong></div>
@@ -163,6 +180,6 @@
   <div id="shopCatalog" class="shop-catalog" aria-label="Shop items"></div>
 </div>
 </dialog>
-<script type="module" src="slope.mjs?v=fullscreen"></script>
+<script type="module" src="slope.mjs?v=race-hud"></script>
 </body>
 </html>

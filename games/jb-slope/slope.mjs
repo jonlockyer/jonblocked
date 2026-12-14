@@ -1,10 +1,10 @@
 import {$,appearance,clamp} from "../arcade-studio.mjs";
 import {setupFullscreen} from "./fullscreen.mjs";
-import {createRun,duelResult,finishDistance,modes,rushSeconds,step,trialEnd} from "./track.mjs?v=bazaar";
+import {createRun,duelResult,finishDistance,modes,rushSeconds,speedCap,step,trialEnd} from "./track.mjs?v=race-hud";
 import {createScene} from "./scene.mjs?v=bazaar";
 import {createLobby} from "./lobby.mjs?v=bazaar";
 import {backgrounds,readProfile,saveKey,selectCosmetic,skins,updateProfile} from "./profile.mjs?v=bazaar";
-import {sceneryFor,worldAt} from "./worlds.mjs?v=bazaar";
+import {sceneryFor,worldAt,worlds} from "./worlds.mjs?v=bazaar";
 import {drawBackdrop} from "../arcade-backdrop.mjs?v=bazaar";
 import {createShop} from "./shop.mjs";
 import {drawWeather,effectFor} from "./effects.mjs";
@@ -13,12 +13,24 @@ import {formatDistance,graphicsPresets} from "./visuals.mjs";
 const theme=appearance(), race=$("race");
 const gameSettings=$("gameSettings"), shop=$("shop");
 const views=[
-  {id:"left", root:$("leftView"), field:$("course"), world:$("world"), worldHud:$("worldHud"),
-    note:$("eventNote"), banner:$("boostBanner"), distance:$("distance"), speed:$("speed"), crystals:$("crystals")},
-  {id:"right", root:$("rightView"), field:$("rivalCourse"), world:$("rivalWorld"), worldHud:$("rivalWorldHud"),
-    note:$("rivalEvent"), banner:$("rivalBoost"), distance:$("rivalDistance"), speed:$("rivalSpeed"), crystals:$("rivalCrystals")},
+  {id:"left", root:$("leftView"), field:$("course"), note:$("eventNote"), banner:$("boostBanner"), keys:"A / D"},
+  {id:"right", root:$("rightView"), field:$("rivalCourse"), note:$("rivalEvent"), banner:$("rivalBoost"), keys:"← / →"},
 ];
-for(const view of views){
+const modeNames=new Map([...$("gameModes").querySelectorAll("[data-mode]")].map(button=>[
+  button.dataset.mode,button.querySelector("strong").textContent,
+]));
+for(const [i,view] of views.entries()){
+  const dashboard=$("raceDashboard").content.firstElementChild.cloneNode(true);
+  view.root.append(dashboard);
+  view.dashboard=dashboard;
+  view.readout=Object.fromEntries([
+    "mode","keys","world","speed-value","unit","distance","crystals","target","clock","boost",
+  ].map(name=>[name,dashboard.querySelector(".hud-"+name)]));
+  view.worldHud=dashboard.querySelector(".world-hud");
+  view.peak=dashboard.querySelector(".hud-peak strong");
+  view.progress=dashboard.querySelector("progress");
+  view.player="Player "+(i+1);
+  view.readout.keys.textContent=view.keys;
   view.buttons=[...view.root.querySelectorAll("[data-steer]")];
   view.pressed=new Map();
   view.sky=view.root.querySelector(".sky").getContext("2d");
@@ -66,6 +78,20 @@ const duration=time=>{
   return Math.floor(n/6000)+":"+String(Math.floor(n/100)%60).padStart(2,"0")+"."+String(n%100).padStart(2,"0");
 };
 
+const speedValue=n=>Math.round(n*($("speedUnit").value==="kmh"?3.6:2.236936));
+const speedUnit=()=>$("speedUnit").value==="kmh"?"KM/H":"MPH";
+function write(node,value){
+  const text=String(value);
+  if(node.textContent!==text)node.textContent=text;
+}
+function updateSummary(){
+  const run=left.game;
+  $("summaryDistance").textContent=distance(run.z);
+  $("summarySpeed").textContent=speedValue(run.peakSpeed)+" "+speedUnit();
+  $("summaryTime").textContent=duration(run.elapsed);
+  $("summaryCrystals").textContent=run.orbCount.toLocaleString();
+}
+
 function wallet(){
   $("wallet").textContent=profile.balance.toLocaleString();
   const skin=skins[profile.equipped];
@@ -100,7 +126,8 @@ function environment(view,world,animate=false){
   const old=view.backdrop;
   view.backdrop=sceneryFor(world);
   view.previousBackdrop=animate?old:null;
-  view.world.textContent=world.name;
+  view.readout.world.textContent=world.name;
+  view.nextWorld=worlds[worlds.indexOf(world)+1];
   view.root.dataset.world=world.id;
   const label=view.worldHud;
   label.classList.remove("arrived");
@@ -111,6 +138,10 @@ function environment(view,world,animate=false){
 }
 function reset(view,run){
   view.game=run;
+  view.readout.mode.textContent=run.mode==="duel"?view.player:modeNames.get(run.mode);
+  view.readout.keys.hidden=run.mode!=="duel";
+  view.dashboard.setAttribute("aria-label",run.mode==="duel"?view.player+" dashboard":"Run dashboard");
+  view.boostSpan=0;
   view.effects=[];
   view.noticeUntil=0;
   view.trailTime=0;
@@ -123,22 +154,39 @@ function reset(view,run){
 }
 function hud(){
   for(const view of activeViews()){
-    const run=view.game;
-    const metric=$("speedUnit").value==="kmh";
-    view.distance.textContent=distance(run.z);
-    view.speed.textContent=Math.round(run.speed*(metric?3.6:2.236936))+(metric?" KM/H":" MPH");
-    view.crystals.textContent=run.orbCount;
+    const run=view.game, readout=view.readout;
+    write(readout.distance,distance(run.z));
+    write(readout["speed-value"],speedValue(run.speed));
+    write(readout.unit,speedUnit());
+    write(view.peak,speedValue(run.peakSpeed));
+    write(readout.crystals,run.orbCount.toLocaleString());
+    view.dashboard.style.setProperty("--speed-sweep",(clamp(run.speed/speedCap(run.mode),0,1)*270).toFixed(1)+"deg");
+
+    const courseLength=finishDistance[run.mode], countdown=run.mode==="rush";
+    const untilNext=view.nextWorld?view.nextWorld.start-run.z:0;
+    const target=countdown?"Time left":courseLength?distance(Math.max(0,courseLength-run.z))+" to finish":
+      untilNext>0?"Next biome · "+distance(untilNext):"Run time";
+    write(readout.target,target);
+    write(readout.clock,countdown?Math.max(0,rushSeconds-run.elapsed).toFixed(1)+" s":duration(run.elapsed));
+    view.progress.hidden=!countdown&&!courseLength;
+    if(!view.progress.hidden){
+      view.progress.max=countdown?rushSeconds:courseLength;
+      view.progress.value=countdown?Math.max(0,rushSeconds-run.elapsed):run.z;
+      view.progress.setAttribute("aria-label",countdown?"Time remaining":"Course progress");
+    }
+    view.dashboard.toggleAttribute("data-low-time",countdown&&rushSeconds-run.elapsed<=10);
+    readout.boost.hidden=run.boostTime<=0||Boolean(run.result);
+    view.boostSpan=run.boostTime>0?Math.max(view.boostSpan,run.boostTime):0;
+    if(!readout.boost.hidden){
+      readout.boost.style.setProperty("--boost-left",(100*run.boostTime/view.boostSpan).toFixed(0)+"%");
+      write(readout.boost.lastElementChild,run.boostTime.toFixed(1)+" s");
+    }
+
     if(state==="playing"&&!view.noticeUntil){
       const {part,s}=run.track.surface(run.z),gap=part.gap;
-      const text=gap&&gap.start-s>0&&gap.start-s<32?"Launch ramp ahead":"";
-      if(view.note.textContent!==text)view.note.textContent=text;
+      write(view.note,gap&&gap.start-s>0&&gap.start-s<32?"Launch ramp ahead":"");
     }
   }
-  const countdown=mode==="rush", run=left.game;
-  const progress=$("trialProgress").querySelector("progress");
-  $("clock").textContent=countdown?Math.max(0,Math.ceil(rushSeconds-run.elapsed))+" s":duration(run.elapsed);
-  progress.max=countdown?rushSeconds:finishDistance[mode]??trialEnd;
-  progress.value=countdown?run.elapsed:run.z;
 }
 function updateOverlay(title,caption,message,action){
   $("runTitle").textContent=title;
@@ -151,6 +199,8 @@ function updateOverlay(title,caption,message,action){
   $("pauseSettings").hidden=state!=="paused";
   $("backHome").hidden=state==="unavailable";
   $("duelResult").hidden=state!=="finished"||right.root.hidden;
+  $("runSummary").hidden=!right.root.hidden||state==="unavailable";
+  if(!$("runSummary").hidden)updateSummary();
   $("start").disabled=state==="unavailable";
   views.forEach(view=>view.buttons.forEach(button=>button.disabled=true));
 }
@@ -166,7 +216,6 @@ function modeInfo(){
   const parts=[headline,oldBest,record.crystals?"Best crystals "+record.crystals:""].filter(Boolean);
   $("record").textContent=parts.join(" · ");
   $("record").hidden=!$("record").textContent;
-  $("trialProgress").hidden=!courseLength&&mode!=="rush";
   $("trialCourseLength").textContent=distance(trialEnd);
 }
 function clearSteer(){
@@ -179,7 +228,6 @@ function clearSteer(){
 function showDuel(show){
   race.toggleAttribute("data-duel",show);
   right.root.hidden=!show;
-  $("leftPilot").hidden=!show;
   left.field.setAttribute("aria-label",show?"Player 1 course. Use A and D to steer.":"3D course. Use A and D or the arrow keys to steer.");
 }
 function home(){
@@ -213,8 +261,8 @@ function begin(rematch=false){
 }
 function pause(){
   if(state!=="playing")return;
-  setState("paused");clearSteer();
-  const text=right.root.hidden?distance(left.game.z)+" covered":"Both players are paused.";
+  setState("paused");clearSteer();hud();
+  const text=right.root.hidden?"Resume when you’re ready.":"Both players are paused.";
   updateOverlay("Paused","JB Slope",text,"Resume");
   $("start").focus({preventScroll:true});
 }
@@ -226,7 +274,7 @@ function finish(winner){
     caption="2 Players";
     message=winner==="tie"?"Both runs ended together.":"Last ball rolling wins.";
     for(const view of views){
-      $(view.id+"Result").textContent=duration(view.game.elapsed)+" · "+distance(view.game.z);
+      $(view.id+"Result").textContent=duration(view.game.elapsed)+" · "+distance(view.game.z)+" · "+speedValue(view.game.peakSpeed)+" "+speedUnit();
     }
   }else{
     const record=profile.best[run.mode],finished=run.result==="finish";
@@ -240,7 +288,7 @@ function finish(winner){
     }).then(modeInfo);
     title=finished?(run.mode==="desert"?"Dune Rally complete":"Trial complete"):run.result==="time"?"Time’s up":run.result==="crash"?"Run ended":run.result==="hole"?"Fell through the track":"Off the track";
     caption=newRecord?"New personal best":"JB Slope";
-    message=(finished?duration(run.elapsed):distance(run.z))+" · "+run.orbCount+(run.orbCount===1?" crystal":" crystals");
+    message=modeNames.get(run.mode);
   }
   clearSteer();hud();setState("finished");
   for(const view of activeViews()){
@@ -248,7 +296,8 @@ function finish(winner){
     if(view.game.result==="crash")burst(view,"hazard",27);
   }
   updateOverlay(title,caption,message,winner?"Rematch":"Run again");
-  $("announce").textContent=title+". "+message;
+  $("announce").textContent=winner?title+". "+message:
+    title+". "+distance(run.z)+", "+run.orbCount+(run.orbCount===1?" crystal.":" crystals.");
   $("start").focus({preventScroll:true});
   tone(winner||run.result==="finish"?550:112,.26,"triangle");
 }
@@ -485,7 +534,7 @@ $("openShop").onclick=()=>{
 $("pauseSettings").onclick=()=>gameSettings.showModal();
 function refreshDisplay(){
   hud();modeInfo();
-  if(state==="paused"&&right.root.hidden)$("runMessage").textContent=distance(left.game.z)+" covered";
+  if(!$("runSummary").hidden&&state!=="home")updateSummary();
 }
 for(const id of displaySettings)$(id).onchange=()=>{
   const value=$(id).value;

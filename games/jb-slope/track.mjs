@@ -8,6 +8,7 @@ export const desertEnd = span * 9;
 export const rushSeconds = 45;
 export const finishDistance = {trial:trialEnd,desert:desertEnd};
 export const descentSpeedCap = 96; // meters per second
+export const speedCap = mode => mode==="practice"?32:descentSpeedCap;
 export const trialSpeedVersion = 2;
 export const modes = {
   descent: "Build speed on a long descent with broken decks and tighter turns.",
@@ -127,7 +128,7 @@ export function obstacleX(obstacle,time) {
 }
 export function createRun(mode, seed) {
   return {
-    world:worldAt(0,mode).id, mode,track:makeTrack(mode,seed),x:0,y:radius,z:0,vx:0,vy:0,speed:0,elapsed:0,
+    world:worldAt(0,mode).id, mode,track:makeTrack(mode,seed),x:0,y:radius,z:0,vx:0,vy:0,speed:0,peakSpeed:0,elapsed:0,
     grounded:true,boostTime:0,boostPower:0,lastPadCue:-Infinity,orbChain:0,chainUntil:0,jumped:false,orbCount:0,collected:new Set(),events:[],result:null,
     courseVelocity:0,roll:0,sideRoll:0,impact:0,passedObstacles:new Set(),
   };
@@ -150,7 +151,7 @@ function speedTarget(run, road) {
   const grade = clamp((road.height-run.track.surface(run.z+4).height-.32)*3,-1.2,1.5);
   const cruise = practice ? 16+10*(1-Math.exp(-run.z/720)) : 20+12*opening+54*longRun;
   const boost = run.boostPower * Math.min(1,run.boostTime/.55);
-  return Math.min(practice?32:descentSpeedCap,cruise+grade*(practice?.35:1)+boost);
+  return Math.min(speedCap(run.mode),cruise+grade*(practice?.35:1)+boost);
 }
 
 export function step(run,dt,steer) {
@@ -165,6 +166,7 @@ export function step(run,dt,steer) {
   const target = speedTarget(run,old);
   const acceleration = run.z<108 ? 10 : 14;
   run.speed += clamp((target-run.speed)*(1-Math.exp(-dt*3.8)),-8*dt,acceleration*dt);
+  run.peakSpeed = Math.max(run.peakSpeed,run.speed);
   run.z += run.speed*dt;
   const ground = run.track.surface(run.z);
   const world = worldAt(run.z,run.mode);
