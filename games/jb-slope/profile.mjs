@@ -1,6 +1,8 @@
 import {read,write} from "../arcade-studio.mjs";
 import {modes,trialSpeedVersion} from "./track.mjs";
 
+import {graphicsPresets,texturePresets} from "./visuals.mjs";
+
 export const saveKey="jonblocked.jb-slope.v1";
 export const skins = {
   pearl: {name:"Pearl", price:0, finish:0, base:"#9ce2d0", pattern:"#f2dbb5", description:"Iridescent layers that follow your site theme."},
@@ -44,6 +46,9 @@ export function readProfile() {
   return {
     mode:Object.hasOwn(modes,stored.mode)?stored.mode:"descent",
     unit:stored.unit==="kmh"?"kmh":"mph",
+    distanceUnit:stored.distanceUnit==="m"?"m":"mi",
+    graphics:Object.hasOwn(graphicsPresets,stored.graphics)?stored.graphics:"high",
+    textures:Object.hasOwn(texturePresets,stored.textures)?stored.textures:"high",
     sound:stored.sound===true,
     balance:Number.isSafeInteger(stored.balance)?Math.max(0,stored.balance):0,
     owned, equipped:owned.includes(stored.equipped)?stored.equipped:"pearl",best,

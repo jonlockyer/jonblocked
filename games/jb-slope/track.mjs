@@ -8,7 +8,7 @@ export const descentSpeedCap = 96; // meters per second
 export const trialSpeedVersion = 2;
 export const modes = {
   descent: "Build speed on a long descent with broken decks and tighter turns.",
-  trial: "Race the same 1,296-meter course and beat your best time.",
+  trial: "Race a fixed course and beat your best time.",
   practice: "A gentler route to practice steering, jumps, and speed pads.",
   duel: "Two players, one course. A/D on the left, arrow keys on the right. Last ball rolling wins.",
 };

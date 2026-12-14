@@ -1,10 +1,11 @@
 import {$,appearance,clamp} from "../arcade-studio.mjs";
-import {createRun,duelResult,modes,step,trialEnd} from "./track.mjs";
-import {createScene} from "./scene.mjs?v=lobby";
+import {createRun,duelResult,modes,step,trialEnd} from "./track.mjs?v=quality";
+import {createScene} from "./scene.mjs?v=quality";
 import {createLobby} from "./lobby.mjs";
-import {readProfile,saveKey,selectSkin,skins,updateProfile} from "./profile.mjs";
+import {readProfile,saveKey,selectSkin,skins,updateProfile} from "./profile.mjs?v=quality";
 import {worldAt} from "./worlds.mjs?v=backdrop";
 import {drawBackdrop} from "../arcade-backdrop.mjs";
+import {formatDistance,graphicsPresets} from "./visuals.mjs";
 
 const theme=appearance(), race=$("race");
 const gameSettings=$("gameSettings"), shop=$("shop");
@@ -22,10 +23,19 @@ for(const view of views){
 const [left,right]=views;
 let profile=readProfile(),mode=profile.mode,state="home",seed=2026;
 let last=0,carry=0,hudTime=0,lastPaint=0,audio,pendingPurchase=false;
-$("sound").checked=profile.sound;
-$("speedUnit").value=profile.unit;
+const displaySettings=["distanceUnit","speedUnit","graphicsQuality","textureQuality"];
+const profileFields={distanceUnit:"distanceUnit",speedUnit:"unit",graphicsQuality:"graphics",textureQuality:"textures"};
+function syncSettings(){
+  for(const id of displaySettings)$(id).value=profile[profileFields[id]];
+  $("sound").checked=profile.sound;
+}
+const visuals={
+  get graphics(){return $("graphicsQuality").value;},
+  get textures(){return $("textureQuality").value;},
+};
+syncSettings();
 function sceneFor(view){
-  try { return createScene(view.field,theme); } catch (error) { console.warn("JB Slope graphics:",error.message); return null; }
+  try { return createScene(view.field,theme,false,visuals); } catch (error) { console.warn("JB Slope graphics:",error.message); return null; }
 }
 left.scene=sceneFor(left);
 const ballCanvas=$("ballShowcase");
@@ -47,7 +57,7 @@ ballCanvas.addEventListener("webglcontextrestored",()=>{
   ballCanvas.hidden=!showcase;$("sampleFallback").hidden=Boolean(showcase);
 });
 const activeViews=()=>right.root.hidden?[left]:views;
-const distance=n=>Math.floor(n).toLocaleString()+" m";
+const distance=n=>formatDistance(n,$("distanceUnit").value);
 const duration=time=>{
   const n=Math.floor(time*100);
   return Math.floor(n/6000)+":"+String(Math.floor(n/100)%60).padStart(2,"0")+"."+String(n%100).padStart(2,"0");
@@ -130,6 +140,7 @@ function updateOverlay(title,caption,message,action){
   $("screen").hidden=false;
   $("pause").disabled=true;
   $("restart").hidden=state!=="paused";
+  $("pauseSettings").hidden=state!=="paused";
   $("backHome").hidden=state==="unavailable";
   $("duelResult").hidden=state!=="finished"||right.root.hidden;
   $("start").disabled=state==="unavailable";
@@ -146,6 +157,7 @@ function modeInfo(){
   $("record").textContent=headline+oldBest+(record?.crystals?" · Best crystals "+record.crystals:"");
   $("record").hidden=!$("record").textContent;
   $("trialProgress").hidden=mode!=="trial";
+  $("trialCourseLength").textContent=distance(trialEnd);
 }
 function clearSteer(){
   for(const view of views){
@@ -245,6 +257,7 @@ function tone(freq,length,type="sine"){
 }
 function burst(view,color,count,kind="spark"){
   if(theme.reduced)return;
+  count=Math.max(1,Math.round(count*graphicsPresets[visuals.graphics].particles));
   const run=view.game;
   for(let i=0;i<count;i++){
     const max=.22+Math.random()*.40;
@@ -346,7 +359,7 @@ function frame(now){
     }
     view.effects=view.effects.filter(p=>p.life>0);
   }
-  const paintInterval=state==="home"?(theme.reduced?150:32):80;
+  const paintInterval=state==="home"?(theme.reduced?150:visuals.graphics==="performance"?64:32):80;
   if(!document.hidden&&(state==="playing"||now-lastPaint>=paintInterval)){
     document.documentElement.dataset.slopeMotion=theme.reduced?"reduced":"full";
     if(state==="home")lobby.draw(now,profile.equipped);
@@ -416,10 +429,10 @@ let thumbnailScene;
 const thumbnails=new Map();
 function previewSkin(id){
   const palette=id==="pearl"?theme.panel+theme.t3+theme.accent:"";
-  const key=id+palette;
+  const key=[id,palette,visuals.textures,visuals.graphics].join(":");
   if(thumbnails.has(key))return thumbnails.get(key);
   try{
-    thumbnailScene??=createScene(document.createElement("canvas"),theme,true);
+    thumbnailScene??=createScene(document.createElement("canvas"),theme,true,visuals);
     const url=thumbnailScene?.thumbnail(id);
     if(url)thumbnails.set(key,url);
     return url;
@@ -490,9 +503,15 @@ $("openShop").onclick=()=>{
   profile=readProfile();$("shopStatus").textContent="";renderShop();shop.showModal();
 };
 $("closeShop").onclick=()=>shop.close();
-$("speedUnit").onchange=()=>{
-  const unit=$("speedUnit").value;
-  hud();persist(data=>{data.unit=unit;});
+$("pauseSettings").onclick=()=>gameSettings.showModal();
+function refreshDisplay(){
+  hud();modeInfo();
+  if(state==="paused"&&right.root.hidden)$("runMessage").textContent=distance(left.game.z)+" covered";
+}
+for(const id of displaySettings)$(id).onchange=()=>{
+  const value=$(id).value;
+  refreshDisplay();
+  persist(data=>{data[profileFields[id]]=value;});
 };
 $("sound").onchange=()=>{
   const sound=$("sound").checked;
@@ -501,7 +520,7 @@ $("sound").onchange=()=>{
 };
 window.addEventListener("storage",event=>{
   if(event.key!==saveKey&&event.key!==null)return;
-  profile=readProfile();wallet();
+  profile=readProfile();syncSettings();wallet();refreshDisplay();
   if(shop.open&&!pendingPurchase)renderShop();
 });
 reset(left,createRun(mode,2026));

@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="slope.css?v=lobby">
+<link rel="stylesheet" href="slope.css?v=quality">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -57,7 +57,7 @@
 <canvas id="course" tabindex="0" aria-label="3D course. Use the left and right arrows or A and D to steer."></canvas>
 <div class="pilot" id="leftPilot" hidden><strong>Player 1</strong><span>A / D</span></div>
 <div class="race-hud">
-<div class="race-stat"><span>Distance</span><strong id="distance">0 m</strong></div>
+<div class="race-stat"><span>Distance</span><strong id="distance">0.000 mi</strong></div>
 <div class="race-stat"><span>Speed</span><strong id="speed">0 MPH</strong></div>
 <div class="race-stat"><span>Crystals</span><strong id="crystals">0</strong></div>
 </div>
@@ -76,7 +76,7 @@
 <canvas id="rivalCourse" tabindex="-1" aria-label="Player 2 course. Use the left and right arrow keys."></canvas>
 <div class="pilot"><strong>Player 2</strong><span>← / →</span></div>
 <div class="race-hud">
-<div class="race-stat"><span>Distance</span><strong id="rivalDistance">0 m</strong></div>
+<div class="race-stat"><span>Distance</span><strong id="rivalDistance">0.000 mi</strong></div>
 <div class="race-stat"><span>Speed</span><strong id="rivalSpeed">0 MPH</strong></div>
 <div class="race-stat rival-crystals"><span>Crystals</span><strong id="rivalCrystals">0</strong></div>
 </div>
@@ -102,6 +102,7 @@
 <div class="actions game-actions">
 <button type="button" class="primary" id="start">Start run</button>
 <button type="button" id="restart" hidden>Restart</button>
+<button type="button" id="pauseSettings" hidden>Settings</button>
 <button type="button" id="backHome" hidden>Lobby</button>
 </div>
 </section>
@@ -117,14 +118,21 @@
 <header class="modal-header"><h2 id="gameModesTitle">Choose a mode</h2><button type="button" id="closeModes" aria-label="Close mode selector">Close</button></header>
 <div class="mode-cards">
   <button type="button" data-mode="descent"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Endless</span><strong>Descent</strong><span>Build speed across six worlds and see how far you can ride.</span></span></button>
-  <button type="button" data-mode="trial"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Timed</span><strong>Time Trial</strong><span>Race the same 1,296-meter course and chase your best time.</span></span></button>
+  <button type="button" data-mode="trial"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Timed</span><strong>Time Trial</strong><span>Race the same <span id="trialCourseLength">0.805 mi</span> course and chase your best time.</span></span></button>
   <button type="button" data-mode="practice"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Training</span><strong>Practice</strong><span>Get comfortable with steering, ramps, and speed pads on a gentler course.</span></span></button>
   <button type="button" data-mode="duel"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Local · 2 players</span><strong>Split-screen</strong><span>Race side by side on the same course. Last ball rolling wins.</span></span></button>
 </div>
 </dialog>
 <dialog id="gameSettings" aria-labelledby="gameSettingsTitle">
 <header class="modal-header"><h2 id="gameSettingsTitle">JB Slope settings</h2><button type="button" id="closeGameSettings">Done</button></header>
+<div class="settings-grid">
+<label for="distanceUnit">Distance units <select id="distanceUnit"><option value="mi">Miles (mi)</option><option value="m">Meters (m)</option></select></label>
 <label for="speedUnit">Speed units <select id="speedUnit"><option value="mph">Miles per hour (MPH)</option><option value="kmh">Kilometers per hour (KM/H)</option></select></label>
+<label for="graphicsQuality">Graphics quality <select id="graphicsQuality" aria-describedby="graphicsHelp"><option value="high">High</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select></label>
+<label for="textureQuality">Texture detail <select id="textureQuality" aria-describedby="texturesHelp"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+</div>
+<p class="settings-tip" id="graphicsHelp">Graphics adjusts resolution, scenery, and effects.</p>
+<p class="settings-tip" id="texturesHelp">Texture detail adjusts road surfaces, ball finishes, and shop previews.</p>
 <label class="sound-option" for="sound"><input type="checkbox" id="sound"> Sound effects</label>
 </dialog>
 <dialog id="shop" aria-labelledby="shopTitle">
@@ -133,6 +141,6 @@
 <div id="skins" class="skin-grid"></div>
 <p id="shopStatus" role="status"></p>
 </dialog>
-<script type="module" src="slope.mjs?v=lobby"></script>
+<script type="module" src="slope.mjs?v=quality"></script>
 </body>
 </html>

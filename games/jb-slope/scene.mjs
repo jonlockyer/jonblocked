@@ -1,6 +1,7 @@
 import {deckHeight, hasDeck, obstacleX, radius, span, trialEnd} from "./track.mjs";
 import {worldAt} from "./worlds.mjs";
-import {skins} from "./profile.mjs";
+import {skins} from "./profile.mjs?v=quality";
+import {graphicsPresets,texturePresets} from "./visuals.mjs";
 
 const vertex = `
 attribute vec3 aPoint;
@@ -47,6 +48,7 @@ uniform float uSkinId;
 uniform float uRoll;
 uniform float uSideRoll;
 uniform float uTime;
+uniform float uDetail;
 float grain(vec2 coord) {
   vec3 p = fract(vec3(coord.xyx) * vec3(.1031,.1113,.1379));
   p += dot(p,p.yzx+19.19);
@@ -64,8 +66,9 @@ float noise(vec2 p) {
 vec3 ballFinish(vec3 n,vec3 spin) {
   vec2 uv=vec2(atan(spin.z,spin.x)/6.2831853, asin(clamp(spin.y,-1.0,1.0))/3.1415927);
   vec2 xy=spin.xy+spin.z*vec2(.23,.31);
-  float cloud=noise(xy*5.0)*.72+noise(xy*19.0)*.28;
-  float fine=grain(floor(xy*92.0));
+  float cloud=noise(xy*5.0);
+  if(uDetail>.5)cloud=cloud*.72+noise(xy*19.0)*.28;
+  float fine=uDetail>.5?grain(floor(xy*92.0)):.5;
   float pattern=0.0, gloss=.43, emissive=0.0, relief=0.0;
   vec3 low=uSkin, high=uPattern;
   if(uSkinId<.5){
@@ -174,6 +177,14 @@ vec3 ballFinish(vec3 n,vec3 spin) {
     pattern=bolts*bands*.72+bands*.35+fine*.11;emissive=bolts*bands*.17;gloss=.91;
   }
   vec3 albedo=mix(low,high,clamp(pattern,0.0,1.0));
+  if(uDetail>1.5){
+    float polish=noise(xy*37.0);
+    float fleck=grain(floor(xy*184.0));
+    albedo*=.87+.23*polish+.09*fleck;
+    relief+=.18*noise(xy*81.0);
+    float reflected=pow(max(0.0,dot(n,vec3(.68,.35,-.64))),8.0);
+    albedo+=uFog*reflected*.22+high*reflected*gloss*.09;
+  }
   float diffuse=.62+.39*max(0.0,dot(n,vec3(-.48,.77,-.42)));
   float studio=max(0.0,dot(n,vec3(-.37,.59,-.72)));
   float highlight=pow(studio,mix(9.0,50.0,gloss))*.75*gloss;
@@ -186,13 +197,25 @@ void main() {
   if(vMaterial>.5 && vMaterial<1.5){
     float fade=1.0-smoothstep(13.0,56.0,vDepth);
     float seams=max(stripe(p.z*.34,.018),stripe(p.x*.19,.014));
-    float aggregate=grain(floor(vec2(p.x,p.z)*51.0));
-    float tread=grain(floor(vec2(p.x,p.z)*8.0));
-    color*=1.0+.15*(aggregate-.5)*fade+.16*(tread-.5)*fade-.28*seams;
+    color*=1.0-.28*seams;
     color+=vec3(.055,.048,.061)*stripe(p.z*.34+.026,.012);
-    float groove=max(stripe((p.z+p.x)*2.4,.015),stripe((p.z-p.x)*2.4,.015));
-    color*=1.0-groove*.18*fade;
-    color+=vec3(.12,.1,.07)*smoothstep(.62,.87,noise(vec2(p.x,p.z)*.31))*fade;
+    if(uDetail>.5){
+      float aggregate=grain(floor(p.xz*51.0));
+      float tread=grain(floor(p.xz*8.0));
+      float groove=max(stripe((p.z+p.x)*2.4,.015),stripe((p.z-p.x)*2.4,.015));
+      color*=1.0+(.15*(aggregate-.5)+.16*(tread-.5)-.18*groove)*fade;
+      color+=vec3(.12,.1,.07)*smoothstep(.62,.87,noise(p.xz*.31))*fade;
+    }
+    if(uDetail>1.5){
+      vec2 panel=fract(p.xz*vec2(.19,.34));
+      vec2 corner=min(panel,1.0-panel);
+      float screw=distance(corner,vec2(.065,.093));
+      float lip=1.0-smoothstep(.016,.045,screw);
+      float core=1.0-smoothstep(.007,.017,screw);
+      float scuff=noise(p.xz*vec2(7.0,1.15));
+      color*=1.0+(.24*(scuff-.5)-.22*lip)*fade;
+      color+=vec3(.22,.20,.22)*core*fade;
+    }
   }else if(vMaterial>=1.5 && vMaterial<2.5){
     float veins=sin(p.y*1.27+sin(p.z*.58+p.x*.64)*2.6);
     float cells=grain(floor(vec2(p.x+p.z*.55,p.y)*8.0));
@@ -204,6 +227,12 @@ void main() {
     float window=step(.58,grain(floor(vec2((p.x+p.z*.83)*.64,p.y*.72))));
     color*=.83+pane*.28;
     color+=pane*window*mix(vec3(.10,.135,.22),uFog,.30);
+    if(uDetail>1.5){
+      float mullion=stripe((p.x+p.z*.83)*2.56,.017);
+      float reflection=smoothstep(.18,.85,noise(vec2(p.x+p.z,p.y)*.36));
+      color*=1.0-.18*mullion;
+      color+=pane*reflection*vec3(.07,.095,.12);
+    }
   }else if(vMaterial>=3.5 && vMaterial<4.5){
     float bevel=stripe(p.y*.81,.025);
     float paint=grain(floor(vec2(p.x+p.z,p.y)*33.0));
@@ -230,17 +259,23 @@ const rgb = hex => {
 };
 const mix = (a,b,t) => a.map((n,i)=>n+(b[i]-n)*t);
 const light = (a,f) => a.map(c=>Math.min(1,c*f));
-const sphere=[],rings=16,segments=28;
-for (let i=0;i<rings;i++) for (let j=0;j<segments;j++) {
+function ballMesh(rings,segments){
+  const sphere=[];
   const point = (row,col) => {
     const a=Math.PI*row/rings, b=2*Math.PI*col/segments;
     return [Math.cos(b)*Math.sin(a),Math.cos(a),Math.sin(b)*Math.sin(a)];
   };
-  const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
-  sphere.push(a,b,c,a,c,d);
+  for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){
+    const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
+    sphere.push(a,b,c,a,c,d);
+  }
+  return sphere;
 }
+const meshes=Object.fromEntries(Object.entries(graphicsPresets).map(([id,preset])=>[id,ballMesh(preset.rings,preset.segments)]));
 
-export function createScene(canvas, theme, preview=false) {
+export function createScene(canvas, theme, preview=false, settings={}){
+  const graphics=()=>graphicsPresets[settings.graphics??"high"];
+  const textures=()=>texturePresets[settings.textures??"high"];
   const gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,powerPreference:"low-power",preserveDrawingBuffer:preview});
   if(!gl) return null;
   function compile(type,code){
@@ -263,7 +298,7 @@ export function createScene(canvas, theme, preview=false) {
     gl.enableVertexAttribArray(index);
     gl.vertexAttribPointer(index,components,gl.FLOAT,false,40,offset);
   }
-  const uniforms=Object.fromEntries(["uCamera","uView","uLens","uBank","uFog","uSkin","uPattern","uSkinId","uRoll","uSideRoll","uTime"].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms=Object.fromEntries(["uCamera","uView","uLens","uBank","uFog","uSkin","uPattern","uSkinId","uRoll","uSideRoll","uTime","uDetail"].map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0,0,0,0);
   let data=new Float32Array(120000),cursor=0;
@@ -327,7 +362,7 @@ export function createScene(canvas, theme, preview=false) {
   }
   function landscape(run,c){
     const unit=23,start=Math.floor((run.z-23)/unit);
-    for(let i=start;i<start+11;i++){
+    for(let i=start;i<start+graphics().scenery;i++){
       const z=i*unit, deck=run.track.surface(z), world=worldAt(z);
       const tint=rgb(world.lights);
       for(const sign of [-1,1]){
@@ -512,7 +547,7 @@ export function createScene(canvas, theme, preview=false) {
     gl.uniform1f(uniforms.uRoll,theme.reduced?0:(run.roll??0)%(2*Math.PI));
     gl.uniform1f(uniforms.uSideRoll,theme.reduced?0:(run.sideRoll??0)%(2*Math.PI));
     const squash=theme.reduced?0:(run.impact??0)*.16;
-    for(const normal of sphere){
+    for(const normal of meshes[settings.graphics??"high"]){
       const [x,y,z]=normal;
       put([run.x+x*radius*(1+squash*.46),run.y+y*radius*(1-squash)-radius*squash,
         run.z+z*radius*(1+squash*.46)],material,6,normal);
@@ -522,7 +557,8 @@ export function createScene(canvas, theme, preview=false) {
   function draw(run,dt,particles=[],skinId="pearl"){
     const gameWidth=canvas.clientWidth,gameHeight=canvas.clientHeight;
     if(!gameWidth||!gameHeight)return;
-    const pixel=Math.min(1.6,window.devicePixelRatio||1,1440/gameWidth);
+    const {pixelRatio,maxWidth}=graphics();
+    const pixel=Math.min(pixelRatio,(window.devicePixelRatio||1)*(pixelRatio===2?1.18:1),maxWidth/gameWidth);
     const w=Math.round(gameWidth*pixel),h=Math.round(gameHeight*pixel);
     if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);
@@ -544,6 +580,7 @@ export function createScene(canvas, theme, preview=false) {
     gl.uniform2f(uniforms.uLens,0,-.19);
     gl.uniform1f(uniforms.uBank,bank);
     gl.uniform1f(uniforms.uTime,theme.reduced?0:run.elapsed%60);
+    gl.uniform1f(uniforms.uDetail,textures().detail);
     const world=worldAt(run.z),previous=worldAt(world.start-1);
     const fade=Math.max(0,Math.min(1,(run.z-world.start)/70));
     const fog=mix(c.fog,mix(rgb(previous.glow),rgb(world.glow),fade),.50);
@@ -557,6 +594,9 @@ export function createScene(canvas, theme, preview=false) {
     gl.drawArrays(gl.TRIANGLES,0,cursor/10);
   }
   function showcase(skinId, seconds=0, tilt=0){
+    const size=preview?textures().thumbnailSize:graphics().showcaseSize;
+    if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
+    gl.uniform1f(uniforms.uDetail,textures().detail);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const zoom=preview?3.19:2.83;
@@ -571,7 +611,6 @@ export function createScene(canvas, theme, preview=false) {
     gl.drawArrays(gl.TRIANGLES,0,cursor/10);
   }
   function thumbnail(skinId){
-    canvas.width=canvas.height=176;
     showcase(skinId);
     return canvas.toDataURL("image/png");
   }
