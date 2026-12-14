@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="slope.css?v=bazaar">
+<link rel="stylesheet" href="slope.css?v=fullscreen">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -90,6 +90,7 @@
 </div>
 </div>
 </div>
+<button type="button" id="slopeFullscreen" aria-pressed="false">Fullscreen</button>
 <button type="button" id="pause" aria-label="Pause run" disabled>Pause</button>
 <div class="race-overlay" id="screen" hidden>
 <section class="run-panel" aria-labelledby="runTitle">
@@ -111,7 +112,7 @@
 <p class="sr" role="status" id="announce"></p>
 </section>
 <div class="race-footer">
-<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Steer around yellow-edged holes. Blue speed pads and purple edge pads build speed. In Descent, Time Trial, and 2 Players, crystal streaks, close calls, and clean landings give small speed bonuses. Top speed builds over longer runs. Collect crystals to unlock ball textures and lobby backgrounds. Dune Rally starts in Sirocco Basin. Tumbleweeds and wind effects are scenery. In 2 Players, Player 1 uses A/D and Player 2 uses the arrow keys, or each player can use the touch controls on their side. Press P or Escape to pause.</p></details>
+<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Steer around yellow-edged holes. Blue speed pads and purple edge pads build speed. In Descent, Time Trial, and 2 Players, crystal streaks, close calls, and clean landings give small speed bonuses. Top speed builds over longer runs. Collect crystals to unlock ball textures and lobby backgrounds. Dune Rally starts in Sirocco Basin. Tumbleweeds and wind effects are scenery. In 2 Players, Player 1 uses A/D and Player 2 uses the arrow keys, or each player can use the touch controls on their side. Press P to pause or F to toggle fullscreen.</p></details>
 
 </div>
 </main>
@@ -162,6 +163,6 @@
   <div id="shopCatalog" class="shop-catalog" aria-label="Shop items"></div>
 </div>
 </dialog>
-<script type="module" src="slope.mjs?v=bazaar"></script>
+<script type="module" src="slope.mjs?v=fullscreen"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import {$,appearance,clamp} from "../arcade-studio.mjs";
+import {setupFullscreen} from "./fullscreen.mjs";
 import {createRun,duelResult,finishDistance,modes,rushSeconds,step,trialEnd} from "./track.mjs?v=bazaar";
 import {createScene} from "./scene.mjs?v=bazaar";
 import {createLobby} from "./lobby.mjs?v=bazaar";
@@ -398,8 +399,10 @@ function keyInput(code){
   if(code==="ArrowLeft"||code==="ArrowRight")return [right.root.hidden?left:right,code==="ArrowLeft"?-1:1];
   return null;
 }
+const fullscreenKey=setupFullscreen($("slopeFullscreen"),clearSteer);
 document.addEventListener("keydown",event=>{
   if(gameSettings.open||shop.open||$("gameModes").open||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(fullscreenKey(event))return;
   const input=keyInput(event.code);
   if(input&&state==="playing"){event.preventDefault();input[0].pressed.set(event.code,input[1]);}
   if(event.repeat)return;

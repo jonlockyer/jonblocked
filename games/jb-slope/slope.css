@@ -432,3 +432,115 @@
 .shop-card-art img,.shop-card-art canvas { position:absolute;inset:0; }
 .shop-card-art img { inset:5%;width:90%;height:90%; }
 .shop-card-art[data-swatch]::after { content:"";width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 30% 26%,#fff8,transparent 45%),var(--item-tint);box-shadow:inset 0 -9px 13px #0007; }
+
+#slopeFullscreen {
+  position:absolute;
+  z-index:3;
+  top:10px;
+  right:83px;
+  min-height:42px;
+  background:color-mix(in srgb,var(--deep) 89%,transparent);
+}
+.race[data-state="home"] #slopeFullscreen {
+  top:clamp(16px,4vw,52px);
+  right:auto;
+  left:clamp(16px,4vw,52px);
+  min-height:40px;
+}
+.race:not([data-state="home"]):not([data-duel]) .world-hud { right:216px; }
+:root[data-slope-fullscreen] { overflow:hidden; }
+:root[data-slope-fullscreen] body {
+  overflow:hidden;
+  width:100%;
+  height:100dvh;
+  background:var(--deep);
+}
+:root[data-slope-fullscreen] #siteHome,
+:root[data-slope-fullscreen] .race-footer { display:none; }
+:root[data-slope-fullscreen] .slope-shell {
+  position:fixed;
+  inset:0;
+  margin:0;
+  padding:0;
+  width:100%;
+  max-width:none;
+}
+:root[data-slope-fullscreen] .race {
+  width:100%;
+  height:100%;
+  min-height:0;
+  max-height:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);
+}
+:root[data-slope-fullscreen] .race:not([data-state="home"]) #pause {
+  top:calc(10px + var(--safe-top));right:calc(10px + var(--safe-right));
+}
+:root[data-slope-fullscreen] .race:not([data-state="home"]) #slopeFullscreen {
+  top:calc(10px + var(--safe-top));right:calc(83px + var(--safe-right));
+}
+:root[data-slope-fullscreen] .race-hud,
+:root[data-slope-fullscreen] .pilot { margin-top:var(--safe-top);margin-left:var(--safe-left); }
+:root[data-slope-fullscreen] .world-hud { margin-top:var(--safe-top);margin-inline:var(--safe-left) var(--safe-right); }
+:root[data-slope-fullscreen] .route { margin-top:var(--safe-top);margin-left:var(--safe-left); }
+:root[data-slope-fullscreen] .steering {
+  bottom:calc(12px + var(--safe-bottom));margin-inline:var(--safe-left) var(--safe-right);
+}
+:root[data-slope-fullscreen] .lobby {
+  position:absolute;
+  padding-top:calc(clamp(16px,4vw,52px) + var(--safe-top));
+  padding-right:calc(clamp(16px,4vw,52px) + var(--safe-right));
+  padding-bottom:calc(clamp(16px,4vw,52px) + var(--safe-bottom));
+  padding-left:calc(clamp(16px,4vw,52px) + var(--safe-left));
+}
+:root[data-slope-fullscreen] .race[data-state="home"] #slopeFullscreen {
+  top:calc(clamp(16px,4vw,52px) + var(--safe-top));
+  left:calc(clamp(16px,4vw,52px) + var(--safe-left));
+}
+@media(max-width:760px) {
+  .race:not([data-state="home"]):not([data-duel]) .world-hud { top:77px;right:10px; }
+}
+@media(max-width:680px) {
+  #slopeFullscreen { min-height:42px;right:65px;font-size:12px;padding-inline:8px; }
+  .race[data-state="home"] #slopeFullscreen { top:13px;left:13px;min-height:37px; }
+  .lobby-tools { padding-left:95px; }
+  :root[data-slope-fullscreen] .lobby {
+    grid-template-rows:auto minmax(0,1fr) auto auto;
+    padding:calc(13px + var(--safe-top)) calc(13px + var(--safe-right)) calc(13px + var(--safe-bottom)) calc(13px + var(--safe-left));
+  }
+  :root[data-slope-fullscreen] .race[data-state="home"] #slopeFullscreen {
+    top:calc(13px + var(--safe-top));left:calc(13px + var(--safe-left));
+  }
+  :root[data-slope-fullscreen] .race:not([data-state="home"]) #slopeFullscreen { right:calc(65px + var(--safe-right)); }
+  :root[data-slope-fullscreen] .lobby-tools { padding-left:114px; }
+}
+@media(orientation:landscape) and (max-height:565px) and (min-width:681px) {
+  .race[data-state="home"] #slopeFullscreen { top:16px;left:24px; }
+  :root[data-slope-fullscreen] .lobby {
+    padding:calc(16px + var(--safe-top)) calc(24px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(24px + var(--safe-left));
+  }
+  :root[data-slope-fullscreen] .race[data-state="home"] #slopeFullscreen {
+    top:calc(16px + var(--safe-top));left:calc(24px + var(--safe-left));
+  }
+}
+@media(orientation:landscape) and (max-height:440px) {
+  :root[data-slope-fullscreen] .lobby-title h1{font-size:clamp(46px,12dvh,75px);margin-bottom:7px;}
+  :root[data-slope-fullscreen] .showcase{width:min(78%,49dvh);}
+  :root[data-slope-fullscreen] .launch-dock{padding:8px 11px;}
+  :root[data-slope-fullscreen] .launch-controls button{min-height:40px;}
+  :root[data-slope-fullscreen] .lobby-finish{padding-block:3px;}
+}
+
+@media(max-width:520px) {
+  .race:not([data-state="home"]) #slopeFullscreen { top:56px;right:10px;min-height:32px; }
+  .race:not([data-state="home"]):not([data-duel]) .world-hud { top:98px; }
+  .race[data-duel] .world-hud { top:126px; }
+  :root[data-slope-fullscreen] .race:not([data-state="home"]) #slopeFullscreen {
+    top:calc(56px + var(--safe-top));right:calc(10px + var(--safe-right));
+  }
+}
