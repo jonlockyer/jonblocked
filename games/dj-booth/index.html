@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
 <link rel="stylesheet" href="../studio/studio.css">
-<link rel="stylesheet" href="game.css?v=record-crate">
+<link rel="stylesheet" href="game.css?v=visible-tracks">
 </head>
 <body class="studio-page">
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -17,6 +17,10 @@
 <main class="studio dj">
 <header class="mast"><div><h1>DJ Booth</h1><p>Mix house and EDM on two decks.</p></div>
 <button id="panic" type="button">Stop all</button></header>
+<section class="quick-tracks" aria-labelledby="recordingsTitle">
+<header><h2 id="recordingsTitle">EDM recordings</h2><button id="allTracks" type="button" aria-haspopup="dialog">All 16 tracks <span aria-hidden="true">↗</span></button></header>
+<div id="recordings"></div>
+</section>
 <div class="booth" id="booth" aria-label="DJ mixer">
 <section class="mixer-strip" aria-label="Main mixer">
 <div class="quick-mix" aria-label="Quick fader positions">
@@ -90,12 +94,12 @@
 </details>
 </main>
 <dialog id="crate" aria-labelledby="crateTitle">
-<header class="studio-dialog-head"><div><h2 id="crateTitle">Track browser</h2><p id="crateTarget"></p></div><button id="closeCrate" type="button">Close</button></header>
+<header class="studio-dialog-head"><div><h2 id="crateTitle">Track browser</h2><label for="crateDeck">Load into <select id="crateDeck"><option value="0">Deck A</option><option value="1">Deck B</option></select></label></div><button id="closeCrate" type="button">Close</button></header>
 <div class="crate-filters"><label for="trackSearch">Search<input type="search" id="trackSearch" placeholder="Track or artist"></label>
 <label for="recordFilter">Collection<select id="recordFilter"><option value="all">All tracks</option><option value="recordings">Recordings</option><option value="originals">Originals</option></select></label></div>
 <div id="trackList" class="track-list" aria-label="Tracks"></div>
 </dialog>
 <dialog id="levels" aria-labelledby="levelTitle"><header class="studio-dialog-head"><h2 id="levelTitle">Mix school drills</h2><button id="closeLevels" type="button">Close</button></header><div class="level-grid" id="levelGrid"></div></dialog>
-<script type="module" src="game.mjs?v=stable-playback"></script>
+<script type="module" src="game.mjs?v=visible-tracks"></script>
 </body>
 </html>

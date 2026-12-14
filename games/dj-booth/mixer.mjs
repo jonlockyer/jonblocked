@@ -1,5 +1,5 @@
 import {createAudio,voice} from "../studio/audio.mjs";
-import {mod,stepsPerBar,totalSteps} from "./tracks.mjs";
+import {mod,stepsPerBar,totalSteps} from "./tracks.mjs?v=visible-tracks";
 
 const sectionSteps=4*stepsPerBar;
 const secondsPerStep=bpm=>15/bpm;

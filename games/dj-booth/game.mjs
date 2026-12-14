@@ -1,7 +1,7 @@
 import {$,studio} from "../studio/studio.mjs";
 import {lightPad} from "../studio/audio.mjs";
-import {createMixer} from "./mixer.mjs?v=stable-playback";
-import {drills,effects,recordCues,sections,stems,stepsPerBar,totalSteps,tracks} from "./tracks.mjs";
+import {createMixer} from "./mixer.mjs?v=visible-tracks";
+import {drills,effects,recordCues,sections,stems,stepsPerBar,totalSteps,tracks} from "./tracks.mjs?v=visible-tracks";
 
 const ui=studio("jonblocked.dj-booth.v1",drills.length);
 const mixer=createMixer();
@@ -115,11 +115,16 @@ function load(i,index){
 }
 function openCrate(i){
   crateDeck=i;
-  $("crateTarget").textContent="Load a track into Deck "+deckNames[i];
+  $("crateDeck").value=i;
   search.value="";
   collection.value="all";
   renderCrate();
   crate.showModal();
+}
+function loadTrack(deck,index){
+  load(deck,index);
+  if(task&&task.tracks[deck]!==index)free();
+  ui.status(tracks[index].title+" loaded into Deck "+deckNames[deck]+". Press Play to start.");
 }
 function cancelPreview(){
   previewRequest++;
@@ -151,10 +156,8 @@ function renderCrate(){
     label.append(detail);
     loadButton.append(badge,label);
     loadButton.onclick=()=>{
-      load(crateDeck,index);
-      if(task&&task.tracks[crateDeck]!==index)free();
+      loadTrack(crateDeck,index);
       crate.close();
-      ui.status(track.title+" loaded into Deck "+deckNames[crateDeck]+".");
     };
     row.append(loadButton);
     if(track.file){
@@ -193,6 +196,22 @@ function renderCrate(){
     $("trackList").append(empty);
   }
 }
+$("crateDeck").onchange=event=>{crateDeck=Number(event.target.value);};
+$("allTracks").onclick=()=>openCrate(0);
+const recordings=tracks.flatMap((track,index)=>track.file?[{track,index}]:[]);
+$("recordings").replaceChildren(...recordings.map(({track,index})=>{
+  const record=document.createElement("div");
+  const title=document.createElement("strong");
+  const actions=document.createElement("div");
+  record.className="quick-record";
+  record.style.setProperty("--record",track.hue);
+  title.textContent=track.title;
+  buttons(actions,["Load A","Load B"],deck=>loadTrack(deck,index)).forEach((button,deck)=>{
+    button.setAttribute("aria-label","Load "+track.title+" into Deck "+deckNames[deck]);
+  });
+  record.append(title,actions);
+  return record;
+}));
 search.oninput=renderCrate;
 collection.onchange=renderCrate;
 $("closeCrate").onclick=()=>crate.close();

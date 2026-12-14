@@ -101,7 +101,6 @@
 .fx-touch i {position:absolute; left:var(--pad-x); top:var(--pad-y); translate:-50% -50%; width:22px; aspect-ratio:1; border:2px solid var(--accent); border-radius:50%; background:var(--ground); box-shadow:0 0 15px var(--accent); pointer-events:none;}
 #touchHelp {color:var(--muted); font-size:11px; margin-top:6px;}
 #crate {width:min(620px,calc(100% - 16px)); max-height:88dvh; padding:13px;}
-#crateTarget {font-size:12px; color:var(--muted);}
 .crate-filters {display:grid; grid-template-columns:1.2fr 1fr; gap:8px; margin-bottom:9px;}
 .crate-filters input {width:100%; min-width:0; min-height:44px; background:var(--deep); color:var(--ink); border:1px solid var(--edge); border-radius:8px; padding:7px; font:inherit; font-size:14px;}
 .crate-filters select {font-size:12px; padding:6px;}
@@ -118,3 +117,15 @@
   .browse-track {font-size:11px;}
   .fx-bank button {min-height:59px;}
 }
+.quick-tracks {margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--ground);}
+.quick-tracks header {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;}
+.quick-tracks h2 {font-size:15px;}
+.quick-tracks button,#crateDeck {min-height:34px;padding:4px 7px;font-size:12px;}
+#allTracks {color:var(--accent);}
+#recordings {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.quick-record {min-width:0;display:grid;gap:5px;align-content:space-between;padding:6px 7px;border:1px solid var(--line);border-left:2px solid var(--record);border-radius:8px;background:var(--surface);}
+.quick-record strong {font-size:12px;line-height:1.2;}
+.quick-record div {display:flex;gap:5px;}
+.quick-record button {flex:1;white-space:nowrap;}
+#crateDeck {width:auto;max-width:100%;}
+@media(max-width:620px){#recordings {grid-template-columns:repeat(2,minmax(0,1fr));}}
