@@ -1,6 +1,6 @@
-import {deckHeight, hasDeck, obstacleX, radius, span, trialEnd} from "./track.mjs";
-import {worldAt} from "./worlds.mjs";
-import {skins} from "./profile.mjs?v=quality";
+import {deckHeight, hasDeck, obstacleX, radius, span, finishDistance} from "./track.mjs?v=bazaar";
+import {worldAt} from "./worlds.mjs?v=bazaar";
+import {skins} from "./profile.mjs?v=bazaar";
 import {graphicsPresets,texturePresets} from "./visuals.mjs";
 
 const vertex = `
@@ -49,6 +49,7 @@ uniform float uRoll;
 uniform float uSideRoll;
 uniform float uTime;
 uniform float uDetail;
+uniform float uFinishTime;
 float grain(vec2 coord) {
   vec3 p = fract(vec3(coord.xyx) * vec3(.1031,.1113,.1379));
   p += dot(p,p.yzx+19.19);
@@ -177,6 +178,11 @@ vec3 ballFinish(vec3 n,vec3 spin) {
     pattern=bolts*bands*.72+bands*.35+fine*.11;emissive=bolts*bands*.17;gloss=.91;
   }
   vec3 albedo=mix(low,high,clamp(pattern,0.0,1.0));
+  if(uDetail>.5){
+    float pulse=.5+.5*sin(uFinishTime*(1.15+mod(uSkinId,5.0)*.28)+uv.x*15.0+uv.y*(9.0+uSkinId));
+    float sweep=pow(pulse,5.0);
+    albedo+=high*sweep*(.022+.085*emissive+.035*gloss);
+  }
   if(uDetail>1.5){
     float polish=noise(xy*37.0);
     float fleck=grain(floor(xy*184.0));
@@ -242,12 +248,17 @@ void main() {
   }else if(vMaterial>=4.5 && vMaterial<5.5){
     color*=.80+.22*sin(uTime*9.0+p.z*1.6);
     color+=vec3(.16,.13,.15);
-  }else if(vMaterial>=5.5){
+  }else if(vMaterial>=5.5 && vMaterial<6.5){
     vec3 n=normalize(vLocal);
     vec3 spin=n;
     spin.yz=mat2(cos(uRoll),-sin(uRoll),sin(uRoll),cos(uRoll))*spin.yz;
     spin.xy=mat2(cos(uSideRoll),-sin(uSideRoll),sin(uSideRoll),cos(uSideRoll))*spin.xy;
     color=ballFinish(n,spin);
+  }else if(vMaterial>=6.5 && vMaterial<7.5){
+    float ripples=sin(p.x*1.55+p.z*.44+noise(p.xz*.13)*5.0);
+    float ridges=sin(p.y*.9+noise(p.xz*.09)*1.8);
+    color*=.88+.11*ripples+.09*ridges;
+    if(uDetail>.5)color*=.87+.22*grain(floor(p.xz*48.0+p.y*12.0));
   }
   float fog = smoothstep(48.0,191.0,vDepth);
   gl_FragColor = vec4(mix(color,uFog,fog),1.0);
@@ -298,7 +309,7 @@ export function createScene(canvas, theme, preview=false, settings={}){
     gl.enableVertexAttribArray(index);
     gl.vertexAttribPointer(index,components,gl.FLOAT,false,40,offset);
   }
-  const uniforms=Object.fromEntries(["uCamera","uView","uLens","uBank","uFog","uSkin","uPattern","uSkinId","uRoll","uSideRoll","uTime","uDetail"].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms=Object.fromEntries(["uCamera","uView","uLens","uBank","uFog","uSkin","uPattern","uSkinId","uRoll","uSideRoll","uTime","uDetail","uFinishTime"].map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0,0,0,0);
   let data=new Float32Array(120000),cursor=0;
@@ -360,11 +371,76 @@ export function createScene(canvas, theme, preview=false, settings={}){
     }
     if(n%3===0)box(x,y+height,z,.17,3,.2,tone);
   }
+  function canyon(run,c,deck,z,stamp,sign){
+    const sand=mix(rgb("#de995f"),c.gold,.23), stone=mix(rgb("#ab5739"),c.panel,.19);
+    const x=sign*(20+Math.abs(stamp%6)*2.1), depth=24, w=24;
+    const dune=(atX,atZ)=>{
+      const height=run.track.surface(atZ).height-12;
+      return [atX,height+Math.sin(atX*.15+atZ*.074)*2.6,atZ];
+    };
+    for(let step=0;step<3;step++){
+      const a=x+sign*(step*8-8),b=a+sign*8;
+      quad(dune(a,z-depth/2),dune(b,z-depth/2),dune(b,z+depth/2),dune(a,z+depth/2),sand,7);
+    }
+    if(stamp%3===0){
+      const mesa=sign*(31+Math.abs(stamp%5)*3),base=deck.height-13,h=14+Math.abs(stamp%7)*1.8;
+      // Uneven sedimentary shelves narrow toward the flat mesa cap.
+      const layers=[0,.24,.48,.77,1];
+      const contour=(i,tier)=>{
+        const angle=i*Math.PI/4, shape=1+.13*Math.sin(i*3.14+stamp)+.12*Math.cos(i*2.19);
+        const radius=(w*.46)*(1-tier*.125)*shape;
+        return [mesa+Math.cos(angle)*radius+sign*tier*.39,base+h*layers[tier]+Math.sin(i*2.1+stamp)*.32,z+Math.sin(angle)*radius*.79];
+      };
+      for(let tier=0;tier<layers.length-1;tier++)for(let i=0;i<8;i++){
+        const a=contour(i,tier),b=contour(i+1,tier),c=contour(i+1,tier+1),d=contour(i,tier+1);
+        const stratum=mix(stone,sand,tier%2?.42:.19);
+        quad(a,b,c,d,light(stratum,.84+i%4*.065),7);
+        const edge=d.map((coordinate,axis)=>coordinate+(a[axis]-coordinate)*.10);
+        const next=c.map((coordinate,axis)=>coordinate+(b[axis]-coordinate)*.10);
+        quad(d,c,next,edge,light(stratum,1.19),7);
+        if(tier===layers.length-2)tri(d,c,[mesa,base+h,z],light(sand,.88),7);
+      }
+    }
+    const cactus=sign*(13+Math.abs(stamp%7)), base=dune(cactus,z+3)[1];
+    const green=mix(rgb("#648064"),sand,.19);
+    if(stamp%2===0){
+      box(cactus,base,z+3,.51,3.9,.53,green,4);
+      for(const branch of [-1,1]){
+        const height=base+1.35+(branch>0?.75:0);
+        box(cactus+branch*.52,height,z+3,1.1,.38,.40,green,4);
+        box(cactus+branch*1.02,height,z+3,.37,1.28,.39,green,4);
+      }
+    }
+    const near=sign*(10+Math.abs(stamp%4)*.6);
+    prism(near,dune(near,z-4)[1]+.42,z-4,.92,mix(stone,sand,.43),stamp,.45);
+  }
+
+  function tumbleweed(run,c,stamp,z,road){
+    const t=theme.reduced?0:run.elapsed;
+    const phase=((t*.24+Math.abs(stamp)*.36)%1+1)%1;
+    const x=road.center+(phase*2-1)*(road.half+1.5);
+    const r=.68+Math.abs(stamp%4)*.115, y=deckHeight(road,x)+r+Math.abs(Math.sin(phase*21))*r*.5;
+    const tone=mix(rgb("#b47743"),c.gold,.38);
+    for(let ring=0;ring<4;ring++){
+      const tilt=ring*1.02+.35;
+      const at=(a,scale)=>[x+Math.cos(a)*r*scale,y+Math.sin(a)*r*Math.cos(tilt)*scale,z+Math.sin(a)*r*Math.sin(tilt)*scale];
+      for(let twig=0;twig<10;twig++){
+        const a=twig*Math.PI*.2-t*3+ring;
+        quad(at(a,1),at(a+.62,1),at(a+.62,.86),at(a,.86),twig%2?tone:light(tone,.71),7);
+      }
+    }
+  }
   function landscape(run,c){
     const unit=23,start=Math.floor((run.z-23)/unit);
     for(let i=start;i<start+graphics().scenery;i++){
-      const z=i*unit, deck=run.track.surface(z), world=worldAt(z);
+      const z=i*unit, deck=run.track.surface(z), world=worldAt(z,run.mode);
       const tint=rgb(world.lights);
+      if(world.id==="desert"){
+        for(const sign of [-1,1])canyon(run,c,deck,z,i,sign);
+        const weedZ=z+9,road=run.track.surface(weedZ);
+        if(i%2===0&&!road.gap&&!road.hole)tumbleweed(run,c,i,weedZ,road);
+        continue;
+      }
       for(const sign of [-1,1]){
         const n=Math.abs((i*133+(sign+1)*71)%27);
         const x=sign*(24+n*.78),y=deck.height-10-n*.2;
@@ -433,9 +509,10 @@ export function createScene(canvas, theme, preview=false, settings={}){
           const za=i<0?s:start+s,zb=i<0?Math.min(to,s+3):start+Math.min(to,s+3);
           if(zb<run.z-23 || za>run.z+190)continue;
           const a=run.track.surface(za),b=run.track.surface(zb-1e-5);
-          const zone=worldAt(za),laneTint=rgb(zone.lights);
+          const zone=worldAt(za,run.mode),laneTint=rgb(zone.lights);
           const trim=mix(c.edge,laneTint,.42);
-          const base= Math.floor(za/6)%2 === 0 ? mix(c.panel,laneTint,.15) : mix(c.panel,c.base,.17);
+          const base=zone.id==="desert"?mix(c.panel,laneTint,Math.floor(za/6)%2?.23:.33):
+            Math.floor(za/6)%2===0?mix(c.panel,laneTint,.15):mix(c.panel,c.base,.17);
           if(a.hole){
             const {left,right}=a.hole;
             ribbon(a,b,za,zb,-1,left,base,0,1);
@@ -510,15 +587,16 @@ export function createScene(canvas, theme, preview=false, settings={}){
       }
       for(const [index,orb] of part.orbs.entries()){
         const z=start+orb.at;
-        if(z<run.z-8 || z>run.z+120 || run.collected.has(i*4+index))continue;
+        if(z<run.z-8 || z>run.z+120 || run.collected.has(i*8+index))continue;
         const road=run.track.surface(z),y=deckHeight(road,road.center+orb.x)+1.19+(theme.reduced?0:Math.sin(run.elapsed*4+index)*.14);
         prism(road.center+orb.x,y,z,.37,c.gold,theme.reduced?0:run.elapsed*3);
       }
     }
-    if(run.mode==="trial" && Math.abs(trialEnd-run.z)<150){
-      const road=run.track.surface(trialEnd);
-      for(const sign of [-1,1])box(road.center+sign*(road.half-.32),road.height,trialEnd,.57,5.7,.62,c.ocean);
-      box(road.center,road.height+5.2,trialEnd,road.half*2,.55,.65,c.ocean);
+    const finish=finishDistance[run.mode];
+    if(Math.abs(finish-run.z)<150){
+      const road=run.track.surface(finish);
+      for(const sign of [-1,1])box(road.center+sign*(road.half-.32),road.height,finish,.57,5.7,.62,c.ocean);
+      box(road.center,road.height+5.2,finish,road.half*2,.55,.65,c.ocean);
     }
   }
   function ball(run,c,skinId){
@@ -580,15 +658,16 @@ export function createScene(canvas, theme, preview=false, settings={}){
     gl.uniform2f(uniforms.uLens,0,-.19);
     gl.uniform1f(uniforms.uBank,bank);
     gl.uniform1f(uniforms.uTime,theme.reduced?0:run.elapsed%60);
+    gl.uniform1f(uniforms.uFinishTime,theme.reduced?0:run.elapsed%60);
     gl.uniform1f(uniforms.uDetail,textures().detail);
-    const world=worldAt(run.z),previous=worldAt(world.start-1);
+    const world=worldAt(run.z,run.mode),previous=worldAt(world.start-1,run.mode);
     const fade=Math.max(0,Math.min(1,(run.z-world.start)/70));
     const fog=mix(c.fog,mix(rgb(previous.glow),rgb(world.glow),fade),.50);
     gl.uniform3fv(uniforms.uFog,fog);
     cursor=0;
     landscape(run,c);
     drawTrack(run,c);
-    if(!theme.reduced)for(const p of particles)prism(p.x,p.y,p.z,p.size,mix(c.fog,c[p.color],p.life/p.max),p.life*7);
+    if(!theme.reduced)for(const p of particles)prism(p.x,p.y,p.z,p.size,mix(c.fog,p.tint??c[p.color],p.life/p.max),p.life*7,p.stretch??1);
     ball(run,c,skinId);
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.TRIANGLES,0,cursor/10);
@@ -597,6 +676,7 @@ export function createScene(canvas, theme, preview=false, settings={}){
     const size=preview?textures().thumbnailSize:graphics().showcaseSize;
     if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
     gl.uniform1f(uniforms.uDetail,textures().detail);
+    gl.uniform1f(uniforms.uFinishTime,theme.reduced?0:seconds%60);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const zoom=preview?3.19:2.83;

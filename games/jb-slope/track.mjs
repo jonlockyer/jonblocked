@@ -1,15 +1,20 @@
-import {worldAt} from "./worlds.mjs";
+import {worldAt} from "./worlds.mjs?v=bazaar";
 
 const TAU = Math.PI * 2;
 export const radius = .68;
 export const span = 108;
 export const trialEnd = span * 12;
+export const desertEnd = span * 9;
+export const rushSeconds = 45;
+export const finishDistance = {trial:trialEnd,desert:desertEnd};
 export const descentSpeedCap = 96; // meters per second
 export const trialSpeedVersion = 2;
 export const modes = {
   descent: "Build speed on a long descent with broken decks and tighter turns.",
   trial: "Race a fixed course and beat your best time.",
   practice: "A gentler route to practice steering, jumps, and speed pads.",
+  desert: "A canyon sprint through Sirocco Basin. Cross the sand bridges and reach the finish.",
+  rush: "Collect as many crystals as you can in 45 seconds. A clean route matters more than distance.",
   duel: "Two players, one course. A/D on the left, arrow keys on the right. Last ball rolling wins.",
 };
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -22,10 +27,12 @@ function random(seed) {
 }
 
 export function makeTrack(mode, seed = 2026) {
-  const next = random(mode === "trial" ? 230819 : seed);
+  const next = random(mode==="trial"?230819:mode==="desert"?319807:seed);
   const chunks = [];
   const practice = mode === "practice";
-  const intro = ["straight","gates","trench","jump","sweep","split","broken","curve"];
+  const intro = mode==="desert"?
+    ["straight","curve","sweep","jump","gates","broken","jump","trench","curve"]:
+    ["straight","gates","trench","jump","sweep","split","broken","curve"];
   const routes = ["curve","gates","jump","sweep","split","broken","trench","jump"];
   function chunk(index) {
     while (chunks.length <= index) {
@@ -73,6 +80,10 @@ export function makeTrack(mode, seed = 2026) {
         const x=kind==="trench"||kind==="broken" ? sign*half*.70 : kind==="split"?-sign*2.5:kind==="gates"?-sign*2:0;
         orbs.push({at,x});
       }
+      if(mode==="rush"){
+        const bonus=kind==="jump"?[77,81,85,89]:kind==="broken"?[52,56,94,98]:[94,97,100,103];
+        bonus.forEach((at,n)=>orbs.push({at,x:sign*(n<2?-1.9:1.9)}));
+      }
       chunks.push({i,kind,half,entry:previous?.exit ?? 0,exit:bend,gap,holes,hazards,orbs,boosts});
     }
     return chunks[index];
@@ -116,7 +127,7 @@ export function obstacleX(obstacle,time) {
 }
 export function createRun(mode, seed) {
   return {
-    world:worldAt(0).id, mode,track:makeTrack(mode,seed),x:0,y:radius,z:0,vx:0,vy:0,speed:0,elapsed:0,
+    world:worldAt(0,mode).id, mode,track:makeTrack(mode,seed),x:0,y:radius,z:0,vx:0,vy:0,speed:0,elapsed:0,
     grounded:true,boostTime:0,boostPower:0,lastPadCue:-Infinity,orbChain:0,chainUntil:0,jumped:false,orbCount:0,collected:new Set(),events:[],result:null,
     courseVelocity:0,roll:0,sideRoll:0,impact:0,passedObstacles:new Set(),
   };
@@ -156,7 +167,7 @@ export function step(run,dt,steer) {
   run.speed += clamp((target-run.speed)*(1-Math.exp(-dt*3.8)),-8*dt,acceleration*dt);
   run.z += run.speed*dt;
   const ground = run.track.surface(run.z);
-  const world = worldAt(run.z);
+  const world = worldAt(run.z,run.mode);
   if (world.id !== run.world) {
     run.world=world.id;
     run.events.push({type:"world",world});
@@ -233,7 +244,7 @@ export function step(run,dt,steer) {
   }
   if(run.result)return;
   for (const [index,orb] of part.orbs.entries()) {
-    const id=part.i*4+index, z=part.i*span+orb.at;
+    const id=part.i*8+index, z=part.i*span+orb.at;
     if (run.collected.has(id) || Math.abs(z-run.z)>1.35) continue;
     const road=run.track.surface(z);
     if (Math.abs(run.x-road.center-orb.x)<1.45 && Math.abs(run.y-deckHeight(road,road.center+orb.x)-1.2)<1.55) {
@@ -254,5 +265,6 @@ export function step(run,dt,steer) {
       boost(run,pad.edge?"Edge pad":"Speed pad",practice?5:pad.edge?15:10,pad.edge?2.1:1.65);
     }
   }
-  if (!run.result && run.mode==="trial" && run.z>=trialEnd) run.result="finish";
+  if(!run.result&&run.z>=finishDistance[run.mode])run.result="finish";
+  if(!run.result&&run.mode==="rush"&&run.elapsed>=rushSeconds)run.result="time";
 }

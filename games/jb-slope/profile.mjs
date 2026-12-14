@@ -1,6 +1,7 @@
-import {read,write} from "../arcade-studio.mjs";
-import {modes,trialSpeedVersion} from "./track.mjs";
+import {read} from "../arcade-studio.mjs";
+import {modes,trialSpeedVersion} from "./track.mjs?v=bazaar";
 
+import {worlds} from "./worlds.mjs?v=bazaar";
 import {graphicsPresets,texturePresets} from "./visuals.mjs";
 
 export const saveKey="jonblocked.jb-slope.v1";
@@ -25,9 +26,29 @@ export const skins = {
   chrome: {name:"Reactor Chrome", price:96, finish:17, base:"#4b536b", pattern:"#ff837c", description:"Brushed chrome armor over a lit reactor core."},
 };
 
+const backgroundInfo = [
+  [12,"Cloud banks drift over a sunset ridge."],
+  [26,"Floating crystal shards catch the cavern light."],
+  [40,"Hover traffic slips between towers."],
+  [52,"Soft aurora ribbons sweep across the sky."],
+  [62,"Golden motes drift past the old stonework."],
+  [74,"Rain sweeps across the foundry lights."],
+  [86,"Wind-blown sand and tumbleweeds roll through the dunes."],
+];
+export const backgrounds = {
+  auto:{name:"Follow mode",price:0,description:"Use the backdrop from your selected mode."},
+  ...Object.fromEntries(worlds.map((world,index)=>{
+    const [price,description]=backgroundInfo[index];
+    return [world.id,{name:world.name,price,description,world}];
+  })),
+};
+const catalogs={skin:{items:skins,owned:"owned",equipped:"equipped"},
+  background:{items:backgrounds,owned:"backgrounds",equipped:"background"}};
+
 export function readProfile() {
   const stored=read(saveKey,{});
   const owned=["pearl",...Object.keys(skins).filter(id=>id!=="pearl"&&Array.isArray(stored.owned)&&stored.owned.includes(id))];
+  const ownedBackgrounds=["auto",...Object.keys(backgrounds).filter(id=>id!=="auto"&&Array.isArray(stored.backgrounds)&&stored.backgrounds.includes(id))];
   const best=Object.fromEntries(Object.keys(modes).map(mode=>{
     const entry=stored.best?.[mode];
     const record=Object.fromEntries(["distance","time","crystals"].map(field=>[
@@ -51,16 +72,18 @@ export function readProfile() {
     textures:Object.hasOwn(texturePresets,stored.textures)?stored.textures:"high",
     sound:stored.sound===true,
     balance:Number.isSafeInteger(stored.balance)?Math.max(0,stored.balance):0,
-    owned, equipped:owned.includes(stored.equipped)?stored.equipped:"pearl",best,
+    owned, equipped:owned.includes(stored.equipped)?stored.equipped:"pearl",
+    backgrounds:ownedBackgrounds,background:ownedBackgrounds.includes(stored.background)?stored.background:"auto",best,
   };
 }
 
 // Read again inside the lock so two tabs do not overwrite a purchase or an award.
-export function updateProfile(change) {
+export async function updateProfile(change,{requireSave=false}={}) {
   function apply() {
     const profile=readProfile();
     const result=change(profile);
-    write(saveKey,profile);
+    try { localStorage.setItem(saveKey,JSON.stringify(profile)); }
+    catch(error) { if(requireSave)throw error; }
     return {profile,result};
   }
   if (navigator.locks && /^https?:$/.test(location.protocol)) {
@@ -72,16 +95,17 @@ export function updateProfile(change) {
   return Promise.resolve(apply());
 }
 
-export function selectSkin(profile,id) {
-  if (!Object.hasOwn(skins,id)) return "Unknown texture.";
-  const skin=skins[id];
-  if (profile.owned.includes(id)) {
-    profile.equipped=id;
-    return skin.name+" equipped.";
+export function selectCosmetic(profile,category,id){
+  const {items,owned,equipped}=catalogs[category];
+  if(!Object.hasOwn(items,id))return "Unknown item.";
+  const item=items[id];
+  if(profile[owned].includes(id)){
+    profile[equipped]=id;
+    return item.name+" equipped.";
   }
-  if (profile.balance<skin.price) return "You need "+(skin.price-profile.balance)+" more crystals.";
-  profile.balance-=skin.price;
-  profile.owned.push(id);
-  profile.equipped=id;
-  return skin.name+" unlocked and equipped.";
+  if(profile.balance<item.price)return "You need "+(item.price-profile.balance)+" more crystals.";
+  profile.balance-=item.price;
+  profile[owned].push(id);
+  profile[equipped]=id;
+  return item.name+" unlocked and equipped.";
 }

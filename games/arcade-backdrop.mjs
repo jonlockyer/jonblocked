@@ -110,6 +110,27 @@ function gardens(ctx,random,theme,tint,ruins) {
   }
   ctx.globalAlpha=1;
 }
+function desert(ctx,random,tint){
+  for(let layer=0;layer<4;layer++){
+    const height=214+layer*45, color=ctx.createLinearGradient(0,height-62,0,height+130);
+    color.addColorStop(0,["#b4654b","#c57d50","#dc9c65",tint][layer]);
+    color.addColorStop(1,["#824957","#a56050","#b56d4e","#7e493d"][layer]);
+    const edge=[];
+    for(let x=-12;x<=WIDTH+12;x+=8)edge.push([x,height+Math.sin(x*.009+layer*1.47)*37+Math.cos(x*.018+layer)*14]);
+    paint(ctx,[...edge,[WIDTH+12,HEIGHT],[-12,HEIGHT]],color);
+    ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle="#ffe2b6";
+    for(let j=1;j<12;j++){
+      ctx.beginPath();
+      edge.forEach(([x,y])=>ctx.lineTo(x,y+j*(2+layer*.42)));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  for(let i=0;i<18;i++){
+    const x=random()*WIDTH,y=314+random()*154,w=4+random()*18;
+    paint(ctx,[[x-w,y],[x-w*.4,y-4],[x+w*.58,y-9],[x+w,y]],"#975843");
+  }
+}
 function skyFeature(ctx,style,tint,aspect) {
   if(style==="aurora"||style==="rift"){
     for(let ribbon=0;ribbon<5;ribbon++){
@@ -152,7 +173,7 @@ function art(theme,design,aspect) {
   gradient.addColorStop(0,theme.deep);gradient.addColorStop(.49,atmosphere);gradient.addColorStop(1,theme.panel);
   bg.fillStyle=gradient;bg.fillRect(0,0,WIDTH,HEIGHT);
   spread(bg,WIDTH*.51,HEIGHT*.52,292,tint,.29);
-  if(!["ridge","garden","ruins","crystal","storm"].includes(style)){
+  if(!["ridge","garden","ruins","crystal","storm","desert"].includes(style)){
     for(let i=0;i<105;i++){
       const x=rng()*WIDTH,y=rng()*286,r=.35+rng()*1.1;
       bg.globalAlpha=.19+rng()*.43;disk(bg,x,y,r,theme.ink);
@@ -160,14 +181,15 @@ function art(theme,design,aspect) {
     bg.globalAlpha=1;
   }
   skyFeature(bg,style,tint,aspect);
-  if(["ridge","garden","ruins","storm"].includes(style))clouds(bg,rng,tint,116);
+  if(["ridge","garden","ruins","storm","desert"].includes(style))clouds(bg,rng,tint,116);
   mountains(bg,rng,theme.glow,295,style==="crystal"?192:110,theme.ink);
-  mountains(fg,rng,theme.panel,349,style==="ridge"?100:68,theme.ink);
+  if(style==="desert")desert(fg,rng,tint);
+  else mountains(fg,rng,theme.panel,349,style==="ridge"?100:68,theme.ink);
   if(["city","foundry","storm"].includes(style))skyline(fg,rng,theme,tint,style);
   if(style==="crystal"||style==="rift")crystals(fg,rng,theme,tint);
   if(style==="garden"||style==="ruins")gardens(fg,rng,theme,tint,style==="ruins");
   const mist=fg.createLinearGradient(0,290,0,HEIGHT);
-  mist.addColorStop(0,"transparent");mist.addColorStop(.56,theme.deep+"52");mist.addColorStop(1,theme.deep);
+  mist.addColorStop(0,"transparent");mist.addColorStop(.56,theme.deep+"52");mist.addColorStop(1,style==="desert"?"#773f378a":theme.deep);
   fg.fillStyle=mist;fg.fillRect(0,290,WIDTH,HEIGHT-290);
   if(cache.size>=8)cache.delete(cache.keys().next().value);
   const layers={sky,foreground};

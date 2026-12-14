@@ -5,8 +5,11 @@ export const worlds = [
   {id:"aurora", scenery:"aurora", name:"Aurora Reach", start:925, sky:"#65bca9", glow:"#1e656f", lights:"#c4ffe2"},
   {id:"sun", scenery:"ruins", name:"Sunward Ruins", start:1450, sky:"#d77a62", glow:"#943e61", lights:"#ffe379"},
   {id:"storm", scenery:"storm", name:"Storm Foundry", start:2070, sky:"#626e98", glow:"#363354", lights:"#ffb36f"},
+  {id:"desert", scenery:"desert", name:"Sirocco Basin", start:2640, sky:"#db9c64", glow:"#a15539", lights:"#ffcf88"},
 ];
-export function worldAt(distance) {
+export const sceneryFor = world => ({id:world.id,style:world.scenery,tint:world.lights,atmosphere:world.glow});
+export function worldAt(distance,mode) {
+  if(mode==="desert")return worlds.at(-1);
   for(let i=worlds.length-1;i>0;i--)if(distance>=worlds[i].start)return worlds[i];
   return worlds[0];
 }

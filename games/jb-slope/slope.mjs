@@ -1,10 +1,12 @@
 import {$,appearance,clamp} from "../arcade-studio.mjs";
-import {createRun,duelResult,modes,step,trialEnd} from "./track.mjs?v=quality";
-import {createScene} from "./scene.mjs?v=quality";
-import {createLobby} from "./lobby.mjs";
-import {readProfile,saveKey,selectSkin,skins,updateProfile} from "./profile.mjs?v=quality";
-import {worldAt} from "./worlds.mjs?v=backdrop";
-import {drawBackdrop} from "../arcade-backdrop.mjs";
+import {createRun,duelResult,finishDistance,modes,rushSeconds,step,trialEnd} from "./track.mjs?v=bazaar";
+import {createScene} from "./scene.mjs?v=bazaar";
+import {createLobby} from "./lobby.mjs?v=bazaar";
+import {backgrounds,readProfile,saveKey,selectCosmetic,skins,updateProfile} from "./profile.mjs?v=bazaar";
+import {sceneryFor,worldAt} from "./worlds.mjs?v=bazaar";
+import {drawBackdrop} from "../arcade-backdrop.mjs?v=bazaar";
+import {createShop} from "./shop.mjs";
+import {drawWeather,effectFor} from "./effects.mjs";
 import {formatDistance,graphicsPresets} from "./visuals.mjs";
 
 const theme=appearance(), race=$("race");
@@ -22,7 +24,7 @@ for(const view of views){
 }
 const [left,right]=views;
 let profile=readProfile(),mode=profile.mode,state="home",seed=2026;
-let last=0,carry=0,hudTime=0,lastPaint=0,audio,pendingPurchase=false;
+let last=0,carry=0,hudTime=0,lastPaint=0,audio;
 const displaySettings=["distanceUnit","speedUnit","graphicsQuality","textureQuality"];
 const profileFields={distanceUnit:"distanceUnit",speedUnit:"unit",graphicsQuality:"graphics",textureQuality:"textures"};
 function syncSettings(){
@@ -67,12 +69,14 @@ function wallet(){
   $("wallet").textContent=profile.balance.toLocaleString();
   const skin=skins[profile.equipped];
   $("equippedName").textContent=skin.name;
+  $("equippedBackdrop").textContent=backgrounds[profile.background].name;
+  lobby.mode(mode,profile.background);
   $("sampleFallback").style.setProperty("--skin-base",skin.base);
   $("sampleFallback").style.setProperty("--skin-pattern",skin.pattern);
   $("shopBalance").textContent=profile.balance.toLocaleString()+(profile.balance===1?" crystal":" crystals");
 }
-async function persist(change){
-  const entry=await updateProfile(change);
+async function persist(change,options){
+  const entry=await updateProfile(change,options);
   profile=entry.profile;
   wallet();hud();
   return entry.result;
@@ -93,7 +97,7 @@ function environment(view,world,animate=false){
   view.root.style.setProperty("--world-glow",world.glow);
   view.root.style.setProperty("--world-light",world.lights);
   const old=view.backdrop;
-  view.backdrop={id:world.id,style:world.scenery,tint:world.lights,atmosphere:world.glow};
+  view.backdrop=sceneryFor(world);
   view.previousBackdrop=animate?old:null;
   view.world.textContent=world.name;
   view.root.dataset.world=world.id;
@@ -114,7 +118,7 @@ function reset(view,run){
   view.banner.hidden=true;
   view.banner.classList.remove("boost-enter");
   view.root.removeAttribute("data-boost");
-  environment(view,worldAt(0));
+  environment(view,worldAt(0,run.mode));
 }
 function hud(){
   for(const view of activeViews()){
@@ -129,8 +133,11 @@ function hud(){
       if(view.note.textContent!==text)view.note.textContent=text;
     }
   }
-  $("clock").textContent=duration(left.game.elapsed);
-  $("trialProgress").querySelector("progress").value=left.game.z;
+  const countdown=mode==="rush", run=left.game;
+  const progress=$("trialProgress").querySelector("progress");
+  $("clock").textContent=countdown?Math.max(0,Math.ceil(rushSeconds-run.elapsed))+" s":duration(run.elapsed);
+  progress.max=countdown?rushSeconds:finishDistance[mode]??trialEnd;
+  progress.value=countdown?run.elapsed:run.z;
 }
 function updateOverlay(title,caption,message,action){
   $("runTitle").textContent=title;
@@ -147,16 +154,18 @@ function updateOverlay(title,caption,message,action){
   views.forEach(view=>view.buttons.forEach(button=>button.disabled=true));
 }
 function modeInfo(){
-  lobby.mode(mode);
+  lobby.mode(mode,profile.background);
   $("modeDescription").textContent=modes[mode];
   const record=profile.best[mode];
-  const headline=mode==="duel"?"Both players earn crystals for the shared wallet.":mode==="trial"?
-    record.time?"Best time · "+duration(record.time):"Course length · "+distance(trialEnd):
-    record.distance?"Best distance · "+distance(record.distance):"";
-  const oldBest=mode==="trial"&&record.previousTime?" · Previous tuning "+duration(record.previousTime):"";
-  $("record").textContent=headline+oldBest+(record?.crystals?" · Best crystals "+record.crystals:"");
+  const courseLength=finishDistance[mode];
+  const headline=mode==="duel"?"Both players earn crystals for the shared wallet.":courseLength?
+    record.time?"Best time · "+duration(record.time):"Course length · "+distance(courseLength):
+    mode!=="rush"&&record.distance?"Best distance · "+distance(record.distance):"";
+  const oldBest=mode==="trial"&&record.previousTime?"Previous tuning "+duration(record.previousTime):"";
+  const parts=[headline,oldBest,record.crystals?"Best crystals "+record.crystals:""].filter(Boolean);
+  $("record").textContent=parts.join(" · ");
   $("record").hidden=!$("record").textContent;
-  $("trialProgress").hidden=mode!=="trial";
+  $("trialProgress").hidden=!courseLength&&mode!=="rush";
   $("trialCourseLength").textContent=distance(trialEnd);
 }
 function clearSteer(){
@@ -220,14 +229,15 @@ function finish(winner){
     }
   }else{
     const record=profile.best[run.mode],finished=run.result==="finish";
-    const newRecord=run.mode==="trial"?finished&&(!record.time||run.elapsed<record.time):run.z>=1&&run.z>record.distance;
+    const newRecord=finishDistance[run.mode]?finished&&(!record.time||run.elapsed<record.time):
+      run.mode==="rush"?run.orbCount>record.crystals:run.z>=1&&run.z>record.distance;
     persist(data=>{
       const score=data.best[run.mode];
       score.distance=Math.max(score.distance,Math.floor(run.z));
       score.crystals=Math.max(score.crystals,run.orbCount);
       if(finished&&(!score.time||run.elapsed<score.time))score.time=run.elapsed;
     }).then(modeInfo);
-    title=finished?"Trial complete":run.result==="crash"?"Run ended":run.result==="hole"?"Fell through the track":"Off the track";
+    title=finished?(run.mode==="desert"?"Dune Rally complete":"Trial complete"):run.result==="time"?"Time’s up":run.result==="crash"?"Run ended":run.result==="hole"?"Fell through the track":"Off the track";
     caption=newRecord?"New personal best":"JB Slope";
     message=(finished?duration(run.elapsed):distance(run.z))+" · "+run.orbCount+(run.orbCount===1?" crystal":" crystals");
   }
@@ -318,13 +328,14 @@ function steering(view){
 function paintSky(view) {
   if(!view.sky)return;
   const {game,sky,backdrop,previousBackdrop}=view;
-  const remaining=previousBackdrop?1-clamp((game.z-worldAt(game.z).start)/53,0,1):0;
+  const remaining=previousBackdrop?1-clamp((game.z-worldAt(game.z,game.mode).start)/53,0,1):0;
   const shift=game.x*1.05;
   const {width,height,clientWidth,clientHeight}=sky.canvas;
   const aspect=clientHeight?clientWidth/clientHeight:width/height;
   drawBackdrop(sky,width,height,theme,remaining>0?previousBackdrop:backdrop,shift,1,aspect);
   if(remaining>0)drawBackdrop(sky,width,height,theme,backdrop,shift,1-remaining,aspect);
   else view.previousBackdrop=null;
+  drawWeather(sky,backdrop.id,game.elapsed,theme.reduced,1-remaining,graphicsPresets[visuals.graphics].particles);
 }
 function frame(now){
   const dt=Math.min(.064,(now-(last||now))/1000);
@@ -346,8 +357,15 @@ function frame(now){
     if(state==="playing")for(const view of visible){
       view.trailTime+=dt;
       if(view.trailTime>.053&&view.game.speed>12){
-        const boost=view.game.boostTime>0;
-        burst(view,boost?"ocean":"edge",boost?2:1);
+        const boost=view.game.boostTime>0, effect=effectFor(view===left?profile.equipped:"pearl");
+        const from=view.effects.length;
+        burst(view,"edge",boost?3:effect.count>=8?2:1);
+        for(let i=from;i<view.effects.length;i++){
+          const particle=view.effects[i], hex=i%2?effect.color:effect.accent;
+          particle.tint=hex.slice(1).match(/../g).map(channel=>parseInt(channel,16)/255);
+          particle.stretch=effect.shape==="dash"||effect.shape==="shard"?2.3:effect.shape==="ring"? .48:1;
+          particle.vy*=effect.shape==="ember"?1.5:.65;
+        }
         view.trailTime=0;
       }
     }
@@ -362,7 +380,11 @@ function frame(now){
   const paintInterval=state==="home"?(theme.reduced?150:visuals.graphics==="performance"?64:32):80;
   if(!document.hidden&&(state==="playing"||now-lastPaint>=paintInterval)){
     document.documentElement.dataset.slopeMotion=theme.reduced?"reduced":"full";
-    if(state==="home")lobby.draw(now,profile.equipped);
+    if(state==="home"){
+      const density=graphicsPresets[visuals.graphics].particles;
+      if(shop.open)store.draw(now,density);
+      else lobby.draw(now,profile.equipped,density);
+    }
     else for(const view of visible){
       paintSky(view);
       view.scene?.draw(view.game,dt,view.effects,view===left?profile.equipped:"pearl");
@@ -377,7 +399,7 @@ function keyInput(code){
   return null;
 }
 document.addEventListener("keydown",event=>{
-  if(gameSettings.open||shop.open||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(gameSettings.open||shop.open||$("gameModes").open||event.altKey||event.ctrlKey||event.metaKey)return;
   const input=keyInput(event.code);
   if(input&&state==="playing"){event.preventDefault();input[0].pressed.set(event.code,input[1]);}
   if(event.repeat)return;
@@ -434,61 +456,16 @@ function previewSkin(id){
   try{
     thumbnailScene??=createScene(document.createElement("canvas"),theme,true,visuals);
     const url=thumbnailScene?.thumbnail(id);
-    if(url)thumbnails.set(key,url);
+    if(url){
+      if(thumbnails.size>=72)thumbnails.delete(thumbnails.keys().next().value);
+      thumbnails.set(key,url);
+    }
     return url;
   }catch{
     return null;
   }
 }
-function renderShop(focusId) {
-  wallet();
-  const cards=Object.entries(skins).map(([id,skin])=>{
-    const card=document.createElement("article");
-    card.className="skin-card";
-    card.toggleAttribute("data-equipped",profile.equipped===id);
-    const swatch=document.createElement("div");
-    swatch.className="skin-swatch";
-    swatch.dataset.texture=id;
-    swatch.setAttribute("aria-hidden","true");
-    swatch.style.setProperty("--skin-base",skin.base);
-    swatch.style.setProperty("--skin-pattern",skin.pattern);
-    const url=previewSkin(id);
-    if(url){
-      const preview=new Image();
-      preview.src=url;
-      preview.alt="";
-      swatch.append(preview);
-    }
-    const title=document.createElement("h3");
-    title.textContent=skin.name;
-    const description=document.createElement("p");
-    description.textContent=skin.description;
-    const button=document.createElement("button");
-    button.type="button";
-    button.dataset.skin=id;
-    const owned=profile.owned.includes(id);
-    const equipped=profile.equipped===id;
-    button.textContent=equipped?"Equipped":owned?"Equip":"Unlock · "+skin.price+" ◆";
-    button.setAttribute("aria-label",equipped?skin.name+" equipped":owned?"Equip "+skin.name:"Unlock "+skin.name+" for "+skin.price+" crystals");
-    button.disabled=equipped;
-    button.onclick=async()=>{
-      if(pendingPurchase)return;
-      pendingPurchase=true;
-      try{
-        const message=await persist(data=>selectSkin(data,id));
-        $("shopStatus").textContent=message;
-        renderShop(id);
-      }finally{pendingPurchase=false;}
-    };
-    card.append(swatch,title,description,button);
-    return card;
-  });
-  $("skins").replaceChildren(...cards);
-  if(focusId){
-    const button=$("skins").querySelector('[data-skin="'+CSS.escape(focusId)+'"]');
-    (button?.disabled?$("closeShop"):button)?.focus({preventScroll:true});
-  }
-}
+const store=createShop(theme,previewSkin,()=>profile,(category,id)=>persist(data=>selectCosmetic(data,category,id),{requireSave:true}));
 $("playRun").onclick=()=>begin();
 $("pause").onclick=pause;
 $("start").onclick=()=>{
@@ -500,9 +477,8 @@ $("backHome").onclick=home;
 $("openGameSettings").onclick=()=>gameSettings.showModal();
 $("closeGameSettings").onclick=()=>gameSettings.close();
 $("openShop").onclick=()=>{
-  profile=readProfile();$("shopStatus").textContent="";renderShop();shop.showModal();
+  profile=readProfile();wallet();store.open();
 };
-$("closeShop").onclick=()=>shop.close();
 $("pauseSettings").onclick=()=>gameSettings.showModal();
 function refreshDisplay(){
   hud();modeInfo();
@@ -521,7 +497,7 @@ $("sound").onchange=()=>{
 window.addEventListener("storage",event=>{
   if(event.key!==saveKey&&event.key!==null)return;
   profile=readProfile();syncSettings();wallet();refreshDisplay();
-  if(shop.open&&!pendingPurchase)renderShop();
+  if(shop.open)store.update();
 });
 reset(left,createRun(mode,2026));
 wallet();modeInfo();hud();views.forEach(view=>view.buttons.forEach(button=>button.disabled=true));

@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="slope.css?v=quality">
+<link rel="stylesheet" href="slope.css?v=bazaar">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -19,12 +19,12 @@
   <canvas id="lobbySky" width="720" height="460" aria-hidden="true"></canvas>
   <div class="lobby-grade" aria-hidden="true"></div>
   <nav class="lobby-tools" aria-label="Lobby tools">
-    <button type="button" id="openShop">Texture shop <span id="wallet" aria-label="Crystals">0</span></button>
+    <button type="button" id="openShop">Item shop <span id="wallet" aria-label="Crystals">0</span></button>
     <button type="button" id="openGameSettings">Settings</button>
   </nav>
   <div class="lobby-title">
     <h1 id="lobbyTitle">JB <em>Slope</em></h1>
-    <p>Broken bridges. Banked turns. Six worlds downhill.</p>
+    <p>Broken bridges. Banked turns. Seven worlds downhill.</p>
   </div>
   <div class="showcase" aria-hidden="true">
     <div class="showcase-orbit"></div>
@@ -33,9 +33,10 @@
     <div class="showcase-core">
       <div id="sampleFallback"></div>
       <canvas id="ballShowcase" width="384" height="384"></canvas>
+      <canvas id="ballEffects" width="360" height="360"></canvas>
     </div>
   </div>
-  <div class="lobby-finish"><span>Equipped texture</span><strong id="equippedName">Pearl</strong></div>
+  <div class="lobby-finish"><span>Equipped texture</span><strong id="equippedName">Pearl</strong><small id="equippedBackdrop">Follow mode</small></div>
   <section class="launch-dock" aria-label="Start a run">
     <div class="launch-info">
       <p class="launch-kind" id="lobbyModeType">Solo · Endless</p>
@@ -61,7 +62,7 @@
 <div class="race-stat"><span>Speed</span><strong id="speed">0 MPH</strong></div>
 <div class="race-stat"><span>Crystals</span><strong id="crystals">0</strong></div>
 </div>
-<div class="route" hidden id="trialProgress"><progress value="0" max="1296" aria-label="Time Trial distance"></progress><span id="clock">0:00.00</span></div>
+<div class="route" hidden id="trialProgress"><progress value="0" max="1296" aria-label="Run progress"></progress><span id="clock">0:00.00</span></div>
 <div class="world-hud" id="worldHud" aria-hidden="true"><span id="world">Sky Ridge</span></div>
 <p class="event-note" id="eventNote" aria-hidden="true"></p>
 <div class="boost-banner" id="boostBanner" aria-hidden="true" hidden><strong>BOOST</strong><span>Speed pad hit</span></div>
@@ -110,16 +111,18 @@
 <p class="sr" role="status" id="announce"></p>
 </section>
 <div class="race-footer">
-<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Steer around yellow-edged holes. Blue speed pads and purple edge pads build speed. In Descent, Time Trial, and 2 Players, crystal streaks, close calls, and clean landings give small speed bonuses. Top speed builds over longer runs. Collect crystals to unlock ball textures. In 2 Players, Player 1 uses A/D and Player 2 uses the arrow keys, or each player can use the touch controls on their side. Press P or Escape to pause.</p></details>
+<details><summary>How to play</summary><p>Hold a direction to steer. Let go to slow your sideways motion. Gold launch strips send you across gaps automatically. Steer around yellow-edged holes. Blue speed pads and purple edge pads build speed. In Descent, Time Trial, and 2 Players, crystal streaks, close calls, and clean landings give small speed bonuses. Top speed builds over longer runs. Collect crystals to unlock ball textures and lobby backgrounds. Dune Rally starts in Sirocco Basin. Tumbleweeds and wind effects are scenery. In 2 Players, Player 1 uses A/D and Player 2 uses the arrow keys, or each player can use the touch controls on their side. Press P or Escape to pause.</p></details>
 
 </div>
 </main>
 <dialog class="mode-dialog" id="gameModes" aria-labelledby="gameModesTitle">
 <header class="modal-header"><h2 id="gameModesTitle">Choose a mode</h2><button type="button" id="closeModes" aria-label="Close mode selector">Close</button></header>
 <div class="mode-cards">
-  <button type="button" data-mode="descent"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Endless</span><strong>Descent</strong><span>Build speed across six worlds and see how far you can ride.</span></span></button>
+  <button type="button" data-mode="descent"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Endless</span><strong>Descent</strong><span>Build speed across seven worlds and see how far you can ride.</span></span></button>
   <button type="button" data-mode="trial"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Timed</span><strong>Time Trial</strong><span>Race the same <span id="trialCourseLength">0.805 mi</span> course and chase your best time.</span></span></button>
   <button type="button" data-mode="practice"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Training</span><strong>Practice</strong><span>Get comfortable with steering, ramps, and speed pads on a gentler course.</span></span></button>
+  <button type="button" data-mode="desert"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Sprint</span><strong>Dune Rally</strong><span>Race a fixed canyon course through Sirocco Basin.</span></span></button>
+  <button type="button" data-mode="rush"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Score attack</span><strong>Crystal Rush</strong><span>Pick your line through bonus crystal groups in a 45-second run.</span></span></button>
   <button type="button" data-mode="duel"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Local · 2 players</span><strong>Split-screen</strong><span>Race side by side on the same course. Last ball rolling wins.</span></span></button>
 </div>
 </dialog>
@@ -136,11 +139,29 @@
 <label class="sound-option" for="sound"><input type="checkbox" id="sound"> Sound effects</label>
 </dialog>
 <dialog id="shop" aria-labelledby="shopTitle">
-<header class="modal-header"><h2 id="shopTitle">Texture shop</h2><button type="button" id="closeShop">Done</button></header>
-<p class="shop-intro"><strong id="shopBalance">0 crystals</strong> · Earn crystals by rolling through them during runs.</p>
-<div id="skins" class="skin-grid"></div>
-<p id="shopStatus" role="status"></p>
+<header class="shop-header">
+  <div><h2 id="shopTitle">Item shop</h2><p>Use crystals earned on the course.</p></div>
+  <strong id="shopBalance">0 crystals</strong>
+  <button type="button" id="closeShop">Back to lobby</button>
+</header>
+<div class="shop-tabs" aria-label="Shop category">
+  <button type="button" aria-pressed="true" data-category="skin">Ball skins</button>
+  <button type="button" aria-pressed="false" data-category="background">Lobby backgrounds</button>
+</div>
+<div class="shop-content">
+  <section class="shop-feature" aria-labelledby="shopItemName">
+    <div class="feature-art" id="shopArt">
+      <canvas id="shopSky" width="460" height="300" aria-hidden="true"></canvas>
+      <img id="shopBall" alt="" hidden>
+      <canvas id="shopEffects" width="460" height="300" aria-hidden="true"></canvas>
+    </div>
+    <div class="feature-copy"><h3 id="shopItemName"></h3><p id="shopItemDescription"></p><p id="shopEffectName"></p>
+    <button type="button" id="shopBuy" class="primary"></button>
+    <p id="shopStatus" role="status"></p></div>
+  </section>
+  <div id="shopCatalog" class="shop-catalog" aria-label="Shop items"></div>
+</div>
 </dialog>
-<script type="module" src="slope.mjs?v=quality"></script>
+<script type="module" src="slope.mjs?v=bazaar"></script>
 </body>
 </html>
