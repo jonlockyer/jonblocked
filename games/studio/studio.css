@@ -1,0 +1,57 @@
+.studio-page .site-game-bar {position:relative;}
+.studio {
+  --line:color-mix(in srgb,var(--accent) 23%,transparent);
+  --ground:color-mix(in srgb,var(--deep) 91%,#091111);
+  --surface:color-mix(in srgb,var(--panel) 83%,var(--deep));
+  --c0:#ff8c87; --c1:#74e7ba; --c2:#ffd77a; --c3:#b7a2ff; --c4:#7dbfff;
+  --c5:#d8ef88; --c6:#f3a2d3; --c7:#ffaf72; --c8:#909fff; --c9:#6fe3e9;
+  width:min(1120px,100%); padding:clamp(15px,4vw,35px) clamp(10px,3vw,28px) 30px;
+}
+.mast {margin-bottom:clamp(12px,3vw,23px); align-items:end;}
+.mast h1 {font-family:Georgia,serif; font-size:clamp(37px,7vw,72px); font-weight:500; letter-spacing:-.068em;}
+.mast p {font-size:clamp(12px,2vw,15px); margin-top:7px;}
+.studio-layout {display:grid; grid-template-columns:minmax(0,1fr) minmax(218px,270px); align-items:start; gap:14px;}
+.field,.console {
+  border:1px solid var(--line); border-radius:24px; box-shadow:0 16px 38px #0005,inset 0 1px #fff2;
+}
+.field {
+  display:grid; grid-template-rows:auto 1fr auto; gap:12px; isolation:isolate; min-width:0;
+  background:radial-gradient(ellipse at 52% 0%,color-mix(in srgb,var(--glow) 25%,transparent),transparent 70%),var(--ground);
+  padding:clamp(10px,2.6vw,22px); overflow:hidden;
+}
+.field-head {display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; color:var(--muted); font-size:12px;}
+.field-head strong {color:var(--ink); font-size:13px;}
+.console {background:linear-gradient(155deg,color-mix(in srgb,var(--surface) 86%,var(--glow)),var(--surface) 58%); padding:15px; display:grid; gap:13px;}
+.console h2 {font-size:15px;}
+.console section {display:grid; gap:6px;}
+.console button {text-align:start;}
+.console .primary {text-align:center;}
+.console .actions > * {text-align:center;}
+.studio-score {display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+.studio-score div {background:var(--ground); border:1px solid var(--line); padding:7px 9px; border-radius:11px;}
+.studio-score dt {text-transform:uppercase; font-size:9px; color:var(--muted); letter-spacing:.075em; font-weight:800;}
+.studio-score dd {margin:0; color:var(--accent); font-size:clamp(16px,4vw,25px); font-weight:850; letter-spacing:-.05em; font-variant-numeric:tabular-nums;}
+.studio-status {display:flex; align-items:center; min-height:38px; color:var(--muted); font-size:12px; border-top:1px solid var(--line); padding-top:8px;}
+.field[data-won] .studio-status {color:var(--good);}
+.action-row,.level-grid {display:grid; gap:6px;}
+.action-row {grid-template-columns:repeat(2,minmax(0,1fr));}
+.action-row button {text-align:center; padding-inline:5px; font-size:12px;}
+.level-grid {grid-template-columns:repeat(6,minmax(0,1fr)); max-height:58dvh; overflow:auto;}
+.level-grid button {padding:4px; min-width:0;}
+.level-grid [aria-current="true"] {border-color:var(--accent);}
+.studio-dialog-head {display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;}
+.studio-help {margin-top:14px; max-width:72ch; color:var(--muted); font-size:13px;}
+.studio-help p,.studio-help ul {margin:8px 0;}
+.studio-help a {color:var(--accent);}
+@media(max-width:720px){
+  .studio-layout {grid-template-columns:1fr;}
+  .console {padding:10px; gap:9px; grid-template-columns:1fr 1fr; align-items:start;}
+  .console > section:last-child,.console > .wide {grid-column:1/-1;}
+  .field,.console {border-radius:17px;}
+}
+@media(max-width:345px){
+  .console {grid-template-columns:1fr;}
+  .level-grid {grid-template-columns:repeat(5,minmax(0,1fr));}
+}
+:root[data-studio-reduced] .studio * {animation-duration:0s!important;transition-duration:0s!important;}
+@media(prefers-reduced-motion:reduce){.studio * {animation-duration:0s!important;transition-duration:0s!important;}}

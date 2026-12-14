@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Water Sort · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="../studio/studio.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body class="studio-page">
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Water Sort</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main class="studio">
+<header class="mast"><div><h1>Water Sort</h1><p>Pour color by color until each full tube has a single shade.</p></div></header>
+<div class="studio-layout">
+<section class="field" id="field" aria-label="Game">
+<header class="field-head"><strong id="boardTitle"></strong><span id="boardNote"></span></header>
+<div class="vials" id="board" aria-label="Puzzle tubes"></div>
+<p class="studio-status" id="status" role="status"></p>
+</section>
+<aside class="console" aria-label="Game controls">
+<section>
+<h2>Glasshouse collection</h2>
+<dl class="studio-score"><div><dt>Level</dt><dd id="levelNumber">01</dd></div><div><dt>Cleared</dt><dd id="completed"></dd></div></dl>
+</section>
+<section><div class="action-row"><button id="undo" type="button">Undo</button><button id="hint" type="button">Hint</button></div><button id="restart" type="button">Restart level</button></section>
+<section><button id="next" class="primary" type="button" hidden>Next level →</button><button id="pickLevel" type="button">Level select</button></section>
+</aside>
+</div>
+<details class="studio-help"><summary>How to play</summary><p>Select a tube, then an empty tube or one with the same top color. Each pour transfers as much of the top color as fits. Use Undo to backtrack. Tube labels and symbols let you solve by shape as well as color.</p></details>
+</main>
+<dialog id="levels" aria-labelledby="levelsTitle"><header class="studio-dialog-head"><h2 id="levelsTitle">Select a level</h2><button id="closeLevels" type="button">Close</button></header><div class="level-grid" id="levelGrid"></div></dialog>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>

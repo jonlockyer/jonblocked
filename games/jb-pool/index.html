@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pool · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="../studio/studio.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body class="studio-page">
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Pool</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main class="studio">
+<header class="mast"><div><h1>Pool</h1><p>Play 8-ball against JonAI, pass the cue to a friend, or practice your shots.</p></div></header>
+<div class="studio-layout">
+<section class="field" id="field" aria-label="Game">
+<header class="field-head"><strong id="boardTitle"></strong><span id="boardNote"></span></header>
+<div class="pool-stage"><canvas id="table" tabindex="0" aria-label="Pool table. Tap to aim. Use the arrow keys to aim or move the cue ball. Press Space to shoot or place it."></canvas></div>
+<p class="studio-status" id="status" role="status"></p>
+</section>
+<aside class="console" aria-label="Pool controls">
+<section><h2>Table setup</h2><label for="mode">Mode</label><select id="mode"><option value="ai">8-ball vs JonAI</option><option value="local">Local two-player</option><option value="practice">Shot school</option></select>
+<label id="difficultyLabel" for="difficulty">JonAI level</label><select id="difficulty"><option value="club">Club</option><option value="pro">Pro</option><option value="master">Master</option></select>
+<label id="drillLabel" for="drill" hidden>Drill</label><select id="drill" hidden></select><button id="newRack" type="button">New rack</button></section>
+<section class="shot-console"><h2>Take your shot</h2><label for="power">Power <output id="powerValue" for="power">55%</output></label><input id="power" type="range" min="8" max="100" value="55">
+<div class="action-row"><button id="aimLeft" type="button" aria-label="Aim left">Aim −</button><button id="aimRight" type="button" aria-label="Aim right">Aim +</button></div><button class="primary" id="shoot" type="button">Shoot</button></section>
+<section><h2>Table record</h2><dl class="studio-score"><div><dt>Wins vs JonAI</dt><dd id="wins">0</dd></div><div><dt>Drills cleared</dt><dd id="cleared">0 / 6</dd></div></dl><p class="online-note">Online play <strong>Coming soon</strong></p></section>
+</aside></div>
+<details class="studio-help"><summary>Table rules and controls</summary><p>Tap or drag on the table to aim, adjust power, then select Shoot. Use the arrow keys to adjust aim and Space to shoot from the table. The guide shows the first collision. If you have ball in hand, tap a clear spot on the felt to place the cue ball.</p><p>House 8-ball rules. The table is open after the break. The first group legally pocketed on a later shot assigns solids or stripes. Hit your group first, then pocket a ball or send a ball to a cushion. A scratch or illegal hit gives the other player ball in hand. Clear your group before pocketing the eight to win. Scratching or fouling on the eight loses the rack. The eight is respotted if it drops on the break.</p></details>
+</main>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>

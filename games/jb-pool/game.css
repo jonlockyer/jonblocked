@@ -1,0 +1,12 @@
+.pool-stage {
+  display:grid; align-self:center;
+  padding:clamp(3px,1vw,9px); border:1px solid var(--line); border-radius:clamp(11px,3vw,25px);
+  background:linear-gradient(148deg,#ffffff20,#11151c 60%); box-shadow:0 20px 36px #0006;
+}
+.pool-stage canvas {aspect-ratio:15/8; border-radius:inherit;}
+.shot-console label {display:flex; justify-content:space-between; align-items:center;}
+.shot-console input {width:100%; min-width:0; margin:4px 0 9px; accent-color:var(--accent);}
+.shot-console output {color:var(--accent); font-variant-numeric:tabular-nums;}
+.online-note {display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; padding-top:7px; border-top:1px solid var(--line); color:var(--muted); font-size:11px;}
+.online-note strong {color:var(--accent);}
+.studio .field {min-height:clamp(220px,43vw,430px);}

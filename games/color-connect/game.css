@@ -1,0 +1,27 @@
+.connect-board {
+  display:grid; grid-template-columns:repeat(var(--size),1fr); align-self:center; justify-self:center;
+  width:min(100%,490px); aspect-ratio:1; padding:5px; overflow:hidden; touch-action:none; user-select:none;
+  border:1px solid var(--line); border-radius:15px; background:#0a0e14; box-shadow:0 20px 48px #0008,inset 0 0 29px #ffffff12;
+}
+.connect-board button {
+  position:relative; min-width:0; min-height:0; padding:0; border:none; border-radius:0;
+  background:radial-gradient(circle,#ffffff1c 1px,transparent 2px),linear-gradient(135deg,#ffffff07,#ffffff05),color-mix(in srgb,var(--panel) 65%,#101822);
+  box-shadow:inset 0 0 0 1px #ffffff10; touch-action:none;
+}
+.connect-board button:hover { background-color:color-mix(in srgb,var(--panel) 55%,var(--glow)); }
+.connect-board button:focus-visible {z-index:2;}
+.wire {position:absolute; inset:0; pointer-events:none; filter:drop-shadow(0 0 6px color-mix(in srgb,var(--wire) 65%,transparent));}
+[data-wired] .wire::before,.terminal {position:absolute; inset:35%; background:var(--wire); border-radius:25%; content:"";}
+[data-wired] .wire {
+  background:
+    linear-gradient(var(--wire),var(--wire)) top center/30% var(--up,0%) no-repeat,
+    linear-gradient(var(--wire),var(--wire)) bottom center/30% var(--down,0%) no-repeat,
+    linear-gradient(var(--wire),var(--wire)) left center/var(--left,0%) 30% no-repeat,
+    linear-gradient(var(--wire),var(--wire)) right center/var(--right,0%) 30% no-repeat;
+}
+[data-up] {--up:51%} [data-down] {--down:51%} [data-left] {--left:51%} [data-right] {--right:51%}
+.terminal {display:none; place-items:center; inset:20%; border-radius:28%; color:#101622; font-size:clamp(12px,3vw,24px); box-shadow:inset 0 1px #fff9,0 3px 8px #0008;}
+[data-end] .terminal {display:grid;}
+[data-cursor]::after {content:""; position:absolute; inset:11%; border:1px solid var(--ink); border-radius:9px;}
+[data-won] .connect-board {animation:circuit-complete .65s ease-out;}
+@keyframes circuit-complete {45%{box-shadow:0 0 32px var(--glow);}}

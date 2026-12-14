@@ -1,0 +1,34 @@
+.sound-stage {width:min(100%,430px); justify-self:center; align-self:center; padding:clamp(5px,2vw,16px) 0;}
+.sound-pads {
+  display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(6px,1.8vw,13px);
+  padding:clamp(7px,2vw,14px); border-radius:30px; border:1px solid var(--line);
+  background:linear-gradient(145deg,#fff1,transparent 40%),#0d1019;
+  box-shadow:inset 0 1px #fff2,0 24px 45px #0007;
+}
+.sound-pads button {
+  display:grid; gap:2px; place-content:center; justify-items:center; aspect-ratio:1.34;
+  border:1px solid color-mix(in srgb,var(--pad) 51%,#0e1320); background:
+    radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--pad) 29%,transparent),transparent 71%),
+    linear-gradient(175deg,color-mix(in srgb,var(--pad) 21%,#131423),#12141e);
+  color:var(--pad); box-shadow:inset 0 2px #fff2,inset 0 -5px #0006;
+  transition:filter .13s,background-color .13s,transform .13s,box-shadow .15s;
+}
+.sound-pads button:nth-child(1){--pad:var(--c0);border-top-left-radius:20px;}
+.sound-pads button:nth-child(2){--pad:var(--c1);border-top-right-radius:20px;}
+.sound-pads button:nth-child(3){--pad:var(--c2);border-bottom-left-radius:20px;}
+.sound-pads button:nth-child(4){--pad:var(--c3);border-bottom-right-radius:20px;}
+.sound-pads b {font-size:clamp(22px,7vw,46px); line-height:1; text-shadow:0 0 18px color-mix(in srgb,var(--pad) 45%,transparent);}
+.sound-pads span {font-size:clamp(10px,2.4vw,14px);}
+.sound-pads button[data-lit] {
+  background:radial-gradient(ellipse at 50% 15%,#fff9,transparent 73%),var(--pad);
+  color:#101320; transform:scale(.975); box-shadow:0 0 24px color-mix(in srgb,var(--pad) 63%,transparent),inset 0 2px #fffc;
+}
+.note-progress {display:flex; justify-content:center; gap:5px; margin-top:18px;}
+.note-progress span {width:12px; height:5px; border-radius:5px; background:var(--line);}
+.note-progress [data-hit] {background:var(--good);}
+.note-progress [data-next] {background:var(--accent);}
+.sound-play {display:block; width:100%; margin-top:12px;}
+@media(max-width:480px){
+  .sound-stage {width:min(100%,322px);}
+  .sound-pads button {aspect-ratio:1.55;}
+}

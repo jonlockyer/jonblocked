@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound Memory · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="../studio/studio.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body class="studio-page">
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Sound Memory</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main class="studio">
+<header class="mast"><div><h1>Sound Memory</h1><p>Watch, listen, and play the four pads back in order.</p></div></header>
+<div class="studio-layout">
+<section class="field" id="field" aria-label="Game">
+<header class="field-head"><strong id="boardTitle"></strong><span id="boardNote"></span></header>
+<div class="sound-stage">
+<div class="sound-pads" aria-label="Four color pads"><button type="button" data-pad="0"><b>●</b><span>1 · Coral</span></button><button type="button" data-pad="1"><b>◆</b><span>2 · Mint</span></button><button type="button" data-pad="2"><b>▲</b><span>3 · Gold</span></button><button type="button" data-pad="3"><b>✦</b><span>4 · Violet</span></button></div>
+<div class="note-progress" id="notes" aria-hidden="true"></div>
+<button class="primary sound-play" id="listen" type="button">Play sequence</button>
+</div>
+<p class="studio-status" id="status" role="status"></p>
+</section>
+<aside class="console" aria-label="Game controls">
+<section>
+<h2>Songbook</h2>
+<dl class="studio-score"><div><dt>Level</dt><dd id="levelNumber">01</dd></div><div><dt>Cleared</dt><dd id="completed"></dd></div></dl>
+</section>
+<section><div class="action-row"><button id="restart" type="button">Restart</button><button id="mute" type="button" aria-pressed="false">Mute</button></div><button id="preview" type="button">Listen to the tune</button></section>
+<section><button id="next" class="primary" type="button" hidden>Next level →</button><button id="pickLevel" type="button">Level select</button></section>
+</aside>
+</div>
+<details class="studio-help"><summary>How to play and music credits</summary><p>Wait for the pads to finish playing, then tap the same pads in order or use keys 1–4. Early stages use shorter phrases and slower tempos. Replay a sequence whenever you need to hear it again.</p><p>These are original synthesizer arrangements of public-domain tunes. No commercial recordings are used.</p><ul><li>“Ah! vous dirai-je, maman” (the tune of “Twinkle, Twinkle, Little Star”), traditional French.</li><li>“Frère Jacques,” traditional French.</li><li>“Ode to Joy,” Ludwig van Beethoven, Symphony No. 9.</li><li>“Minuet in G major,” Christian Petzold, BWV Anh. 114.</li><li>“The Entertainer,” Scott Joplin.</li><li>“Greensleeves,” traditional English.</li></ul></details>
+</main>
+<dialog id="levels" aria-labelledby="levelsTitle"><header class="studio-dialog-head"><h2 id="levelsTitle">Select a level</h2><button id="closeLevels" type="button">Close</button></header><div class="level-grid" id="levelGrid"></div></dialog>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>
