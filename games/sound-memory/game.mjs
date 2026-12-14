@@ -1,5 +1,6 @@
 import {$,studio} from "../studio/studio.mjs";
 import {count,phrase} from "./music.mjs";
+import {createAudio,frequency,lightPad,voice} from "../studio/audio.mjs";
 
 const ui=studio("jonblocked.sound-memory.v1",count);
 const field=$("field"), pads=[...document.querySelectorAll("[data-pad]")];
@@ -11,7 +12,7 @@ const voices=new Set();
 function audioReady(){
   if(muted)return;
   try{
-    audio??=new (window.AudioContext||window.webkitAudioContext)();
+    audio??=createAudio();
     if(!output){output=audio.createGain();output.gain.value=.74;output.connect(audio.destination);}
     audio.resume().catch(()=>{});
   }catch{}
@@ -20,16 +21,11 @@ function tone(pitch,length,backing=false){
   if(!audio||muted)return;
   const time=audio.currentTime;
   for(const [harmonic,type,volume] of [[1,"sine",.24],[2,"sine",.062],[3,"triangle",.022]]){
-    const signal=audio.createOscillator(), envelope=audio.createGain();
-    signal.type=type;
-    signal.frequency.value=440*2**((pitch-69)/12)*harmonic;
-    signal.connect(envelope).connect(output);
-    envelope.gain.setValueAtTime(.001,time);
-    envelope.gain.exponentialRampToValueAtTime(volume*(backing?.22:1),time+.027);
-    envelope.gain.exponentialRampToValueAtTime(.001,time+length+.11);
+    const signal=voice(audio,output,{
+      time,hz:frequency(pitch)*harmonic,type,volume:volume*(backing?.22:1),attack:.027,length,release:.11,
+    });
     voices.add(signal);
-    signal.onended=()=>{voices.delete(signal);signal.disconnect();envelope.disconnect();};
-    signal.start(); signal.stop(time+length+.13);
+    signal.addEventListener("ended",()=>voices.delete(signal),{once:true});
   }
 }
 function silence(){
@@ -101,10 +97,7 @@ function playPad(index){
   const expected=current.notes[step];
   cleared();
   const pad=pads[index];
-  pad.setAttribute("data-lit","");
-  const pulse=Number(pad.dataset.pulse||0)+1;
-  pad.dataset.pulse=pulse;
-  setTimeout(()=>{if(pad.dataset.pulse===String(pulse))pad.removeAttribute("data-lit");},145);
+  lightPad(pad);
   if(expected.pad!==index){
     tone([60,64,67,69][index],.14);
     failures++;phase="miss";

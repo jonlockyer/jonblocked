@@ -1,0 +1,250 @@
+import {createAudio,voice} from "../studio/audio.mjs";
+import {mod,stepsPerBar,totalSteps} from "./tracks.mjs";
+
+const secondsPerStep=bpm=>15/bpm;
+const nowPosition=(deck,time)=>Math.max(0,deck.anchorStep+(time-deck.anchorTime)/secondsPerStep(deck.bpm));
+
+export function createMixer(){
+  let audio, master, limiter, noise, interval, volume=.66, fade=0;
+  const decks=Array.from({length:2},()=>({
+    track:null,bpm:124,playing:false,loops:false,stems:[true,true,true,true],sources:new Set(),
+    anchorStep:0,anchorTime:0,next:0,queued:null,filter:0,gain:1,
+  }));
+  const fx={sources:new Set()};
+
+  function stopVoices(deck){
+    for(const source of deck.sources){try{source.stop();}catch{}}
+    deck.sources.clear();
+  }
+  function remember(deck,source){
+    deck.sources.add(source);
+    source.addEventListener("ended",()=>deck.sources.delete(source),{once:true});
+  }
+  function init(){
+    audio=createAudio();
+    master=audio.createGain();
+    master.gain.value=volume;
+    limiter=audio.createDynamicsCompressor();
+    limiter.threshold.value=-12;
+    limiter.ratio.value=5;
+    limiter.attack.value=.006;
+    master.connect(limiter).connect(audio.destination);
+    noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*1.45),audio.sampleRate);
+    const samples=noise.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+
+    for(const deck of decks){
+      deck.low=audio.createBiquadFilter();
+      deck.low.type="lowpass";
+      deck.low.Q.value=.4;
+      deck.high=audio.createBiquadFilter();
+      deck.high.type="highpass";
+      deck.high.Q.value=.4;
+      deck.output=audio.createGain();
+      deck.meter=audio.createAnalyser();
+      deck.meter.fftSize=256;
+      deck.samples=new Float32Array(deck.meter.fftSize);
+      deck.input=deck.low;
+      deck.low.connect(deck.high).connect(deck.output).connect(deck.meter).connect(master);
+      sweep(deck,deck.filter);
+    }
+    updateGains();
+    interval=setInterval(schedule,23);
+  }
+  async function ready(){
+    if(!audio)init();
+    await audio.resume();
+    return audio.state==="running";
+  }
+  function synth(deck,time,options){
+    remember(deck,voice(audio,deck.input??master,{time,...options}));
+  }
+  function splash(deck,time,{length=.11,volume=.12,hz=6600,type="highpass",endHz=hz,attack=.004}={}){
+    const source=audio.createBufferSource(), filter=audio.createBiquadFilter(), gain=audio.createGain();
+    source.buffer=noise;
+    filter.type=type;
+    filter.frequency.setValueAtTime(hz,time);
+    if(endHz!==hz)filter.frequency.exponentialRampToValueAtTime(endHz,time+length);
+    gain.gain.setValueAtTime(.0001,time);
+    gain.gain.exponentialRampToValueAtTime(volume,time+attack);
+    gain.gain.exponentialRampToValueAtTime(.0001,time+length);
+    source.connect(filter).connect(gain).connect(deck.input??master);
+    source.start(time);
+    source.stop(time+length+.01);
+    source.addEventListener("ended",()=>{source.disconnect();filter.disconnect();gain.disconnect();},{once:true});
+    remember(deck,source);
+  }
+  function indexAt(deck,step){
+    const index=mod(step,totalSteps);
+    return deck.loops?deck.loopBase+mod(index-deck.loopBase,4*stepsPerBar):index;
+  }
+  function sequence(deck,tick,time){
+    const track=deck.track, step=indexAt(deck,tick);
+    const bar=Math.floor(step/16), beatStep=step%16, part=Math.floor(bar/4);
+    const chord=track.root+track.prog[bar%track.prog.length], third=track.major?4:3;
+    const drop=part===3, broken=part===2, intro=part===0;
+    const note=time+(beatStep%2?secondsPerStep(deck.bpm)*(track.swing??0):0);
+    const subHeavy=["bass","electro","tech"].includes(track.kind);
+    if(deck.stems[0]){
+      if(beatStep%4===0&&(!broken||beatStep===0)){
+        synth(deck,note,{hz:121,endHz:43,attack:.004,length:.14,release:.09,volume:drop?.41:.34});
+      }
+      if(beatStep%4===2)splash(deck,note,{length:broken?.07:.103,volume:.084});
+      if(!broken&&(beatStep===4||beatStep===12)){
+        splash(deck,note,{type:"bandpass",hz:1600,length:.13,volume:.28});
+        splash(deck,note+.022,{type:"highpass",hz:2400,length:.11,volume:.12});
+      }
+      if(!intro&&!broken&&(beatStep===7||beatStep===15)){
+        splash(deck,note,{length:.049,volume:.062,hz:8700});
+      }
+    }
+    const bassHit=track.kind==="garage"?[0,3,6,10,13].includes(beatStep):
+      subHeavy?[0,3,6,8,11,14].includes(beatStep):beatStep%4===2;
+    if(deck.stems[1]&&!broken&&(!intro||bar>=2)&&bassHit){
+      const pitch=chord-(chord>=48?12:0)+(subHeavy&&beatStep===14?7:0);
+      synth(deck,note,{pitch,type:subHeavy?"triangle":"sine",length:subHeavy?.115:.15,volume:.19,attack:.009});
+      synth(deck,note,{pitch:pitch+12,type:subHeavy?"sawtooth":"triangle",length:.072,volume:subHeavy?.057:.029,attack:.013});
+    }
+    const stab=track.kind==="piano"||track.kind==="tech"||track.kind==="future";
+    const chordHit=broken?beatStep===0:stab?[2,7,10,14].includes(beatStep):beatStep===0||beatStep===8;
+    if(deck.stems[2]&&chordHit&&(!intro||bar>0)){
+      for(const semitone of [12,12+third,19,22]){
+        synth(deck,note,{pitch:chord+semitone,type:track.kind==="piano"?"triangle":"sine",
+          length:stab?.15:broken?.81:.42,attack:stab?.009:.064,volume:stab?.077:.043});
+      }
+    }
+    const busy=track.kind==="trance"||track.kind==="progressive";
+    if(deck.stems[3]&&!intro&&(beatStep%(busy&&drop?1:2)===0)&&(!subHeavy||drop||beatStep%4===0)){
+      const pitch=chord+24+track.riff[(busy&&drop?beatStep:beatStep/2)%track.riff.length];
+      synth(deck,note,{pitch,type:drop&&busy?"sawtooth":"triangle",volume:drop?.078:.052,length:drop?.1:.135,attack:.011});
+      if(drop&&["festival","trance","techno"].includes(track.kind)){
+        synth(deck,note,{pitch:pitch-12,type:"sawtooth",volume:.026,length:.12});
+      }
+    }
+  }
+  function schedule(){
+    if(audio?.state!=="running")return;
+    const time=audio.currentTime;
+    for(const deck of decks){
+      if(!deck.playing)continue;
+      const span=secondsPerStep(deck.bpm);
+      if(deck.next<Math.floor(nowPosition(deck,time))-1)deck.next=Math.ceil(nowPosition(deck,time));
+      while(deck.anchorTime+(deck.next-deck.anchorStep)*span<time+.11){
+        const at=deck.anchorTime+(deck.next-deck.anchorStep)*span;
+        if(deck.queued&&deck.next>=deck.queued.at){
+          deck.anchorTime=at;
+          deck.anchorStep=deck.next=deck.queued.step;
+          if(deck.loops)deck.loopBase=deck.queued.step;
+          deck.queued=null;
+        }
+        sequence(deck,deck.next,Math.max(at,time+.003));
+        deck.next++;
+      }
+    }
+  }
+  function start(i,step=decks[i].anchorStep){
+    const deck=decks[i];
+    deck.anchorTime=audio.currentTime+.045;
+    deck.anchorStep=step;
+    deck.next=Math.ceil(step);
+    deck.playing=true;
+    schedule();
+  }
+  function stop(i){
+    const deck=decks[i];
+    if(deck.playing){
+      deck.anchorStep=indexAt(deck,Math.floor(nowPosition(deck,audio.currentTime)));
+    }
+    deck.playing=false;
+    deck.queued=null;
+    stopVoices(deck);
+  }
+  function load(i,track){
+    const deck=decks[i];
+    stop(i);
+    Object.assign(deck,{track,bpm:track.bpm,anchorStep:0,next:0,loops:false,loopBase:0});
+  }
+  function tempo(i,bpm){
+    const deck=decks[i];
+    if(deck.playing){
+      deck.anchorStep=nowPosition(deck,audio.currentTime);
+      deck.anchorTime=audio.currentTime;
+    }
+    deck.bpm=bpm;
+  }
+  function sync(i){
+    const deck=decks[i], other=decks[1-i];
+    if(!other.playing){tempo(i,other.bpm);return;}
+    const time=audio.currentTime+.075;
+    const leader=nowPosition(other,time);
+    const old=deck.playing?nowPosition(deck,time):deck.anchorStep;
+    stopVoices(deck);
+    deck.anchorTime=time;
+    deck.anchorStep=Math.floor(old/stepsPerBar)*stepsPerBar+mod(leader,stepsPerBar);
+    deck.next=Math.ceil(deck.anchorStep);
+    deck.queued=null;
+    deck.bpm=other.bpm;
+    deck.playing=true;
+    schedule();
+  }
+  function cue(i,section){
+    const deck=decks[i], step=section*4*stepsPerBar;
+    if(deck.playing){
+      const future=nowPosition(deck,audio.currentTime+.12);
+      deck.queued={step,at:Math.ceil(future/stepsPerBar)*stepsPerBar};
+    }else{
+      deck.anchorStep=step;
+      if(deck.loops)deck.loopBase=step;
+    }
+  }
+  function loop(i){
+    const deck=decks[i];
+    deck.loopBase=Math.floor(position(i)/64)*64;
+    deck.loops=!deck.loops;
+  }
+  function position(i){
+    const deck=decks[i];
+    return indexAt(deck,Math.floor(deck.playing?nowPosition(deck,audio.currentTime):deck.anchorStep));
+  }
+  function sweep(deck,value){
+    deck.filter=value;
+    if(!audio)return;
+    deck.low.frequency.setTargetAtTime(value<0?20000*(.012**(-value)):20000,audio.currentTime,.022);
+    deck.high.frequency.setTargetAtTime(value>0?25*(240**value):20,audio.currentTime,.022);
+  }
+  function updateGains(){
+    if(!audio)return;
+    const position=(fade+1)*Math.PI/4;
+    for(const [i,deck] of decks.entries()){
+      deck.output.gain.setTargetAtTime(deck.gain*(i?Math.sin(position):Math.cos(position)),audio.currentTime,.024);
+    }
+  }
+  function setVolume(value){
+    volume=value;
+    if(audio)master.gain.setTargetAtTime(value,audio.currentTime,.027);
+  }
+  function setFade(value){fade=value;updateGains();}
+  function setGain(i,value){decks[i].gain=value;updateGains();}
+  function meter(i){
+    const {meter,samples}=decks[i];
+    if(!meter)return 0;
+    meter.getFloatTimeDomainData(samples);
+    return Math.min(1,Math.sqrt(samples.reduce((sum,value)=>sum+value*value,0)/samples.length)*5);
+  }
+  function effect(index){
+    const time=audio.currentTime+.019;
+    if(index===0){
+      for(const [j,pitch] of [63,63,75].entries())synth(fx,time+j*.12,{pitch,type:"sawtooth",attack:.009,length:.12,volume:.115});
+    }else if(index===1){
+      splash(fx,time,{length:1.15,hz:390,endHz:10800,volume:.21,attack:.49,type:"bandpass"});
+    }else if(index===2){
+      for(let j=0;j<5;j++)splash(fx,time+j*.105,{length:.12,hz:1950,volume:.28,type:"bandpass"});
+    }else{
+      synth(fx,time,{hz:118,endHz:31,length:.43,volume:.34,attack:.018});
+    }
+  }
+  window.addEventListener("pagehide",event=>{
+    if(!event.persisted){clearInterval(interval);audio?.close().catch(()=>{});}
+  });
+  return {decks,ready,start,stop,load,tempo,sync,cue,loop,position,sweep,setVolume,setFade,setGain,meter,effect,stopEffects:()=>stopVoices(fx)};
+}

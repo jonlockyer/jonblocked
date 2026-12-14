@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DJ Booth · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="../studio/studio.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body class="studio-page">
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>DJ Booth</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main class="studio dj">
+<header class="mast"><div><h1>DJ Booth</h1><p>Mix house and EDM on two decks.</p></div>
+<button id="panic" type="button">Stop all</button></header>
+<div class="booth" id="booth" aria-label="DJ mixer">
+<section class="mixer-strip" aria-label="Main mixer">
+<div class="mix">
+<div class="slider-title"><label for="crossfade">Crossfader</label><output id="mixValue" for="crossfade">Centered</output></div>
+<div class="slider-endpoints"><span>A</span><input id="crossfade" type="range" min="-100" max="100" value="0"><span>B</span></div>
+</div>
+<div class="master">
+<div class="slider-title"><label for="masterVolume">Master</label><output id="masterValue" for="masterVolume">66%</output></div>
+<input id="masterVolume" type="range" min="0" max="100" value="66">
+</div>
+</section>
+</div>
+<template id="deck">
+<section class="deck">
+<header class="deck-header">
+<div class="identity"><span class="deck-letter"></span><div><h2 class="track-title"></h2><span class="genre"></span></div></div>
+<span class="bpm"></span>
+</header>
+<div class="scope">
+<canvas class="waveform" width="512" height="100" aria-hidden="true"></canvas>
+<div class="section-caption"></div>
+</div>
+<label class="record-label">Load track<select class="record-select"></select></label>
+<div class="transport">
+<button class="play primary" type="button">Play</button>
+<button class="sync" type="button">Sync</button>
+<button class="loop" type="button" aria-pressed="false">4-bar loop</button>
+</div>
+<div class="deck-sliders">
+<label>Gain <output class="gain-value">100%</output><input class="gain" type="range" min="0" max="115" value="100"></label>
+<label>Filter <output class="filter-value">Flat</output><input class="filter" type="range" min="-100" max="100" value="0"></label>
+<label>Tempo <output class="tempo-value"></output><input class="tempo" type="range" min="110" max="150" value="124" step="1"></label>
+</div>
+<div class="pad-bank" aria-label="Cue pads"></div>
+<div class="stem-bank" aria-label="Audio stems"></div>
+</section>
+</template>
+<div class="lower">
+<section class="fx-panel" aria-labelledby="fxTitle">
+<h2 id="fxTitle">Performance pads</h2>
+<div class="fx-bank" id="effects"></div>
+</section>
+<section class="practice" aria-labelledby="practiceTitle">
+<div class="practice-head"><h2 id="practiceTitle">Mix school</h2><button type="button" id="pickLevel">Choose drill</button></div>
+<dl class="studio-score"><div><dt>Drill</dt><dd id="levelNumber">01</dd></div><div><dt>Cleared</dt><dd id="completed">0 / 4</dd></div></dl>
+<p id="task">Choose a drill to practice. All controls are available in free mix.</p>
+<div class="actions"><button id="restart" type="button">Start drill</button><button id="free" type="button" hidden>Free mix</button><button id="next" class="primary" type="button" hidden>Next drill</button></div>
+</section>
+</div>
+<p id="status" class="studio-status" role="status"></p>
+<details class="studio-help"><summary>Controls and music credits</summary>
+<p>Use Play on both decks and Sync to match a deck with the other. The crossfader moves between A and B. The filter cuts highs on the left and lows on the right. Cue pads jump to a song section on the next bar. The loop button repeats the current four-bar section.</p>
+<p>Keyboard controls use <kbd>1</kbd> and <kbd>2</kbd> for Play/Pause, <kbd>[</kbd> and <kbd>]</kbd> for the crossfader, and <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>E</kbd>, and <kbd>R</kbd> for performance pads.</p>
+<p>All 12 tracks and performance sounds are original synthesized arrangements created for this game and released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>. You can reuse and remix the audio.</p>
+</details>
+</main>
+<dialog id="levels" aria-labelledby="levelTitle"><header class="studio-dialog-head"><h2 id="levelTitle">Mix school drills</h2><button id="closeLevels" type="button">Close</button></header><div class="level-grid" id="levelGrid"></div></dialog>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>
