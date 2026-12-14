@@ -99,3 +99,41 @@
 .jonai-live-tip p { flex: 1; margin: 0; font-size: 12px; line-height: 1.4; }
 .jonai-live-tip strong { color: var(--chat-subtitle); }
 .jonai-live-tip button { flex: none; width: 40px; padding: 0; font-size: 18px; }
+
+:root {
+  --game-edge:14px;
+  --game-top:calc(var(--game-edge) + env(safe-area-inset-top,0px));
+  --game-bottom:calc(var(--game-edge) + var(--safe));
+}
+#overlay[data-chat-docked] {
+  grid-template-columns:minmax(0,1fr) var(--chat-dock-width);
+  gap:12px;
+}
+#overlay[data-chat-docked] .gamewindow {width:100%; height:min(820px,100%);}
+.jonai-window[data-game-docked] {
+  top:clamp(var(--game-top), calc((100dvh - 820px + var(--game-top) - var(--game-bottom)) / 2), 100dvh);
+  right:var(--game-edge);
+  bottom:auto;
+  width:var(--chat-dock-width);
+  height:min(820px,calc(100dvh - var(--game-top) - var(--game-bottom)));
+  border-radius:22px;
+}
+.jonai-window[data-game-docked] .jonai-corner {
+  inset:50% auto auto 0;
+  translate:0 -50%;
+  width:12px;
+  height:54px;
+  background:color-mix(in srgb,var(--chat-accent) 14%,transparent);
+  border-radius:0 9px 9px 0;
+  font-size:0;
+  cursor:ew-resize;
+}
+.jonai-window[data-game-docked] .jonai-corner::before {
+  content:"";
+  width:3px;
+  height:24px;
+  border-radius:6px;
+  background:var(--chat-accent);
+}
+.jonai-window[data-game-docked] .jonai-form {padding-inline:13px;}
+.jonai-window[data-game-docked] .jonai-messages {padding-left:17px;}

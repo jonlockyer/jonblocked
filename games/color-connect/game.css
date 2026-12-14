@@ -8,7 +8,6 @@
   background:radial-gradient(circle,#ffffff1c 1px,transparent 2px),linear-gradient(135deg,#ffffff07,#ffffff05),color-mix(in srgb,var(--panel) 65%,#101822);
   box-shadow:inset 0 0 0 1px #ffffff10; touch-action:none;
 }
-.connect-board button:hover { background-color:color-mix(in srgb,var(--panel) 55%,var(--glow)); }
 .connect-board button:focus-visible {z-index:2;}
 .wire {position:absolute; inset:0; pointer-events:none; filter:drop-shadow(0 0 6px color-mix(in srgb,var(--wire) 65%,transparent));}
 [data-wired] .wire::before,.terminal {position:absolute; inset:35%; background:var(--wire); border-radius:25%; content:"";}
@@ -23,5 +22,43 @@
 .terminal {display:none; place-items:center; inset:20%; border-radius:28%; color:#101622; font-size:clamp(12px,3vw,24px); box-shadow:inset 0 1px #fff9,0 3px 8px #0008;}
 [data-end] .terminal {display:grid;}
 [data-cursor]::after {content:""; position:absolute; inset:11%; border:1px solid var(--ink); border-radius:9px;}
-[data-won] .connect-board {animation:circuit-complete .65s ease-out;}
-@keyframes circuit-complete {45%{box-shadow:0 0 32px var(--glow);}}
+
+#field {grid-template-rows:auto 1fr auto auto;}
+.connect-board {
+  position:relative; padding:6px; border-color:color-mix(in srgb,var(--accent) 31%,#292c3a);
+  background:linear-gradient(130deg,#3d4657,#11141c 28%,#202334 77%,#373e46);
+  box-shadow:0 16px 40px #000a,0 0 0 3px #0005,inset 0 1px #fff5;
+}
+.connect-board button {
+  background:
+    linear-gradient(90deg,transparent 48%,#b4bddb19 48% 52%,transparent 52%) center/100% 42% no-repeat,
+    linear-gradient(0deg,transparent 48%,#b4bddb19 48% 52%,transparent 52%) center/42% 100% no-repeat,
+    radial-gradient(circle,#8a96ad62 1px,transparent 2px),
+    linear-gradient(142deg,color-mix(in srgb,var(--panel) 78%,#1e3040),#10141f);
+  box-shadow:inset 0 0 0 1px #bccbfa14;
+}
+.connect-board button:hover {filter:brightness(1.18);}
+.wire {opacity:.79; transition:opacity .22s; filter:drop-shadow(0 0 5px var(--wire));}
+[data-active] .wire,[data-linked] .wire {opacity:1;}
+[data-wired] .wire::after {
+  content:""; position:absolute; inset:45%; border-radius:50%;
+  background:color-mix(in srgb,var(--wire) 55%,white); box-shadow:0 0 9px var(--wire);
+}
+.terminal {
+  border:1px solid color-mix(in srgb,var(--wire) 60%,white);
+  background:linear-gradient(153deg,#ffffff70,transparent 56%,#25344b6b),var(--wire);
+  box-shadow:0 0 0 3px #141526,0 0 0 4px color-mix(in srgb,var(--wire) 55%,transparent),0 3px 9px #0008;
+  transition:box-shadow .23s,scale .23s;
+}
+[data-active] .terminal,[data-linked] .terminal {
+  box-shadow:0 0 0 3px #141526,0 0 0 4px var(--wire),0 0 17px color-mix(in srgb,var(--wire) 62%,transparent);
+}
+[data-cursor] .terminal {scale:.89;}
+[data-cursor]::after {border:2px dashed color-mix(in srgb,var(--wire) 75%,white); animation:circuit-cursor .62s ease-out;}
+@keyframes circuit-cursor {from{opacity:.2;scale:.77}to{opacity:1;scale:1}}
+.circuit-tracer {
+  position:absolute; top:0; left:0; z-index:3; width:9px; aspect-ratio:1; pointer-events:none;
+  border-radius:50%; background:#fff9ef; box-shadow:0 0 7px 4px var(--trace),0 0 16px 7px var(--trace);
+}
+[data-won] .connect-board {animation:energize .86s ease-out;}
+@keyframes energize {35%{box-shadow:0 0 35px var(--t3),inset 0 0 9px var(--ink);}}

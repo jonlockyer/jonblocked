@@ -57,7 +57,7 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 .backup-tools p:empty{display:none}
 </style>
 <link rel="stylesheet" href="site-navigation.css">
-<link rel="stylesheet" href="jonai.css?v=brief-replies">
+<link rel="stylesheet" href="jonai.css?v=game-dock">
 <link rel="stylesheet" href="christmas.css">
 <link rel="stylesheet" href="homepage.css">
 </head>
@@ -122,6 +122,11 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 </div>
 <details class="patch-notes" id="patchNotes">
 <summary>Patch Notes</summary>
+<article>
+<h3>Puzzle effects and JonAI docking</h3>
+<time datetime="2026-12-14">December 14, 2026</time>
+<ul><li>Color Connect sends a pulse through linked circuits, and Water Sort animates the liquid transfer. Opening JonAI in a game adds a resizable side panel on wider screens.</li></ul>
+</article>
 <article>
 <h3>Color Connect, Pool, Sound Memory, and Water Sort</h3>
 <time datetime="2026-12-14">December 14, 2026</time>
@@ -464,7 +469,7 @@ function launch(id, opener=document.activeElement) {
   }
   $("#overlay").hidden = false;
   document.body.style.overflow = "hidden";
-  $("#closeGame").focus({preventScroll:true});
+  if (!$("#chatPanel")?.contains(document.activeElement)) $("#closeGame").focus({preventScroll:true});
   window.jonAI?.gameChanged();
 }
 function closeGame(){
@@ -477,7 +482,8 @@ function closeGame(){
  document.body.style.overflow="";
  if(category==="Recently played"||settings.sort==="recent")render();
  const fallback=$("#grid").querySelector(`[data-play="${CSS.escape(currentGame.id)}"]`) || $("#browse");
- (gameOpener?.isConnected ? gameOpener : fallback)?.focus({preventScroll:true});
+ if (!$("#chatPanel")?.contains(document.activeElement))
+  (gameOpener?.isConnected ? gameOpener : fallback)?.focus({preventScroll:true});
  gameOpener=null;
  window.jonAI?.gameChanged();
 }
@@ -594,6 +600,7 @@ function setSlopeFullscreen(mode){
   if(mode)fullscreenFrame.dataset.slopeFullscreen=mode;
   else fullscreenFrame.removeAttribute("data-slope-fullscreen");
   $("#overlay").toggleAttribute("data-slope-expanded",mode==="viewport");
+  window.jonAI?.layoutChanged();
 }
 function exitSlopeFullscreen(){
   setSlopeFullscreen(null);
@@ -657,7 +664,7 @@ if (offlineBundle) {
 }
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
-<script src="jonai.js?v=clean-replies"></script>
+<script src="jonai.js?v=game-dock"></script>
 <script src="save-transfer.js"></script>
 </body>
 </html>

@@ -32,6 +32,7 @@ function track(){
   history.push({paths:paths.map(path=>path.slice()),active,moves});
 }
 function paint(){
+  const connected=paths.map((_,i)=>solved(i));
   const occupied=new Map(paths.flatMap((path,i)=>path.map((cell,j)=>[cell,{i,j}])));
   let filled=0;
   for(const [i,cell] of cells.entries()){
@@ -40,6 +41,8 @@ function paint(){
     cell.style.setProperty("--wire",color===undefined?"transparent":"var(--c"+color+")");
     cell.toggleAttribute("data-end",end!==undefined);
     cell.toggleAttribute("data-wired",Boolean(entry));
+    cell.toggleAttribute("data-linked",color!==undefined&&connected[color]);
+    cell.toggleAttribute("data-active",color!==undefined&&color===active);
     cell.toggleAttribute("data-cursor",active>=0&&paths[active].at(-1)===i);
     term.textContent=end===undefined?"":symbols[end];
     const path=entry?paths[entry.i]:[];
@@ -51,7 +54,10 @@ function paint(){
     const position=(Math.floor(i/puzzle.size)+1)+", "+(i%puzzle.size+1);
     cell.setAttribute("aria-label",position+(end!==undefined?", "+palette[end]+" terminal":entry?", "+palette[color]+" wire":""));
   }
-  const linked=paths.filter((_,i)=>solved(i)).length;
+  const linked=connected.filter(Boolean).length;
+  $("boardProgress").max=cells.length;
+  $("boardProgress").value=filled;
+  $("progressValue").textContent=filled+" / "+cells.length;
   $("boardNote").textContent=linked+"/"+paths.length+" linked · "+moves+(moves===1?" move":" moves");
   $("undo").disabled=!history.length;
   $("hint").disabled=won;
@@ -63,6 +69,32 @@ function paint(){
   }else if(linked===paths.length&&!won){
     ui.status("All pairs linked. Fill the open squares to finish.");
   }
+}
+
+function sendPulse(path,color){
+  if(ui.theme.reduced||!board.animate)return;
+  const length=Math.max(280,Math.min(780,path.length*68));
+  for(const [step,index] of path.entries()){
+    const cell=cells[index];
+    cell.animate([
+      {filter:"brightness(1)",boxShadow:"inset 0 0 0 1px #ffffff16"},
+      {filter:"brightness(1.55)",boxShadow:"inset 0 0 16px var(--c"+color+")",offset:.34},
+      {filter:"brightness(1)",boxShadow:"inset 0 0 0 1px #ffffff16"},
+    ],{duration:330,delay:step*length/path.length});
+  }
+  const tracer=document.createElement("span");
+  tracer.className="circuit-tracer";
+  tracer.setAttribute("aria-hidden","true");
+  tracer.style.setProperty("--trace","var(--c"+color+")");
+  board.append(tracer);
+  const rect=board.getBoundingClientRect();
+  const keyframes=path.map(index=>{
+    const cell=cells[index].getBoundingClientRect();
+    return {transform:"translate("+(cell.left-rect.left+(cell.width-tracer.offsetWidth)/2)+"px,"+
+      (cell.top-rect.top+(cell.height-tracer.offsetHeight)/2)+"px)",opacity:1};
+  });
+  const flight=tracer.animate([...keyframes,{...keyframes.at(-1),opacity:0}],{duration:length,easing:"linear"});
+  flight.finished.then(()=>tracer.remove(),()=>tracer.remove());
 }
 
 function begin(i){
@@ -84,8 +116,10 @@ function extend(i){
   if(path.at(-2)===i){path.pop();paint();return true;}
   if((ends.has(i)&&ends.get(i)!==active)||path.includes(i)||paths.some((wire,c)=>c!==active&&wire.includes(i)))return false;
   path.push(i);
-  if(ends.has(i)){active=-1;ui.status("Pair linked.");}
+  const linked=ends.has(i), color=active;
+  if(linked){active=-1;ui.status(palette[color]+" pair linked.");}
   paint();
+  if(linked)sendPulse(path,color);
   return true;
 }
 function tap(i){
@@ -158,5 +192,6 @@ $("hint").onclick=()=>{
   active=-1;
   ui.status("Hint placed the "+palette[idx]+" line.");
   paint();
+  sendPulse(paths[idx],idx);
 };
 const progress=ui.choose(start);

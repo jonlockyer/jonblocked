@@ -3,9 +3,11 @@
 (() => {
   const panel = $("#chatPanel");
   const input = $("#chatInput");
+  const overlay = $("#overlay");
   const log = $("#messages");
   const launchers = [$("#chatLaunch"), $("#openAssistant"), $("#gameChat")];
   const mobile = matchMedia("(max-width: 760px), (max-height: 510px)");
+  const dockViewport = matchMedia("(min-width: 880px) and (min-height: 511px)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const panelKey = "jonblocked.jonai.window.v1";
   const liveTipKey = "jonblocked.jonai.liveTipDismissed.v1";
@@ -16,6 +18,8 @@
   let opener = launchers[0];
   let rect;
   let expanded = false;
+  let preferDock = false;
+  let dockWidth;
   let motion;
   let gesture;
   let inFlight;
@@ -66,8 +70,27 @@
     } catch {}
   }
 
+  function canDock() {
+    return activeGame() && dockViewport.matches && !document.fullscreenElement &&
+      !document.webkitFullscreenElement && !overlay.hasAttribute("data-slope-expanded");
+  }
+  function dockSize(width = dockWidth ?? window.innerWidth * .32) {
+    return clamp(width,350,Math.min(510,window.innerWidth-494));
+  }
   function layOut() {
+    const open = !panel.hidden && !panel.inert;
+    const docked = Boolean(open && preferDock && !expanded && canDock());
+    panel.toggleAttribute("data-game-docked",docked);
+    overlay.toggleAttribute("data-chat-docked",docked);
+    overlay.setAttribute("aria-modal",String(!open));
+    $("#chatDock").textContent = canDock() ? "Dock beside game" : "Reset window position";
+    if (docked) {
+      document.documentElement.style.setProperty("--chat-dock-width",dockSize()+"px");
+    } else {
+      document.documentElement.style.removeProperty("--chat-dock-width");
+    }
     for (const prop of ["left", "right", "top", "bottom", "width", "height"]) panel.style.removeProperty(prop);
+    if (docked) return;
     if (mobile.matches) {
       const visible = window.visualViewport;
       if (visible) {
@@ -88,7 +111,18 @@
     });
   }
 
-  function activeGame() { return $("#overlay").hidden ? null : currentGame; }
+  function activeGame() { return overlay.hidden ? null : currentGame; }
+  function restoreSize() {
+    expanded = false;
+    $("#chatExpand").setAttribute("aria-pressed","false");
+    $("#chatExpand").setAttribute("aria-label","Expand chat window");
+  }
+  function gameChanged() {
+    preferDock = Boolean(activeGame());
+    if (preferDock) restoreSize();
+    refreshContext();
+    layOut();
+  }
   function refreshContext() {
     const active = activeGame();
     $("#chatContext").textContent = active ? "Open game · " + active.title : "Jonblocked’s arcade host";
@@ -111,13 +145,18 @@
     if (!open) stopScreen();
     if (open) {
       opener = trigger;
+      preferDock = Boolean(activeGame());
+      if (preferDock) restoreSize();
       panel.hidden = false;
       refreshContext();
       checkImages();
       layOut();
       (mobile.matches ? $("#closeChat") : input).focus({preventScroll:true});
-    } else if (opener?.isConnected && !opener.closest("[hidden]")) {
-      opener.focus({preventScroll:true});
+    } else {
+      layOut();
+      const target = opener?.isConnected && !opener.closest("[hidden]")
+        ? opener : activeGame() ? $("#gameChat") : $("#openAssistant");
+      target.focus({preventScroll:true});
     }
     if (!effectsEnabled()) {
       panel.hidden = !open;
@@ -144,15 +183,25 @@
   function beginGesture(event, mode) {
     if (mobile.matches || expanded || gesture || event.button !== 0) return;
     const element = event.currentTarget;
+    motion?.cancel();
+    motion = null;
     const box = panel.getBoundingClientRect();
-    gesture = {mode, element, id:event.pointerId, x:event.clientX, y:event.clientY,
+    gesture = {mode, element, id:event.pointerId, x:event.clientX, y:event.clientY, docked:panel.hasAttribute("data-game-docked"),
       origin:{x:box.left,y:box.top,width:box.width,height:box.height}};
     element.setPointerCapture(event.pointerId);
   }
   function updateGesture(event) {
     if (!gesture || event.pointerId !== gesture.id) return;
-    const {origin,mode,x,y} = gesture;
+    const {origin,mode,x,y,docked} = gesture;
     const deltaX = event.clientX - x, deltaY = event.clientY - y;
+    if (!gesture.moved && Math.hypot(deltaX,deltaY)<6) return;
+    gesture.moved = true;
+    if (docked && mode === "resize") {
+      dockWidth = dockSize(origin.width - deltaX);
+      layOut();
+      return;
+    }
+    if (docked) preferDock = false;
     const size = viewport();
     const next = {...origin};
     if (mode === "resize") {
@@ -167,10 +216,10 @@
   }
   function endGesture(event) {
     if (!gesture || event.pointerId !== gesture.id) return;
-    const {element,id} = gesture;
+    const {element,id,docked,mode,moved} = gesture;
     gesture = null;
     if (element.hasPointerCapture(id)) element.releasePointerCapture(id);
-    saveLayout();
+    if (moved && !(docked && mode === "resize")) saveLayout();
   }
   for (const [id,mode] of [["#chatDrag","move"],["#chatResize","resize"]]) {
     const handle = $(id);
@@ -187,6 +236,12 @@
     const b = panel.getBoundingClientRect();
     const dx = event.key==="ArrowLeft"?-16:event.key==="ArrowRight"?16:0;
     const dy = event.key==="ArrowUp"?-16:event.key==="ArrowDown"?16:0;
+    if (event.shiftKey && panel.hasAttribute("data-game-docked")) {
+      if (dx) dockWidth = dockSize(b.width-dx);
+      layOut();
+      return;
+    }
+    preferDock = false;
     rect = boundedRect(event.shiftKey ? {x:b.left,y:b.top,width:b.width+dx,height:b.height+dy}
       : {x:b.left+dx,y:b.top+dy,width:b.width,height:b.height});
     layOut();
@@ -194,6 +249,9 @@
   });
   window.addEventListener("resize",layOut);
   mobile.addEventListener("change",layOut);
+  dockViewport.addEventListener("change",layOut);
+  document.addEventListener("fullscreenchange",layOut);
+  document.addEventListener("webkitfullscreenchange",layOut);
   window.visualViewport?.addEventListener("resize",layOut);
   window.visualViewport?.addEventListener("scroll",layOut);
 
@@ -561,9 +619,9 @@
     $("#chatOptions").focus({preventScroll:true});
   }
   $("#chatDock").onclick = () => {
-    rect = null;
-    if (expanded) toggleExpand();
-    saveLayout();
+    if (canDock()) preferDock = true;
+    else { rect = null; saveLayout(); }
+    restoreSize();
     layOut();
     closeOptions();
   };
@@ -615,7 +673,8 @@
   };
 
   window.jonAI = {
-    gameChanged: refreshContext,
+    gameChanged,
+    layoutChanged: layOut,
     dismiss() {
       if (panel.hidden || panel.inert) return false;
       if (!$("#chatMenu").hidden) closeOptions();

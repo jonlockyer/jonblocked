@@ -22,3 +22,37 @@
 .glass.pouring {position:fixed; z-index:10; pointer-events:none; transform-origin:50% 15%;}
 @media(max-width:490px){.vials {grid-template-columns:repeat(auto-fit,minmax(46px,1fr)); gap:10px 3px; min-height:190px;}}
 .pour-stream {position:fixed; z-index:9; pointer-events:none; width:4px; height:40px; border-radius:50%; opacity:0; background:linear-gradient(transparent,var(--stream) 32%,var(--stream)); box-shadow:0 0 8px var(--stream); transform:rotate(-8deg);}
+
+#field {grid-template-rows:auto 1fr auto auto;}
+.vials {
+  border:1px solid var(--line); border-radius:20px;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--t8) 12%,transparent),transparent 65%),
+    repeating-linear-gradient(90deg,transparent 0 31px,#cfebff06 31px 32px),color-mix(in srgb,var(--ground) 82%,var(--panel));
+  box-shadow:inset 0 -15px 30px #0004;
+}
+.vials button::before {
+  content:""; position:absolute; inset:auto 9% 18px; height:8px; border-radius:50%;
+  background:#0008; filter:blur(4px); pointer-events:none;
+}
+.glass-marks {
+  position:absolute; right:8%; top:12%; height:75%; width:17%; z-index:4; pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 23%,#f1fbff65 23% 25%);
+}
+.liquid [data-top] {position:relative;transform-origin:bottom;}
+.liquid [data-top]::after {
+  position:absolute; top:8%; left:14%; width:21%; height:9%; border-radius:50%; background:#fff8; content:"";
+}
+.glass.lifted {visibility:hidden;}
+.glass.pouring {transform-origin:50% 0; translate:none;}
+.pour-stream {
+  width:5px; translate:-50% 0; transform-origin:50% 0; transform:none;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--stream) 55%,white),var(--stream));
+}
+.pour-splash {
+  position:fixed; border:2px solid var(--stream); border-radius:50%; opacity:0; z-index:9;
+  width:26px; height:7px; translate:-50% -50%; pointer-events:none; box-shadow:0 0 8px var(--stream);
+}
+.vials [data-full] .glass {border-color:color-mix(in srgb,var(--good) 68%,#cbe6fd);box-shadow:inset 0 0 10px #d8fff029,0 0 14px #82f0b92c;}
+.vials [data-hint] .glass {outline:1px dashed var(--accent); outline-offset:5px;}
+[data-won] .vials {animation:glasshouse-complete .85s ease-out;}
+@keyframes glasshouse-complete {45%{box-shadow:inset 0 0 39px color-mix(in srgb,var(--good) 32%,transparent),0 0 24px #82f0b92c;}}

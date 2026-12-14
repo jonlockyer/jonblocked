@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="../studio/studio.css">
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="../studio/studio.css?v=puzzle-meter">
+<link rel="stylesheet" href="game.css?v=motion">
 </head>
 <body class="studio-page">
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -20,6 +20,7 @@
 <section class="field" id="field" aria-label="Game">
 <header class="field-head"><strong id="boardTitle"></strong><span id="boardNote"></span></header>
 <div class="vials" id="board" aria-label="Puzzle tubes"></div>
+<div class="puzzle-progress"><span>Tubes sorted</span><progress id="boardProgress" aria-label="Tubes sorted" max="1" value="0"></progress><strong id="progressValue"></strong></div>
 <p class="studio-status" id="status" role="status"></p>
 </section>
 <aside class="console" aria-label="Game controls">
@@ -34,6 +35,6 @@
 <details class="studio-help"><summary>How to play</summary><p>Select a tube, then an empty tube or one with the same top color. Each pour transfers as much of the top color as fits. Use Undo to backtrack. Tube labels and symbols let you solve by shape as well as color.</p></details>
 </main>
 <dialog id="levels" aria-labelledby="levelsTitle"><header class="studio-dialog-head"><h2 id="levelsTitle">Select a level</h2><button id="closeLevels" type="button">Close</button></header><div class="level-grid" id="levelGrid"></div></dialog>
-<script type="module" src="game.mjs"></script>
+<script type="module" src="game.mjs?v=motion"></script>
 </body>
 </html>
