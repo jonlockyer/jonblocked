@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="../../jb-mark.png">
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
-<link rel="stylesheet" href="slope.css?v=race-hud">
+<link rel="stylesheet" href="slope.css?v=race-telemetry">
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -77,28 +77,31 @@
 </div>
 <template id="raceDashboard">
 <section class="race-hud" aria-label="Run dashboard">
-  <header class="hud-header">
-    <div class="hud-heading"><span class="hud-mode"></span><kbd class="hud-keys" hidden></kbd></div>
-    <div class="world-hud"><span class="hud-world"></span></div>
-  </header>
-  <div class="hud-instruments">
-    <div class="hud-speed">
-      <div class="hud-dial">
-        <div class="hud-arc" aria-hidden="true"></div>
-        <div class="hud-reading"><span class="hud-label">Speed</span><strong class="hud-velocity"><span class="hud-speed-value">0</span> <span class="hud-unit">MPH</span></strong></div>
-      </div>
-      <div class="hud-peak"><span>Peak</span> <strong>0</strong></div>
+  <div class="hud-course">
+    <header class="hud-header">
+      <div class="hud-heading"><span class="hud-mode"></span><kbd class="hud-keys" hidden></kbd></div>
+      <div class="world-hud"><span class="hud-world"></span></div>
+    </header>
+    <div class="hud-route">
+      <div class="hud-route-top"><span class="hud-target"></span><strong class="hud-clock">0:00.00</strong></div>
+      <progress value="0" max="1" aria-label="Run progress"></progress>
     </div>
-    <dl class="hud-stats">
-      <div><dt>Distance</dt><dd class="hud-distance">0.000 mi</dd></div>
-      <div><dt>Crystals</dt><dd class="hud-crystals">0</dd></div>
-    </dl>
   </div>
-  <div class="hud-route">
-    <div class="hud-route-top"><span class="hud-target"></span><strong class="hud-clock">0:00.00</strong></div>
-    <progress value="0" max="1" aria-label="Run progress"></progress>
+  <div class="hud-instruments">
+    <div class="hud-boost" hidden><span>Boost</span><div></div><strong></strong></div>
+    <div class="hud-readings">
+      <div class="hud-speed">
+        <span class="hud-label">Speed</span>
+        <strong class="hud-velocity"><span class="hud-speed-value">0</span> <span class="hud-unit">MPH</span></strong>
+        <span class="hud-peak">Peak <strong>0</strong></span>
+      </div>
+      <dl class="hud-stats">
+        <div><dt>Distance</dt><dd class="hud-distance">0.000 mi</dd></div>
+        <div><dt>Crystals</dt><dd class="hud-crystals">0</dd></div>
+      </dl>
+    </div>
+    <div class="hud-speed-bar" aria-hidden="true"></div>
   </div>
-  <div class="hud-boost" hidden><span>Boost</span><div></div><strong></strong></div>
 </section>
 </template>
 <button type="button" id="slopeFullscreen" aria-pressed="false">Fullscreen</button>
@@ -180,6 +183,6 @@
   <div id="shopCatalog" class="shop-catalog" aria-label="Shop items"></div>
 </div>
 </dialog>
-<script type="module" src="slope.mjs?v=race-hud"></script>
+<script type="module" src="slope.mjs?v=race-telemetry"></script>
 </body>
 </html>

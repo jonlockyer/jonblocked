@@ -160,7 +160,7 @@ function hud(){
     write(readout.unit,speedUnit());
     write(view.peak,speedValue(run.peakSpeed));
     write(readout.crystals,run.orbCount.toLocaleString());
-    view.dashboard.style.setProperty("--speed-sweep",(clamp(run.speed/speedCap(run.mode),0,1)*270).toFixed(1)+"deg");
+    view.dashboard.style.setProperty("--speed-fill",clamp(run.speed/speedCap(run.mode),0,1).toFixed(4));
 
     const courseLength=finishDistance[run.mode], countdown=run.mode==="rush";
     const untilNext=view.nextWorld?view.nextWorld.start-run.z:0;
