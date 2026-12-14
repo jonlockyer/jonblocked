@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
 <link rel="stylesheet" href="../studio/studio.css">
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=record-crate">
 </head>
 <body class="studio-page">
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -19,6 +19,9 @@
 <button id="panic" type="button">Stop all</button></header>
 <div class="booth" id="booth" aria-label="DJ mixer">
 <section class="mixer-strip" aria-label="Main mixer">
+<div class="quick-mix" aria-label="Quick fader positions">
+<button type="button" data-mix="-100">Deck A</button><button type="button" data-mix="0">Blend</button><button type="button" data-mix="100">Deck B</button>
+</div>
 <div class="mix">
 <div class="slider-title"><label for="crossfade">Crossfader</label><output id="mixValue" for="crossfade">Centered</output></div>
 <div class="slider-endpoints"><span>A</span><input id="crossfade" type="range" min="-100" max="100" value="0"><span>B</span></div>
@@ -39,25 +42,32 @@
 <canvas class="waveform" width="512" height="100" aria-hidden="true"></canvas>
 <div class="section-caption"></div>
 </div>
-<label class="record-label">Load track<select class="record-select"></select></label>
+<button class="browse-track" type="button" aria-haspopup="dialog">Browse tracks <span aria-hidden="true">↗</span></button>
 <div class="transport">
 <button class="play primary" type="button">Play</button>
 <button class="sync" type="button">Sync</button>
 <button class="loop" type="button" aria-pressed="false">4-bar loop</button>
 </div>
-<div class="deck-sliders">
+<div class="pad-bank" aria-label="Cue pads"></div>
+<details class="deck-controls"><summary>Deck controls</summary><div class="deck-sliders">
 <label>Gain <output class="gain-value">100%</output><input class="gain" type="range" min="0" max="115" value="100"></label>
 <label>Filter <output class="filter-value">Flat</output><input class="filter" type="range" min="-100" max="100" value="0"></label>
 <label>Tempo <output class="tempo-value"></output><input class="tempo" type="range" min="110" max="150" value="124" step="1"></label>
 </div>
-<div class="pad-bank" aria-label="Cue pads"></div>
-<div class="stem-bank" aria-label="Audio stems"></div>
+<div class="stem-bank" aria-label="Audio stems"></div></details>
 </section>
 </template>
 <div class="lower">
 <section class="fx-panel" aria-labelledby="fxTitle">
 <h2 id="fxTitle">Performance pads</h2>
 <div class="fx-bank" id="effects"></div>
+<div class="fx-touch-heading"><h3>Mix touchpad</h3><button type="button" id="resetPad">Reset tone</button></div>
+<div class="fx-touch" id="touchpad" tabindex="0" role="group" aria-label="Mix touchpad" aria-describedby="touchHelp">
+  <span aria-hidden="true" class="pad-a">Deck A</span><span aria-hidden="true" class="pad-b">Deck B</span>
+  <span aria-hidden="true" class="pad-top">Bright</span><span aria-hidden="true" class="pad-bottom">Dark</span>
+  <i aria-hidden="true"></i>
+</div>
+<p id="touchHelp">Slide left or right to blend. Slide up or down for tone. Arrow keys work here too.</p>
 </section>
 <section class="practice" aria-labelledby="practiceTitle">
 <div class="practice-head"><h2 id="practiceTitle">Mix school</h2><button type="button" id="pickLevel">Choose drill</button></div>
@@ -68,12 +78,24 @@
 </div>
 <p id="status" class="studio-status" role="status"></p>
 <details class="studio-help"><summary>Controls and music credits</summary>
-<p>Use Play on both decks and Sync to match a deck with the other. The crossfader moves between A and B. The filter cuts highs on the left and lows on the right. Cue pads jump to a song section on the next bar. The loop button repeats the current four-bar section.</p>
+<p>Use Play on both decks and Sync to match a deck with the other. The crossfader moves between A and B. The filter cuts highs on the left and lows on the right. Cue pads jump to a section on the next bar. The loop button repeats the current four-bar section. Recorded tracks are stereo mixes, while the Jonblocked originals also have separate stem controls.</p>
 <p>Keyboard controls use <kbd>1</kbd> and <kbd>2</kbd> for Play/Pause, <kbd>[</kbd> and <kbd>]</kbd> for the crossfader, and <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>E</kbd>, and <kbd>R</kbd> for performance pads.</p>
-<p>All 12 tracks and performance sounds are original synthesized arrangements created for this game and released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>. You can reuse and remix the audio.</p>
+<p>The 12 Jonblocked tracks and performance sounds are released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>. The following studio recordings are by Kevin MacLeod (incompetech.com), licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Excerpts were trimmed and re-encoded for the decks, which can change tempo, loop, filter, and blend the audio.</p>
+<ul>
+<li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200079" target="_blank" rel="noopener">Electrodoodle</a><a data-dj-audio="electrodoodle" href="records/electrodoodle.mp3" hidden></a></li>
+<li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200020" target="_blank" rel="noopener">Club Diver</a><a data-dj-audio="club-diver" href="records/club-diver.mp3" hidden></a></li>
+<li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500026" target="_blank" rel="noopener">EDM Detection Mode</a><a data-dj-audio="edm-detection-mode" href="records/edm-detection-mode.mp3" hidden></a></li>
+<li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500066" target="_blank" rel="noopener">The Lift</a><a data-dj-audio="the-lift" href="records/the-lift.mp3" hidden></a></li>
+</ul>
 </details>
 </main>
+<dialog id="crate" aria-labelledby="crateTitle">
+<header class="studio-dialog-head"><div><h2 id="crateTitle">Track browser</h2><p id="crateTarget"></p></div><button id="closeCrate" type="button">Close</button></header>
+<div class="crate-filters"><label for="trackSearch">Search<input type="search" id="trackSearch" placeholder="Track or artist"></label>
+<label for="recordFilter">Collection<select id="recordFilter"><option value="all">All tracks</option><option value="recordings">Recordings</option><option value="originals">Originals</option></select></label></div>
+<div id="trackList" class="track-list" aria-label="Tracks"></div>
+</dialog>
 <dialog id="levels" aria-labelledby="levelTitle"><header class="studio-dialog-head"><h2 id="levelTitle">Mix school drills</h2><button id="closeLevels" type="button">Close</button></header><div class="level-grid" id="levelGrid"></div></dialog>
-<script type="module" src="game.mjs"></script>
+<script type="module" src="game.mjs?v=record-crate"></script>
 </body>
 </html>

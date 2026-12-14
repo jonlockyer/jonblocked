@@ -12,8 +12,13 @@ export const tracks=[
   {title:"Orbit Rush",genre:"Electro house",bpm:130,root:42,prog:[0,3,0,6],riff:[0,0,12,7,6,3,7,10],kind:"electro",hue:"#f697d6"},
   {title:"Halcyon Drive",genre:"Future house",bpm:126,root:48,prog:[0,5,3,7],riff:[0,7,14,9,4,7,12,4],kind:"future",hue:"#8fe3af",major:true},
   {title:"Blue Hour Relay",genre:"Melodic techno",bpm:134,root:43,prog:[0,10,7,3],riff:[0,7,3,14,7,15,10,12],kind:"techno",hue:"#bcabfe"},
+  {title:"Electrodoodle",genre:"Electro",bpm:120,file:"electrodoodle",artist:"Kevin MacLeod",hue:"#83e4d8"},
+  {title:"Club Diver",genre:"Euro club",bpm:140,file:"club-diver",artist:"Kevin MacLeod",hue:"#b1a6ff"},
+  {title:"EDM Detection Mode",genre:"EDM",bpm:128,file:"edm-detection-mode",artist:"Kevin MacLeod",hue:"#ffa47e"},
+  {title:"The Lift",genre:"Trance",bpm:133,file:"the-lift",artist:"Kevin MacLeod",hue:"#a1d4ff"},
 ];
 export const stepsPerBar=16, totalSteps=16*stepsPerBar;
+export const recordCues=["Cue 1","Cue 2","Cue 3","Cue 4"];
 export const sections=["Intro","Groove","Break","Drop"];
 export const stems=["Drums","Bass","Chords","Lead"];
 export const effects=["Air horn","Noise rise","Clap roll","Sub drop"];

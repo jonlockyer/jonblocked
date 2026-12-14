@@ -25,7 +25,6 @@
 .scope {position:relative; overflow:hidden; border:1px solid var(--line); border-radius:11px; background:#111319;}
 .waveform {width:100%; height:72px;}
 .section-caption {position:absolute; top:6px; left:9px; background:#0e131ce6; border:1px solid #ffffff16; border-radius:5px; padding:2px 5px;}
-.deck select {margin-top:2px; padding-inline:7px; font-size:13px;}
 .transport,.pad-bank,.stem-bank {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;}
 .transport {grid-template-columns:repeat(3,minmax(0,1fr));}
 .transport button,.pad-bank button,.stem-bank button {padding:4px 2px; min-height:37px; font-size:clamp(10px,1.55vw,13px);}
@@ -75,3 +74,47 @@
 @media(max-width:350px){.section-caption {font-size:9px; left:4px;} .track-title {font-size:13px;}}
 
 .deck .current-cue{box-shadow:inset 0 -2px var(--deck);color:var(--deck);}
+.browse-track {display:flex; align-items:center; justify-content:space-between; gap:7px; text-align:left; min-height:42px;}
+.browse-track span {color:var(--deck);}
+.deck-controls {padding-top:7px; color:var(--muted);}
+.deck-controls summary {font-size:12px;}
+.deck-controls[open] .deck-sliders {margin:9px 0;}
+.quick-mix {display:flex; gap:5px; grid-column:1/-1;}
+.quick-mix button {flex:1; min-height:34px; padding:4px; font-size:12px;}
+.quick-mix button[aria-pressed="true"] {background:var(--accent); color:#151322;}
+.mixer-strip {row-gap:9px;}
+.fx-touch-heading {display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:13px;}
+.fx-touch-heading h3 {font-size:13px; margin:0;}
+.fx-touch-heading button {min-height:34px; font-size:11px;}
+.fx-touch {
+  --pad-x:50%; --pad-y:50%;
+  position:relative; isolation:isolate; min-height:110px; margin-top:7px; border:1px solid var(--line); border-radius:12px;
+  overflow:hidden; touch-action:none; cursor:crosshair; user-select:none;
+  background:
+    radial-gradient(circle at var(--pad-x) var(--pad-y),color-mix(in srgb,var(--accent) 30%,transparent),transparent 36%),
+    repeating-linear-gradient(90deg,#ffffff15 0 1px,transparent 1px 16.66%),
+    repeating-linear-gradient(0deg,#ffffff15 0 1px,transparent 1px 25%),linear-gradient(120deg,var(--ground),var(--surface));
+}
+.fx-touch:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.fx-touch span {position:absolute; font-size:10px; color:var(--muted); pointer-events:none;}
+.pad-a {left:7px; top:50%;} .pad-b {right:7px; top:50%;} .pad-top {top:4px; left:50%; translate:-50% 0;} .pad-bottom {bottom:4px; left:50%; translate:-50% 0;}
+.fx-touch i {position:absolute; left:var(--pad-x); top:var(--pad-y); translate:-50% -50%; width:22px; aspect-ratio:1; border:2px solid var(--accent); border-radius:50%; background:var(--ground); box-shadow:0 0 15px var(--accent); pointer-events:none;}
+#touchHelp {color:var(--muted); font-size:11px; margin-top:6px;}
+#crate {width:min(620px,calc(100% - 16px)); max-height:88dvh; padding:13px;}
+#crateTarget {font-size:12px; color:var(--muted);}
+.crate-filters {display:grid; grid-template-columns:1.2fr 1fr; gap:8px; margin-bottom:9px;}
+.crate-filters input {width:100%; min-width:0; min-height:44px; background:var(--deep); color:var(--ink); border:1px solid var(--edge); border-radius:8px; padding:7px; font:inherit; font-size:14px;}
+.crate-filters select {font-size:12px; padding:6px;}
+.track-list {display:grid; gap:5px; max-height:58dvh; overflow:auto; padding:2px;}
+.crate-record {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; align-items:stretch;}
+.crate-load {display:flex; align-items:center; gap:9px; text-align:left; min-width:0; padding:6px; grid-column:1;}
+.crate-load small {display:block; font-size:10px; margin-top:1px; color:var(--muted);}
+.crate-disc {width:29px; flex:none; aspect-ratio:1; border:1px solid var(--disc); border-radius:50%; background:radial-gradient(circle,var(--deep) 8%,var(--disc) 10% 27%,#171827 29% 37%,#414358 40%,#171827 46% 57%,#414358 60%,#171827 65%);}
+.crate-record button:last-child:not(.crate-load) {font-size:11px; padding:6px;}
+.crate-empty {padding:12px; color:var(--muted);}
+@media(max-width:620px){
+  .booth {grid-template-rows:auto auto;}
+  .mixer-strip {grid-row:1;}
+  .browse-track {font-size:11px;}
+  .fx-bank button {min-height:59px;}
+}

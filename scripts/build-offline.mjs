@@ -88,6 +88,10 @@ async function inlineDocument(doc, path, main = false) {
     if (node.tagName === "img" && attribute(node,"src")) {
       setAttribute(node,"src",await imageData(localPath(path,attribute(node,"src"))));
     }
+    if (node.tagName === "a" && attribute(node,"data-dj-audio") !== undefined) {
+      const audio = await readFile(localPath(path,attribute(node,"href")));
+      setAttribute(node,"href","data:audio/mpeg;base64," + audio.toString("base64"));
+    }
     if (node.tagName === "link") {
       const rel = attribute(node,"rel"), href = attribute(node,"href");
       if (rel === "stylesheet") {

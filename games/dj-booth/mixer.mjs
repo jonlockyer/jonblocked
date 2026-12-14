@@ -1,11 +1,13 @@
 import {createAudio,voice} from "../studio/audio.mjs";
 import {mod,stepsPerBar,totalSteps} from "./tracks.mjs";
 
+const sectionSteps=4*stepsPerBar;
 const secondsPerStep=bpm=>15/bpm;
 const nowPosition=(deck,time)=>Math.max(0,deck.anchorStep+(time-deck.anchorTime)/secondsPerStep(deck.bpm));
 
 export function createMixer(){
-  let audio, master, limiter, noise, interval, volume=.66, fade=0;
+  let audio, master, toneLow, toneHigh, noise, interval, volume=.66, fade=0, preview;
+  const records=new Map();
   const decks=Array.from({length:2},()=>({
     track:null,bpm:124,playing:false,loops:false,stems:[true,true,true,true],sources:new Set(),
     anchorStep:0,anchorTime:0,next:0,queued:null,filter:0,gain:1,
@@ -24,10 +26,13 @@ export function createMixer(){
     audio=createAudio();
     master=audio.createGain();
     master.gain.value=volume;
-    limiter=audio.createDynamicsCompressor();
+    const limiter=audio.createDynamicsCompressor();
     limiter.threshold.value=-12;
     limiter.ratio.value=5;
     limiter.attack.value=.006;
+    toneLow=audio.createBiquadFilter(); toneLow.type="lowpass"; toneLow.frequency.value=20000;
+    toneHigh=audio.createBiquadFilter(); toneHigh.type="highpass"; toneHigh.frequency.value=20;
+    toneLow.connect(toneHigh).connect(master);
     master.connect(limiter).connect(audio.destination);
     noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*1.45),audio.sampleRate);
     const samples=noise.getChannelData(0);
@@ -45,7 +50,7 @@ export function createMixer(){
       deck.meter.fftSize=256;
       deck.samples=new Float32Array(deck.meter.fftSize);
       deck.input=deck.low;
-      deck.low.connect(deck.high).connect(deck.output).connect(deck.meter).connect(master);
+      deck.low.connect(deck.high).connect(deck.output).connect(deck.meter).connect(toneLow);
       sweep(deck,deck.filter);
     }
     updateGains();
@@ -55,6 +60,93 @@ export function createMixer(){
     if(!audio)init();
     await audio.resume();
     return audio.state==="running";
+  }
+  async function recording(track){
+    if(!track.file)return null;
+    if(!records.has(track.file)){
+      const pending=(async()=>{
+        const url=document.querySelector('[data-dj-audio="'+track.file+'"]').href;
+        let bytes;
+        if(url.startsWith("data:")){
+          bytes=Uint8Array.from(atob(url.slice(url.indexOf(",")+1)),char=>char.charCodeAt(0)).buffer;
+        }else{
+          const response=await fetch(url);
+          if(!response.ok)throw new Error("Recording unavailable");
+          bytes=await response.arrayBuffer();
+        }
+        const buffer=await audio.decodeAudioData(bytes);
+        const channel=buffer.getChannelData(0), stride=Math.floor(channel.length/64);
+        const peaks=Array.from({length:64},(_,i)=>{
+          let max=0;
+          for(let j=0;j<stride;j+=20)max=Math.max(max,Math.abs(channel[i*stride+j]));
+          return max;
+        });
+        return {buffer,peaks};
+      })();
+      records.set(track.file,pending);
+      pending.catch(()=>{if(records.get(track.file)===pending)records.delete(track.file);});
+    }
+    return records.get(track.file);
+  }
+  function stopPreview(){
+    if(!preview)return;
+    preview.stop();
+    preview=null;
+  }
+  function previewRecord(record,track,onEnd){
+    stopPreview();
+    const source=audio.createBufferSource();
+    const level=audio.createGain();
+    level.gain.value=.7;
+    source.buffer=record.buffer;
+    source.connect(level).connect(master);
+    source.onended=()=>{
+      source.disconnect();level.disconnect();
+      if(preview===source){preview=null;onEnd();}
+    };
+    preview=source;
+    source.start(audio.currentTime,Math.min(960/track.bpm,record.buffer.duration/2),6);
+  }
+  function recordSegment(deck,time,step){
+    const index=indexAt(deck,step);
+    const source=audio.createBufferSource();
+    const level=audio.createGain();
+    const unit=secondsPerStep(deck.track.bpm);
+    const count=deck.queued&&deck.queued.at>step?Math.min(sectionSteps-index%sectionSteps,deck.queued.at-step):
+      sectionSteps-index%sectionSteps;
+    const end=Math.min(deck.record.buffer.duration,(index+count)*unit);
+    const offset=Math.min(end-.001,index*unit);
+    const length=Math.max(.001,end-offset);
+    const rate=deck.bpm/deck.track.bpm;
+    const duration=length/rate;
+    const ramp=Math.min(.004,duration/2);
+    source.buffer=deck.record.buffer;
+    source.playbackRate.value=rate;
+    level.gain.setValueAtTime(0,time);
+    level.gain.linearRampToValueAtTime(.66,time+ramp);
+    level.gain.setValueAtTime(.66,time+duration-ramp);
+    level.gain.linearRampToValueAtTime(0,time+duration);
+    source.connect(level).connect(deck.input);
+    source.start(time,offset,length);
+    source.addEventListener("ended",()=>{source.disconnect();level.disconnect();},{once:true});
+    remember(deck,source);
+  }
+  function scheduleRecord(deck,time){
+    const span=secondsPerStep(deck.bpm);
+    const boundary=deck.queued?Math.min(deck.next,deck.queued.at):deck.next;
+    const when=deck.anchorTime+(boundary-deck.anchorStep)*span;
+    if(when>time+.08)return;
+    const now=Math.max(time+.004,when);
+    if(deck.queued&&boundary===deck.queued.at){
+      deck.anchorTime=now;
+      deck.anchorStep=deck.queued.step;
+      if(deck.loops)deck.loopBase=deck.anchorStep;
+      deck.next=deck.anchorStep;
+      deck.queued=null;
+    }
+    const step=Math.max(deck.next,nowPosition(deck,now));
+    recordSegment(deck,now,step);
+    deck.next=(Math.floor(step/sectionSteps)+1)*sectionSteps;
   }
   function synth(deck,time,options){
     remember(deck,voice(audio,deck.input??master,{time,...options}));
@@ -127,6 +219,7 @@ export function createMixer(){
     const time=audio.currentTime;
     for(const deck of decks){
       if(!deck.playing)continue;
+      if(deck.record){scheduleRecord(deck,time);continue;}
       const span=secondsPerStep(deck.bpm);
       if(deck.next<Math.floor(nowPosition(deck,time))-1)deck.next=Math.ceil(nowPosition(deck,time));
       while(deck.anchorTime+(deck.next-deck.anchorStep)*span<time+.11){
@@ -146,7 +239,7 @@ export function createMixer(){
     const deck=decks[i];
     deck.anchorTime=audio.currentTime+.045;
     deck.anchorStep=step;
-    deck.next=Math.ceil(step);
+    deck.next=deck.record?step:Math.ceil(step);
     deck.playing=true;
     schedule();
   }
@@ -162,7 +255,13 @@ export function createMixer(){
   function load(i,track){
     const deck=decks[i];
     stop(i);
-    Object.assign(deck,{track,bpm:track.bpm,anchorStep:0,next:0,loops:false,loopBase:0});
+    Object.assign(deck,{track,bpm:track.bpm,anchorStep:0,next:0,loops:false,loopBase:0,record:null});
+  }
+  function rebuildRecording(deck){
+    if(!deck.playing||!deck.record)return;
+    stopVoices(deck);
+    deck.next=nowPosition(deck,audio.currentTime+.009);
+    schedule();
   }
   function tempo(i,bpm){
     const deck=decks[i];
@@ -171,6 +270,7 @@ export function createMixer(){
       deck.anchorTime=audio.currentTime;
     }
     deck.bpm=bpm;
+    rebuildRecording(deck);
   }
   function sync(i){
     const deck=decks[i], other=decks[1-i];
@@ -181,7 +281,7 @@ export function createMixer(){
     stopVoices(deck);
     deck.anchorTime=time;
     deck.anchorStep=Math.floor(old/stepsPerBar)*stepsPerBar+mod(leader,stepsPerBar);
-    deck.next=Math.ceil(deck.anchorStep);
+    deck.next=deck.record?deck.anchorStep:Math.ceil(deck.anchorStep);
     deck.queued=null;
     deck.bpm=other.bpm;
     deck.playing=true;
@@ -192,6 +292,7 @@ export function createMixer(){
     if(deck.playing){
       const future=nowPosition(deck,audio.currentTime+.12);
       deck.queued={step,at:Math.ceil(future/stepsPerBar)*stepsPerBar};
+      rebuildRecording(deck);
     }else{
       deck.anchorStep=step;
       if(deck.loops)deck.loopBase=step;
@@ -201,6 +302,7 @@ export function createMixer(){
     const deck=decks[i];
     deck.loopBase=Math.floor(position(i)/64)*64;
     deck.loops=!deck.loops;
+    rebuildRecording(deck);
   }
   function position(i){
     const deck=decks[i];
@@ -211,6 +313,11 @@ export function createMixer(){
     if(!audio)return;
     deck.low.frequency.setTargetAtTime(value<0?20000*(.012**(-value)):20000,audio.currentTime,.022);
     deck.high.frequency.setTargetAtTime(value>0?25*(240**value):20,audio.currentTime,.022);
+  }
+  function tone(value){
+    if(!audio)return;
+    toneLow.frequency.setTargetAtTime(value<0?20000*(.025**(-value)):20000,audio.currentTime,.035);
+    toneHigh.frequency.setTargetAtTime(value>0?20*(130**value):20,audio.currentTime,.035);
   }
   function updateGains(){
     if(!audio)return;
@@ -246,5 +353,5 @@ export function createMixer(){
   window.addEventListener("pagehide",event=>{
     if(!event.persisted){clearInterval(interval);audio?.close().catch(()=>{});}
   });
-  return {decks,ready,start,stop,load,tempo,sync,cue,loop,position,sweep,setVolume,setFade,setGain,meter,effect,stopEffects:()=>stopVoices(fx)};
+  return {decks,ready,recording,previewRecord,stopPreview,tone,start,stop,load,tempo,sync,cue,loop,position,sweep,setVolume,setFade,setGain,meter,effect,stopEffects:()=>stopVoices(fx)};
 }

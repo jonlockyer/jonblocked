@@ -1,7 +1,7 @@
 import {$,studio} from "../studio/studio.mjs";
 import {lightPad} from "../studio/audio.mjs";
 import {createMixer} from "./mixer.mjs";
-import {drills,effects,sections,stems,stepsPerBar,totalSteps,tracks} from "./tracks.mjs";
+import {drills,effects,recordCues,sections,stems,stepsPerBar,totalSteps,tracks} from "./tracks.mjs";
 
 const ui=studio("jonblocked.dj-booth.v1",drills.length);
 const mixer=createMixer();
@@ -10,6 +10,9 @@ const deckNames=["A","B"];
 let task=null, lastPaint=0, transportVersion=0;
 let complete=false, synced=false, passedCenter=false, bassReady=false, loopSince=null, dropQueued=false;
 const busy=new Set();
+const crate=$("crate"), search=$("trackSearch"), collection=$("recordFilter");
+const touchpad=$("touchpad");
+let crateDeck=0, previewId=null, previewRequest=0, touchTone=0;
 
 function buttons(container,labels,action){
   const nodes=labels.map((label,i)=>{
@@ -27,13 +30,12 @@ const decks=deckNames.map((name,i)=>{
   node.dataset.deck=name;
   node.setAttribute("aria-label","Deck "+name);
   const find=key=>node.querySelector("."+key);
-  const select=find("record-select"), play=find("play"), sync=find("sync"), loop=find("loop");
+  const browse=find("browse-track"), play=find("play"), sync=find("sync"), loop=find("loop");
   const gain=find("gain"), filter=find("filter"), tempo=find("tempo"), wave=find("waveform");
   const ctx=wave.getContext("2d");
   find("deck-letter").textContent=name;
-  select.setAttribute("aria-label","Deck "+name+" track");
-  for(const [idx,track] of tracks.entries())select.add(new Option(track.title+" · "+track.bpm+" BPM",idx));
-  select.onchange=()=>{load(i,Number(select.value));verify();};
+  browse.setAttribute("aria-label","Browse tracks for Deck "+name);
+  browse.onclick=()=>openCrate(i);
   const cues=buttons(find("pad-bank"),sections,(section,button)=>{
     if(i===0&&section===3&&mixer.decks[0].playing)dropQueued=true;
     mixer.cue(i,section);
@@ -52,7 +54,7 @@ const decks=deckNames.map((name,i)=>{
   filter.oninput=()=>{mixer.sweep(mixer.decks[i],Number(filter.value)/100);render(i);};
   tempo.oninput=()=>{mixer.tempo(i,Number(tempo.value));render(i);verify();};
   $("booth").insertBefore(node,$("booth").lastElementChild);
-  return {node,find,select,play,sync,loop,gain,filter,tempo,ctx,cues,parts};
+  return {node,find,browse,play,sync,loop,gain,filter,tempo,ctx,cues,parts};
 });
 const fx=buttons($("effects"),effects,fire);
 fx.forEach((button,i)=>{
@@ -68,7 +70,7 @@ function render(i){
   const {track}=state;
   deck.node.style.setProperty("--deck",track.hue);
   deck.find("track-title").textContent=track.title;
-  deck.find("genre").textContent=track.genre;
+  deck.find("genre").textContent=track.artist?track.artist+" · "+track.genre:track.genre;
   deck.find("bpm").textContent=state.bpm+" BPM";
   deck.find("gain-value").value=Math.round(state.gain*100)+"%";
   deck.find("filter-value").value=state.filter===0?"Flat":state.filter<0?"Low pass":"High pass";
@@ -77,14 +79,17 @@ function render(i){
   deck.play.textContent=state.playing?"Pause":"Play";
   deck.play.setAttribute("aria-label",(state.playing?"Pause":"Play")+" Deck "+deckNames[i]);
   deck.loop.setAttribute("aria-pressed",String(state.loops));
+  deck.find("stem-bank").hidden=Boolean(track.file);
+  deck.cues.forEach((btn,section)=>{btn.textContent=(track.file?recordCues:sections)[section];});
   deck.parts.forEach((btn,part)=>btn.setAttribute("aria-pressed",String(state.stems[part])));
   renderPosition(i);
 }
 function renderPosition(i){
   const deck=decks[i], state=mixer.decks[i], position=mixer.position(i);
   const sectionLength=4*stepsPerBar, current=Math.floor(position/sectionLength);
-  const caption=state.queued?"→ "+sections[state.queued.step/sectionLength]:
-    sections[current]+" · Bar "+(1+Math.floor(position/stepsPerBar));
+  const labels=state.track.file?recordCues:sections;
+  const caption=state.queued?"→ "+labels[state.queued.step/sectionLength]:
+    labels[current]+" · Bar "+(1+Math.floor(position/stepsPerBar));
   const label=deck.find("section-caption");
   if(label.textContent!==caption)label.textContent=caption;
   deck.cues.forEach((button,index)=>{
@@ -94,13 +99,98 @@ function renderPosition(i){
 }
 function load(i,index){
   mixer.load(i,tracks[index]);
-  decks[i].select.value=index;
+
   render(i);
 }
+function openCrate(i){
+  crateDeck=i;
+  $("crateTarget").textContent="Load a track into Deck "+deckNames[i];
+  search.value="";
+  collection.value="all";
+  renderCrate();
+  crate.showModal();
+}
+function cancelPreview(){
+  previewRequest++;
+  previewId=null;
+  mixer.stopPreview();
+}
+function previewLabels(){
+  for(const button of $("trackList").querySelectorAll("[data-preview]")){
+    const index=Number(button.dataset.preview), active=previewId===index;
+    button.textContent=active?"Stop":"Preview";
+    button.setAttribute("aria-label",(active?"Stop preview of ":"Preview ")+tracks[index].title);
+  }
+}
+function renderCrate(){
+  const query=search.value.trim().toLowerCase();
+  const options=tracks.map((track,index)=>({track,index})).filter(({track})=>{
+    const all=[track.title,track.artist??"Jonblocked",track.genre,track.bpm].join(" ").toLowerCase();
+    return all.includes(query)&&(collection.value==="all"||Boolean(track.file)===(collection.value==="recordings"));
+  });
+  $("trackList").replaceChildren(...options.map(({track,index})=>{
+    const row=document.createElement("div"), loadButton=document.createElement("button");
+    const badge=document.createElement("span"), label=document.createElement("span"), detail=document.createElement("small");
+    row.className="crate-record";
+    loadButton.type="button";
+    loadButton.className="crate-load";
+    badge.className="crate-disc";badge.style.setProperty("--disc",track.hue);badge.setAttribute("aria-hidden","true");
+    label.textContent=track.title;
+    detail.textContent=(track.artist??"Jonblocked")+" · "+track.genre+" · "+track.bpm+" BPM";
+    label.append(detail);
+    loadButton.append(badge,label);
+    loadButton.onclick=()=>{
+      load(crateDeck,index);
+      if(task&&task.tracks[crateDeck]!==index)free();
+      crate.close();
+      ui.status(track.title+" loaded into Deck "+deckNames[crateDeck]+".");
+    };
+    row.append(loadButton);
+    if(track.file){
+      const listen=document.createElement("button");
+      listen.type="button";
+      listen.dataset.preview=index;
+      listen.onclick=async ()=>{
+        const wasPlaying=previewId===index;
+        cancelPreview();
+        if(wasPlaying){previewLabels();return;}
+        previewId=index;
+        previewLabels();
+        const ticket=previewRequest;
+        try{
+          if(!await mixer.ready())throw Error();
+          const record=await mixer.recording(track);
+          if(ticket!==previewRequest||!crate.open)return;
+          mixer.previewRecord(record,track,()=>{previewId=null;previewLabels();});
+        }catch{
+          if(ticket!==previewRequest)return;
+          previewId=null;
+          previewLabels();
+          listen.textContent="Retry";
+          listen.setAttribute("aria-label","Retry preview of "+track.title);
+        }
+      };
+      row.append(listen);
+    }
+    return row;
+  }));
+  previewLabels();
+  if(!options.length){
+    const empty=document.createElement("p");
+    empty.className="crate-empty";
+    empty.textContent="No tracks match this search.";
+    $("trackList").append(empty);
+  }
+}
+search.oninput=renderCrate;
+collection.onchange=renderCrate;
+$("closeCrate").onclick=()=>crate.close();
+crate.addEventListener("close",cancelPreview);
+
 async function sound(action){
   try{
     if(!await mixer.ready()){ui.status("Audio is paused. Try Play again.");return;}
-    action();
+    await action();
   }catch{ui.status("Audio couldn’t start in this browser.");}
 }
 async function toggle(i){
@@ -109,8 +199,11 @@ async function toggle(i){
   busy.add(i);
   const ticket=transportVersion;
   const track=mixer.decks[i].track;
-  await sound(()=>{
+  await sound(async ()=>{
+    const record=await mixer.recording(track);
     if(ticket!==transportVersion||track!==mixer.decks[i].track)return;
+    mixer.decks[i].record=record;
+    mixer.tone(touchTone);
     mixer.start(i);render(i);verify();
     if(!task)ui.status("Deck "+deckNames[i]+" playing "+track.title+".");
   });
@@ -118,8 +211,12 @@ async function toggle(i){
 }
 async function align(i){
   const ticket=transportVersion;
-  await sound(()=>{
-    if(ticket!==transportVersion)return;
+  const track=mixer.decks[i].track;
+  await sound(async ()=>{
+    const record=await mixer.recording(track);
+    if(ticket!==transportVersion||track!==mixer.decks[i].track)return;
+    mixer.decks[i].record=record;
+    mixer.tone(touchTone);
     const otherPlaying=mixer.decks[1-i].playing;
     mixer.sync(i);
     if(i===1&&otherPlaying)synced=true;
@@ -141,8 +238,37 @@ function fade(value){
   mixer.setFade(Number(crossfade.value)/100);
   const current=Number(crossfade.value);
   $("mixValue").value=current===0?"Centered":Math.abs(current)+"% toward "+(current<0?"A":"B");
+  touchpad.style.setProperty("--pad-x",(current+100)/2+"%");
+  document.querySelectorAll("[data-mix]").forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.mix)===current)));
   verify();
 }
+function setTone(value){
+  touchTone=Math.max(-1,Math.min(1,value));
+  touchpad.style.setProperty("--pad-y",(1-touchTone)*50+"%");
+  mixer.tone(touchTone);
+}
+function touchMove(event){
+  const box=touchpad.getBoundingClientRect();
+  fade(Math.round(200*(event.clientX-box.left)/box.width-100));
+  setTone(1-2*(event.clientY-box.top)/box.height);
+}
+touchpad.addEventListener("pointerdown",event=>{
+  if(event.button!==0||!event.isPrimary)return;
+  touchpad.setPointerCapture(event.pointerId);
+  touchMove(event);
+});
+touchpad.addEventListener("pointermove",event=>{
+  if(touchpad.hasPointerCapture(event.pointerId))touchMove(event);
+});
+touchpad.addEventListener("keydown",event=>{
+  const direction={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowDown:[0,-.1],ArrowUp:[0,.1]}[event.key];
+  if(!direction)return;
+  event.preventDefault();
+  fade(Number(crossfade.value)+direction[0]);
+  setTone(touchTone+direction[1]);
+});
+$("resetPad").onclick=()=>setTone(0);
+document.querySelectorAll("[data-mix]").forEach(button=>button.onclick=()=>fade(Number(button.dataset.mix)));
 crossfade.oninput=()=>fade(Number(crossfade.value));
 volume.oninput=()=>{
   $("masterValue").value=volume.value+"%";
@@ -152,6 +278,7 @@ function stopAll(){
   transportVersion++;
   for(const i of [0,1]){mixer.stop(i);render(i);}
   mixer.stopEffects();
+  cancelPreview();
   loopSince=null;
 }
 $("panic").onclick=()=>{stopAll();ui.status("Playback stopped.");};
@@ -165,8 +292,10 @@ function prepare(i){
     state.stems.fill(true);
     mixer.sweep(state,0);mixer.setGain(deck,1);
     decks[deck].filter.value=0;decks[deck].gain.value=100;
+    decks[deck].find("deck-controls").open=task.kind==="bass";
     load(deck,track);
   });
+  setTone(0);
   fade(-100);
   $("task").textContent=task.title+" · "+task.description;
   $("restart").textContent="Restart drill";
@@ -219,7 +348,7 @@ function wave(i){
   const level=ui.theme.reduced?0:mixer.meter(i);
   for(let bar=0;bar<64;bar++){
     const intro=bar<16, quiet=bar>=32&&bar<48;
-    const amp=8+Math.abs(Math.sin(state.track.root+bar*2.17))*(quiet?15:intro?27:42);
+    const amp=state.record?5+state.record.peaks[bar]*59:8+Math.abs(Math.sin((state.track.root??state.track.bpm)+bar*2.17))*(quiet?15:intro?27:42);
     const h=amp*(bar%4? .7:1.13);
     ctx.fillStyle=hue;
     ctx.globalAlpha=bar<=position/4?.82:.29;
@@ -242,7 +371,7 @@ function frame(time){
   requestAnimationFrame(frame);
 }
 document.addEventListener("keydown",event=>{
-  if(event.repeat||$("levels").open||event.altKey||event.ctrlKey||event.metaKey||
+  if(event.repeat||$("levels").open||crate.open||event.altKey||event.ctrlKey||event.metaKey||
     event.target.matches("input, select, textarea"))return;
   const key=event.key.toLowerCase(), pad="qwer".indexOf(key);
   if(key==="1"||key==="2"){event.preventDefault();toggle(Number(key)-1);}
@@ -250,7 +379,7 @@ document.addEventListener("keydown",event=>{
   else if(key.length===1&&pad>=0){event.preventDefault();fire(pad);}
 });
 
-load(0,0);load(1,2);
+load(0,0);load(1,2);fade(0);
 ui.status("Press Play on a deck to start.");
 let initializing=true;
 const progress=ui.choose(i=>{if(!initializing)prepare(i);},drills.map(drill=>drill.title));
