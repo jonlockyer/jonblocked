@@ -10,13 +10,14 @@ export function createMixer(){
   const records=new Map();
   const decks=Array.from({length:2},()=>({
     track:null,bpm:124,playing:false,loops:false,stems:[true,true,true,true],sources:new Set(),
-    anchorStep:0,anchorTime:0,next:0,queued:null,filter:0,gain:1,
+    anchorStep:0,anchorTime:0,next:0,queued:null,filter:0,gain:1,segment:null,
   }));
   const fx={sources:new Set()};
 
   function stopVoices(deck){
     for(const source of deck.sources){try{source.stop();}catch{}}
     deck.sources.clear();
+    deck.segment=null;
   }
   function remember(deck,source){
     deck.sources.add(source);
@@ -128,8 +129,20 @@ export function createMixer(){
     level.gain.linearRampToValueAtTime(0,time+duration);
     source.connect(level).connect(deck.input);
     source.start(time,offset,length);
+    deck.segment={source,level,start:time,end:time+duration};
     source.addEventListener("ended",()=>{source.disconnect();level.disconnect();},{once:true});
     remember(deck,source);
+  }
+  function trimSegment(deck,when){
+    const segment=deck.segment;
+    if(!segment||segment.end<=when)return;
+    const release=Math.max(segment.start,when-.008);
+    const gain=segment.level.gain;
+    gain.cancelScheduledValues(release);
+    gain.setValueAtTime(.66,release);
+    gain.linearRampToValueAtTime(0,when);
+    segment.source.stop(when);
+    segment.end=when;
   }
   function scheduleRecord(deck,time){
     const span=secondsPerStep(deck.bpm);
@@ -138,6 +151,7 @@ export function createMixer(){
     if(when>time+.08)return;
     const now=Math.max(time+.004,when);
     if(deck.queued&&boundary===deck.queued.at){
+      trimSegment(deck,now);
       deck.anchorTime=now;
       deck.anchorStep=deck.queued.step;
       if(deck.loops)deck.loopBase=deck.anchorStep;
@@ -292,7 +306,6 @@ export function createMixer(){
     if(deck.playing){
       const future=nowPosition(deck,audio.currentTime+.12);
       deck.queued={step,at:Math.ceil(future/stepsPerBar)*stepsPerBar};
-      rebuildRecording(deck);
     }else{
       deck.anchorStep=step;
       if(deck.loops)deck.loopBase=step;
@@ -300,9 +313,17 @@ export function createMixer(){
   }
   function loop(i){
     const deck=decks[i];
-    deck.loopBase=Math.floor(position(i)/64)*64;
+    const positionInTrack=position(i);
+    if(!deck.loops)deck.loopBase=Math.floor(positionInTrack/sectionSteps)*sectionSteps;
     deck.loops=!deck.loops;
-    rebuildRecording(deck);
+    if(deck.record&&deck.playing&&!deck.loops){
+      // Continue with the phrase after the one that was looping.
+      const next=nowPosition(deck,audio.currentTime);
+      const offset=mod(deck.loopBase-Math.floor(mod(next,totalSteps)/sectionSteps)*sectionSteps,totalSteps);
+      deck.anchorStep+=offset;
+      deck.next+=offset;
+      if(deck.queued)deck.queued.at+=offset;
+    }
   }
   function position(i){
     const deck=decks[i];
