@@ -7,6 +7,7 @@
     "jonblocked.neon-drop.v1",
     "jonblocked.jb-slope.v1",
     "jonblocked.color-connect.v1",
+    "jonblocked.fruit-merge.v1",
     "jonblocked.jb-pool.v1",
     "jonblocked.sound-memory.v1",
     "jonblocked.dj-booth.v1",

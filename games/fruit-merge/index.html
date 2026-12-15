@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fruit Merge · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="../../site-navigation.css">
+<link rel="stylesheet" href="../arcade-studio.css">
+<link rel="stylesheet" href="../studio/studio.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body class="studio-page">
+<header class="site-game-bar ios-bar" id="siteHome" hidden>
+<nav class="site-game-nav" aria-label="Game navigation"><a class="ios-pill" href="../../#library">‹ Games</a><strong>Fruit Merge</strong><img class="jb-mark" src="../../jb-mark.png" alt="Jonblocked" width="36" height="36"></nav>
+</header>
+<main class="studio orchard">
+<header class="orchard-header">
+<div><h1>Fruit Merge</h1><p>Drop matching fruit. Grow a moon melon.</p></div>
+<div class="orchard-tools"><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="pause" type="button">Pause</button></div>
+</header>
+<div class="orchard-layout">
+<section class="orchard-field" aria-label="Fruit crate">
+<div class="crate-top">
+<div><span>Score</span><strong id="score">0</strong></div>
+<div><span>Best</span><strong id="best">0</strong></div>
+<div class="crate-queue"><span>Coming up</span><div id="queue" aria-label="Next fruit"></div></div>
+</div>
+<div class="glass">
+<canvas id="crate" width="400" height="482" tabindex="0" aria-label="Fruit crate" aria-describedby="controlsHelp"></canvas>
+<div id="runOverlay" class="crate-overlay" hidden>
+<div><h2 id="runHeading">Paused</h2><p id="runResult"></p><button id="resume" class="primary" type="button">Resume</button><button id="retry" class="primary" type="button" hidden>Play again</button></div>
+</div>
+</div>
+<div class="drop-controls"><button type="button" id="left" aria-label="Aim left">←</button><button type="button" class="primary" id="drop">Drop fruit</button><button type="button" id="right" aria-label="Aim right">→</button></div>
+<p class="orchard-status" id="status" role="status">Aim across the crate and drop your first fruit.</p>
+</section>
+<aside class="orchard-side">
+<section class="orchard-panel">
+<div class="mode-header"><h2>Run mode</h2><button id="restart" type="button">New run</button></div>
+<div class="mode-buttons"><button id="classic" type="button" aria-pressed="true">Classic</button><button id="daily" type="button" aria-pressed="false">Daily seed</button></div>
+<p id="modeNote"></p>
+</section>
+<section class="orchard-panel fruit-guide">
+<div class="guide-head"><h2>Fruit guide</h2><span id="discovery"></span></div>
+<ol id="guide"></ol>
+</section>
+</aside>
+</div>
+<details class="studio-help" id="controlsHelp"><summary>How to play</summary><p>Move across the crate to aim. Click, tap, or use Space to drop. Arrow keys and the buttons below the crate also move your aim. Identical fruit fuse when they touch. Combine two moon melons to free space and earn a harvest bonus.</p><p>Fruit that stays above the dashed line fills the crate. Consecutive merges from one drop multiply the score. Daily seed gives everyone the same starting queue each UTC day. Scores, discoveries, and unfinished runs save in this browser.</p></details>
+</main>
+<dialog id="confirm" aria-labelledby="confirmTitle"><header class="studio-dialog-head"><h2 id="confirmTitle">Start a new run?</h2></header><p>This replaces the current run in this mode. Your best score and fruit discoveries are saved.</p><div class="actions confirm-actions"><button id="cancelRestart" type="button">Keep playing</button><button id="confirmRestart" class="primary" type="button">New run</button></div></dialog>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>

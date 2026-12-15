@@ -1,0 +1,57 @@
+.orchard {
+  --orchard-card:color-mix(in srgb,var(--panel) 84%,var(--deep));
+  --lime:var(--good);
+  width:min(1000px,100%);
+}
+.orchard-header {display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px;}
+.orchard-header h1 {font:600 clamp(44px,8vw,72px)/.9 Georgia,serif;letter-spacing:-.08em;}
+.orchard-header p {color:var(--muted);font-size:13px;margin-top:8px;}
+.orchard-tools {display:flex;gap:6px;flex-wrap:wrap;justify-content:end;}
+.orchard button {font-size:12px;}
+.orchard-layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(200px,.85fr);gap:14px;align-items:start;}
+.orchard-field,.orchard-panel {padding:12px;border:1px solid var(--line);border-radius:19px;background:var(--orchard-card);box-shadow:0 12px 40px #0006,inset 0 1px #fff2;}
+.orchard-field {padding:11px;}
+.crate-top {display:grid;grid-template-columns:1fr .8fr auto;gap:8px;align-items:start;padding:2px 5px 9px;}
+.crate-top span {display:block;color:var(--muted);font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.065em;}
+.crate-top strong {display:block;color:var(--ink);font-size:clamp(18px,4vw,30px);line-height:1.15;font-variant-numeric:tabular-nums;}
+.crate-queue #queue {display:flex;gap:4px;}
+.queue-fruit {display:grid;place-items:center;width:28px;aspect-ratio:1;}
+.queue-fruit canvas {width:100%;}
+.queue-fruit:first-child {background:#ffffff15;border:1px solid var(--line);border-radius:7px;}
+.glass {position:relative;overflow:hidden;isolation:isolate;border:1px solid var(--line);border-radius:13px;background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(--panel) 48%,var(--deep)),var(--ground));box-shadow:inset 0 2px 10px #0006;}
+#crate {display:block;width:min(100%,calc(59dvh * 400 / 482));margin:auto;aspect-ratio:400/482;cursor:crosshair;touch-action:none;}
+#crate:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+.drop-controls {display:grid;grid-template-columns:1fr 2fr 1fr;gap:7px;margin-top:8px;}
+.drop-controls button {min-height:42px;touch-action:manipulation;}
+.drop-controls [data-wait] {filter:saturate(.64);}
+.drop-controls #left,.drop-controls #right {font-size:18px;}
+.orchard-status {padding:9px 2px 1px;color:var(--muted);min-height:33px;font-size:11px;}
+.orchard-side {display:grid;gap:12px;}
+.mode-header,.guide-head {display:flex;gap:8px;justify-content:space-between;align-items:center;}
+.orchard-panel h2 {font-size:17px;}
+.orchard-panel p,.guide-head span {font-size:11px;color:var(--muted);}
+.mode-header button {min-height:34px;padding-inline:8px;}
+.mode-buttons {display:flex;gap:6px;margin:7px 0;}
+.mode-buttons button {flex:1;min-height:37px;padding-inline:4px;}
+.mode-buttons button[aria-pressed=true] {color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--deep));}
+.fruit-guide ol {list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 0;padding:0;}
+.fruit-guide li {display:flex;align-items:center;gap:5px;min-height:38px;padding:1px 3px;border-radius:7px;border:1px solid var(--line);color:var(--ink);font-size:10px;line-height:1.08;background:var(--ground);}
+.fruit-guide li canvas {width:30px;flex:none;}
+.fruit-guide li[data-locked] {color:var(--muted);}
+.fruit-guide li[data-locked] canvas {filter:grayscale(1);opacity:.48;}
+.fruit-guide li[data-current] {border-color:var(--accent);}
+.crate-overlay {position:absolute;inset:0;display:grid;place-items:center;padding:15px;background:color-mix(in srgb,var(--deep) 76%,transparent);}
+.crate-overlay > div {max-width:270px;border:1px solid var(--line);border-radius:13px;padding:17px;text-align:center;background:var(--orchard-card);box-shadow:0 12px 32px #0007;}
+.crate-overlay h2 {font:600 28px/1.05 Georgia,serif;}
+.crate-overlay p {color:var(--muted);font-size:12px;margin:7px 0 12px;}
+.confirm-actions {display:flex;gap:7px;margin-top:12px;}
+@media(max-width:730px){
+  .orchard-layout {grid-template-columns:minmax(0,1fr);}
+  .orchard-header {align-items:start;}
+  .orchard-header h1 {font-size:clamp(38px,10vw,56px);}
+  .orchard-tools button {min-height:33px;padding:4px 6px;}
+  .orchard-field {max-width:500px;width:100%;justify-self:center;}
+  .orchard-side {grid-template-columns:minmax(0,1fr);}
+  .fruit-guide ol {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media(max-width:360px){.orchard-header {gap:4px;}.orchard-tools {gap:3px;}.orchard-tools button {font-size:10px;}.fruit-guide ol{grid-template-columns:repeat(2,minmax(0,1fr));}}
