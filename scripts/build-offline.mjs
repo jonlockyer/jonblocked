@@ -8,7 +8,7 @@ import {parse, parseFragment, serialize} from "parse5";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = resolve(root, "Jonblocked-Offline.html");
 const site = "https://jonblocked.com/";
-const mimeTypes = {".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".svg":"image/svg+xml"};
+const mimeTypes = {".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".svg":"image/svg+xml", ".woff2":"font/woff2"};
 const workers = {
   "games/chess/chess.mjs":"./opponent.mjs",
   "games/checkers/checkers.mjs":"./worker.mjs",
@@ -95,7 +95,11 @@ async function inlineDocument(doc, path, main = false) {
     if (node.tagName === "link") {
       const rel = attribute(node,"rel"), href = attribute(node,"href");
       if (rel === "stylesheet") {
-        const styles = await readFile(localPath(path,href),"utf8");
+        const cssPath = localPath(path,href);
+        let styles = await readFile(cssPath,"utf8");
+        for (const [match,font] of styles.matchAll(/url\("([^"]+\.woff2)"\)/g)) {
+          styles = styles.replaceAll(match, 'url("' + await imageData(localPath(cssPath,font)) + '")');
+        }
         replace(node,fragment("<style>" + styles + "</style>"));
       } else if (["icon","apple-touch-icon"].includes(rel)) {
         setAttribute(node,"href",await imageData(localPath(path,href)));
@@ -174,7 +178,7 @@ const unpack = await build({
 const bootstrap = script(storage + "\n" + unpack.outputFiles[0].text);
 bootstrap.parentNode = mainScript.parentNode;
 mainScript.parentNode.childNodes.splice(mainScript.parentNode.childNodes.indexOf(mainScript),0,bootstrap);
-for (const [name, path] of [["chess.js","games/chess/vendor/LICENSE"],["fflate","node_modules/fflate/LICENSE"]]) {
+for (const [name, path] of [["Three.js","games/jb-pool/vendor/LICENSE-three"],["Barlow","games/jb-pool/vendor/LICENSE-barlow"],["chess.js","games/chess/vendor/LICENSE"],["fflate","node_modules/fflate/LICENSE"]]) {
   const license = await readFile(resolve(root,path),"utf8");
   append(body,fragment("<!-- Bundled " + name + " license\n" + license + "-->"));
 }

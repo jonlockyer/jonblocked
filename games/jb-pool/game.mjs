@@ -1,267 +1,366 @@
-import {display} from "../arcade-studio.mjs";
-import {$,studio} from "../studio/studio.mjs";
-import {active,aimGuide,drillAt,drillCount,finish,group,height,hit,limit,moving,place,plan,pockets,radius,rack,rail,simulate,spot,targets,validSpot,width} from "./engine.mjs";
+import {$} from "../arcade-studio.mjs";
+import {active,drillAt,drillCount,finish,hit,limit,moving,place,plan,rack,rail,radius,simulate,spot,targets,validSpot} from "./engine.mjs?v=club1";
+import {ballColor} from "./art.mjs?v=club1";
+import {action,home,initMenu,panel,profile as prefs,reduced,save,settings,help,sound,title} from "./menu.mjs?v=club1";
+import {makeScene} from "./scene.mjs?v=club1";
 
-const ui=studio("jonblocked.jb-pool.v1");
-const canvas=$("table"), ctx=display(canvas,width,height), field=$("field");
-const mode=$("mode"), difficulty=$("difficulty"), power=$("power"), drill=$("drill");
-const levels=["club","pro","master"];
-const medals=Array.from({length:drillCount},(_,i)=>Math.max(0,Number(ui.opened?.medals?.[i])|0));
-const wins=Object.fromEntries(levels.map(level=>[level,Math.max(0,Number(ui.opened?.wins?.[level])|0)]));
-mode.value=["ai","practice","local"].includes(ui.opened?.mode)?ui.opened.mode:"ai";
-difficulty.value=levels.includes(ui.opened?.difficulty)?ui.opened.difficulty:"club";
-let balls, angle=0, turn=0, groups, shot=null, opening, rolling, inHand, done, shots, autoAt=0, aimFromPointer=null;
-let last=0, carry=0;
-const colors=["#fcf8e8","#e4b748","#447ff2","#e45657","#976bea","#f28a4a","#51b482","#9d4d58","#20232a","#e4b748","#447ff2","#e45657","#976bea","#f28a4a","#51b482","#9d4d58"];
+const canvas=$("table"),sheet=$("sheet"),power=$("power"),status=text=>$("status").textContent=text;
+const views={table:"Table",top:"Overhead",cue:"Cue"};
+const emptySpin=()=>({x:0,y:0});
+let scene,round=0,dirty=true,last=0,rollTime=0;
+let balls,angle,turn,groups,opening,shots,shot,phase,cursor,spin,view,orbit,autoTime,windup,clock,score;
+let pointer,held,flashTimer,recording,replay;
+const practice=()=>prefs.mode==="practice";
+const rush=()=>prefs.mode==="rush";
+const solo=()=>practice()||rush();
+const bot=()=>prefs.mode==="ai"&&turn===1;
+const player=i=>prefs.mode==="ai"?(i?"JonAI":"You"):"Player "+(i+1);
+const legal=()=> (solo()?active(balls).filter(b=>b.id):targets(balls,groups[turn])).map(b=>b.id);
+const human=()=>!bot()&&phase==="aim";
+const canPlace=()=>!bot()&&phase==="hand";
 
-function save(){ui.save({mode:mode.value,difficulty:difficulty.value,wins,medals});}
-function populateDrills(){
-  const next=medals.indexOf(0), current=drill.value;
-  drill.replaceChildren(...medals.map((score,i)=>{
-    const option=document.createElement("option");
-    option.textContent=(i+1)+". "+drillAt(i).name+(score?" · "+score+" shots":"");
-    option.value=i; option.disabled=next!==-1&&i>next; return option;
-  }));
-  drill.value=current||String(next<0?drillCount-1:next);
+function markSpin(){
+  $("pool").style.setProperty("--x",50+spin.x*36+"%");
+  $("pool").style.setProperty("--y",50+spin.y*36+"%");
+  const pad=$("spinPad");
+  if(pad){pad.style.setProperty("--x",50+spin.x*36+"%");pad.style.setProperty("--y",50+spin.y*36+"%");}
 }
-populateDrills();
-function opponent(){return mode.value==="ai"&&turn===1;}
-function player(i){return mode.value==="ai"?(i?"JonAI":"You"):"Player "+(i+1);}
-function modeState(){
-  const practice=mode.value==="practice";
-  $("drillLabel").hidden=drill.hidden=!practice;
-  $("difficultyLabel").hidden=difficulty.hidden=mode.value!=="ai";
-}
-function readouts(){
-  const practice=mode.value==="practice";
-  const shooting=!rolling&&!inHand&&!done&&!opponent();
-  $("shoot").disabled=!shooting;
-  $("aimLeft").disabled=$("aimRight").disabled=!shooting;
-  power.disabled=!shooting;
+function readPower(){
   $("powerValue").value=power.value+"%";
-  $("wins").textContent=Object.values(wins).reduce((a,b)=>a+b,0);
-  $("cleared").textContent=medals.filter(Boolean).length+" / "+drillCount;
-  $("boardTitle").textContent=practice?drillAt(Number(drill.value)).name:done?"Rack complete":player(turn)+(rolling?" shooting":" to shoot");
-  $("boardNote").textContent=practice?shots+(shots===1?" shot":" shots"):opening?"Break shot":groups[turn]?groups[turn]+" · "+targets(balls,groups[turn]).length+" on table":"Open table";
-  field.toggleAttribute("data-won",done&&(practice||turn===0));
+  dirty=true;
+}
+function hud(){
+  $("vs").textContent=solo()?"·":"VS";
+  const side=(name,info)=>name+"<div><small>"+info+"</small></div>";
+  if(practice()){
+    $("p1").innerHTML=side("Shot School","Drill "+(prefs.drill+1)+" of "+drillCount);
+    $("p2").innerHTML=side(shots+(shots===1?" shot":" shots"),"Best · "+(prefs.medals[prefs.drill]||"—"));
+  }else if(rush()){
+    $("p1").innerHTML=side(score+" potted","Best · "+prefs.best);
+    $("p2").innerHTML=side(Math.ceil(clock)+"s","Time Rush");
+  }else{
+    for(let i=0;i<2;i++){
+      const group=groups[i];
+      if(!group){$("p"+(i+1)).innerHTML=side(player(i),opening?"Break":"Open table");continue;}
+      const ids=Array.from({length:7},(_,n)=>n+(group==="solids"?1:9));
+      const remaining=targets(balls,group);
+      const eight=remaining[0]?.id===8;
+      const dots=(eight?[8]:ids).map(id=>{
+        const gone=!remaining.some(b=>b.id===id);
+        return '<b aria-label="Ball '+id+(gone?' potted':'')+'" data-id="'+id+'" class="'+(id>8?"stripe ":"")+(gone?"gone":"")+'" style="--color:'+ballColor(id)+'"></b>';
+      }).join("");
+      $("p"+(i+1)).innerHTML=player(i)+" · "+(eight?"Eight":title(group))+"<div>"+dots+"</div>";
+    }
+  }
+  $("p1").classList.toggle("on",!turn);
+  $("p2").classList.toggle("on",!!turn);
+  $("cameraView").hidden=scene.flat;
+  $("cameraView").querySelector("span").textContent=views[view];
+  $("shoot").textContent=canPlace()?"Place":"Shoot";
+  $("shoot").disabled=!human()&&!canPlace();
+  for(const id of ["spin","power","aimLeft","aimRight"])$(id).disabled=!human();
+  readPower();markSpin();
+}
+function flash(text){
+  clearTimeout(flashTimer);
+  const el=$("callout");el.hidden=false;el.textContent=text;
+  for(const a of el.getAnimations()){a.cancel();a.play();}
+  flashTimer=setTimeout(()=>el.hidden=true,1360);
 }
 function start(){
-  modeState(); save();
-  balls=mode.value==="practice"?drillAt(Number(drill.value)).balls:rack();
-  angle=0;turn=0;groups=[null,null];shot=null;opening=mode.value!=="practice";
-  rolling=false; inHand=false; done=false; shots=0; autoAt=0; aimFromPointer=null;
+  sheet.close();
+  $("lobby").hidden=true;$("match").hidden=false;$("callout").hidden=true;
+  scene??=makeScene(canvas);
+  round++;
+  balls=practice()?drillAt(prefs.drill).balls:rack();
+  angle=turn=shots=score=rollTime=orbit=autoTime=0;
+  pointer=held=cursor=recording=replay=null;
+  spin=emptySpin();groups=[null,null];shot=null;
+  phase="aim";opening=!practice();clock=90;
+  view=scene.flat?"top":prefs.camera;
   power.value=opening?88:55;
-  ui.status(opening?"Aim at the rack and break.": "Use the guide to line up a shot.");
-  readouts(); draw();
+  status(practice()?drillAt(prefs.drill).name:rush()?"Break to start the 90-second clock.":"Aim at the rack and break.");
+  hud();canvas.focus({preventScroll:true});
 }
-function fire(powerLevel=Number(power.value)){
-  if(rolling||inHand||done)return;
-  const legal=mode.value==="practice"?active(balls).filter(ball=>ball.id):targets(balls,groups[turn]);
-  shot=hit(balls,angle,powerLevel);
-  shot.legal=legal.map(b=>b.id);
-  rolling=true; shots++; carry=0; autoAt=0;
-  ui.status("Shot in motion.");
-  readouts();
+function aimForNext(){
+  cursor=null;phase="aim";
+  const cue=balls[0];
+  const ids=legal();
+  const nearest=active(balls).filter(b=>ids.includes(b.id))
+    .sort((a,b)=>Math.hypot(a.x-cue.x,a.y-cue.y)-Math.hypot(b.x-cue.x,b.y-cue.y))[0];
+  if(nearest)angle=Math.atan2(nearest.y-cue.y,nearest.x-cue.x);
 }
-function endShot(){
-  rolling=false;
-  if(mode.value==="practice"){
-    if(shot.potted.includes(0)){
-      if(!active(balls).some(b=>b.id)){start();ui.status("Scratch on the final ball. Try the drill again.");return;}
-      inHand=true;
-      ui.status("Scratch. Tap a clear spot for the cue ball.");
-    }else if(!active(balls).some(b=>b.id)){
-      done=true;
-      const i=Number(drill.value);
-      medals[i]=medals[i]?Math.min(medals[i],shots):shots;
-      populateDrills();save();
-      ui.status("Drill cleared in "+shots+(shots===1?" shot.":" shots.")+" Best: "+medals[i]+".");
-    }else ui.status(shot.potted.length?"Ball pocketed. Line up the next shot.":"No ball pocketed. Adjust the aim or power.");
+function setCue(point){
+  if(!point||!place(balls,0,point)){status("Choose a clear spot inside the cushions.");return;}
+  aimForNext();status("Cue ball placed. Aim your shot.");hud();
+}
+function shoot(){
+  if(sheet.open||replay)return;
+  if(canPlace()){setCue(cursor);return;}
+  if(!human())return;
+  windup=reduced()?0:.23;phase="windup";pointer=held=null;
+  hud();canvas.focus({preventScroll:true});
+}
+function strike(){
+  const force=Number(power.value)*(opening?1.52:1);
+  recording={balls:balls.map(b=>({...b})),angle,force,spin};
+  shot=hit(balls,angle,force,spin);
+  shot.legal=legal();
+  phase="rolling";shots++;rollTime=0;
+  sound(285,.17,.13,"triangle");sound(1180,.055,.04);
+  spin=emptySpin();status("Shot in motion");hud();
+}
+function complete(heading,detail,next=false){
+  phase="done";save();hud();
+  panel(heading,"<p>"+detail+"</p>",home);
+  if(next)action("Next drill",()=>{prefs.drill++;save();start();},true);
+  action(practice()?"Retry drill":"Play again",start,!next);
+  if(recording)action("Replay last shot",watchReplay);
+  action("Back to lobby",home);
+  sound(700,.05,.27);
+}
+function endRush(){
+  prefs.best=Math.max(prefs.best,score);
+  complete("Time’s up",score+" balls pocketed in "+shots+" shots. Personal best is "+prefs.best+".");
+}
+function finishShot(){
+  const scratch=shot.potted.includes(0),pots=shot.potted.length-Number(scratch);
+  if(!bot()){
+    prefs.pots+=pots;prefs.xp+=pots*5;save();
+  }
+  if(solo()){
+    const empty=active(balls).length<=Number(!scratch);
+    if(rush()){
+      score+=pots;
+      if(scratch)clock=Math.max(0,clock-5);
+      if(clock<=0)return endRush();
+      opening=empty;
+      if(empty){balls=rack();round++;flash("Fresh rack");}
+    }else if(empty){
+      const i=prefs.drill;
+      if(scratch)return complete("Scratch","The cue ball went in with your last ball. Try the drill again.");
+      prefs.medals[i]=Math.min(prefs.medals[i]||shots,shots);prefs.xp+=25;
+      return complete("Drill cleared",drillAt(i).name+" in "+shots+(shots===1?" shot.":" shots.")+" Best so far is "+prefs.medals[i]+".",i+1<drillCount);
+    }
+    if(scratch&&!empty){phase="hand";status(rush()?"Scratch · −5s. Place the cue ball.":"Scratch. Place the cue ball.");}
+    else{aimForNext();status(empty?"Break the new rack.":practice()?drillAt(prefs.drill).name:"Line up your next shot.");}
   }else{
     const result=finish(shot,{opening,groups,turn,legal:shot.legal});
     opening=false;
     if(result.respotted)place(balls,8,spot(balls,8));
     if(result.winner!==null){
-      done=true;turn=result.winner;
-      if(!turn&&mode.value==="ai"){wins[difficulty.value]++;save();}
-      const winner=mode.value==="ai"&&!turn?"You win":player(turn)+" wins";
-      ui.status(winner+". "+(result.foul?result.foul+" on the eight.":shot.legal.includes(8)?"Eight ball pocketed.":"Eight ball pocketed early."));
-    }else{
-      if(!result.again)turn=1-turn;
-      inHand=Boolean(result.foul);
-      ui.status(result.foul?result.foul+". "+(opponent()?"JonAI has ball in hand.":"Place the cue ball on the felt."):
-        result.again?"Ball pocketed. "+player(turn)+" stays at the table.":player(turn)+" to shoot."+ (result.respotted?" The eight was respotted.":""));
-      if(opponent())autoAt=performance.now()+640;
+      turn=result.winner;
+      prefs.racks++;
+      if(prefs.mode==="ai"&&turn===0){prefs.wins[prefs.difficulty]++;prefs.xp+=100;}
+      const label=prefs.mode==="ai"&&!turn?"You win":player(turn)+" wins";
+      return complete(label,result.foul?result.foul+" on the eight.":shot.legal.includes(8)?"The eight goes down to finish the rack.":"The eight was pocketed early.");
     }
+    if(!result.again)turn=1-turn;
+    if(result.foul)phase="hand";else aimForNext();
+    status(result.foul?result.foul+". "+(bot()?"JonAI has ball in hand.":"Place the cue ball."):
+      (bot()?"JonAI is lining up a shot.":player(turn)+" to shoot.")+(result.respotted?" Eight respotted.":""));
+    if(bot())autoTime=.83;
   }
-  readouts();
+  if(phase==="hand")cursor=spot(balls,0);
+  power.value=opening?88:55;hud();
 }
 function auto(){
-  if(inHand){place(balls,0,spot(balls,0));inHand=false;}
-  const next=plan(balls,targets(balls,groups[turn]),difficulty.value);
-  angle=next.angle;power.value=next.power;
-  fire(next.power);
+  if(phase==="hand")place(balls,0,cursor);
+  const next=plan(balls,targets(balls,groups[turn]),prefs.difficulty);
+  angle=next.angle;power.value=Math.round(next.power);
+  windup=.62;phase="windup";cursor=null;hud();
 }
-function rotate(amount){
-  if($("shoot").disabled)return;
-  angle+=amount;
-  draw();
+// Replay a snapshot on separate bodies so the clock, turn and records stay frozen.
+function watchReplay(){
+  const copy=recording.balls.map(b=>({...b}));
+  const data=hit(copy,recording.angle,recording.force,recording.spin);
+  replay={balls:copy,shot:data,rate:.5,carry:0,rest:0};
+  $("rate").textContent="0.5×";
+  $("bottom").hidden=$("hud").hidden=$("callout").hidden=true;
+  $("replay").hidden=false;canvas.inert=true;
+  sheet.close();$("exitReplay").focus();
 }
-function point(event){
-  const bounds=canvas.getBoundingClientRect();
-  return {x:(event.clientX-bounds.left)*width/bounds.width,y:(event.clientY-bounds.top)*height/bounds.height};
+function stopReplay(){
+  replay=null;dirty=true;
+  $("bottom").hidden=$("hud").hidden=false;
+  $("replay").hidden=true;canvas.inert=false;
+  sheet.showModal();
 }
-function aim(target){
-  if(rolling||done||opponent())return;
-  if(inHand){aimFromPointer=target;draw();return;}
-  const cue=balls[0];
-  angle=Math.atan2(target.y-cue.y,target.x-cue.x);
-  draw();
-}
-function setCue(point){
-  if(!place(balls,0,point)){
-    ui.status("Choose a clear spot inside the cushions.");
-    return;
+$("exitReplay").onclick=stopReplay;
+$("rate").onclick=()=>{
+  replay.rate=replay.rate===.5?1:replay.rate===1 ? .25 : .5;
+  $("rate").textContent=replay.rate+"×";
+};
+function runReplay(dt){
+  replay.carry+=dt*1.34*replay.rate;
+  while(replay.carry>=1/240){
+    simulate(replay.balls,replay.shot,1/240);replay.carry-=1/240;
   }
-  inHand=false;aimFromPointer=null;
-  ui.status("Cue ball placed. Aim your shot.");
-  readouts();draw();
+  scene.draw({balls:replay.balls,angle:recording.angle,settings:prefs,dt,rolling:true,
+    orbit:0,view:view==="cue"?"table":view,reduced:reduced()});
+  if(!moving(replay.balls))replay.rest+=dt;
+  if(replay.rest>.5)stopReplay();
 }
-canvas.addEventListener("pointerdown",event=>{
-  if(event.button!==0||!event.isPrimary)return;
+function pause(){
+  if(replay){stopReplay();return;}
+  if(!phase||phase==="done"||$("match").hidden)return;
+  held=pointer=null;
+  panel("Paused");
+  action("Resume",()=>sheet.close(),true);
+  if(recording)action("Replay last shot",watchReplay);
+  action("Settings",()=>settings(pause,scene.flat));
+  action("How to play",()=>help(pause));
+  action("Restart",()=>confirm("Restart?",start));
+  action("Back to lobby",()=>confirm("Leave game?",home));
+}
+function confirm(label,fn){
+  panel(label,"<p>This round will end. Your career records will stay saved.</p>",pause);
+  action("Continue",fn,true);action("Cancel",pause);
+}
+$("pauseGame").onclick=pause;
+sheet.addEventListener("close",()=>{last=performance.now();dirty=true;});
+$("shoot").onclick=shoot;power.oninput=readPower;
+$("cameraView").onclick=()=>{
+  view=({table:"top",top:"cue",cue:"table"})[view];orbit=0;
+  hud();canvas.focus({preventScroll:true});
+  if(view==="cue"&&human())status("Drag left or right to fine-tune your aim.");
+  else if(human())status("Tap the felt to aim.");
+};
+$("spin").onclick=()=>{
+  panel("Cue spin",'<p>Move the spot above center to follow or below to draw. Left and right change cushion rebounds.</p><button id="spinPad" aria-label="Spin position. Use arrow keys to adjust."></button>');
+  const pad=$("spinPad");
+  function update(x,y){
+    const len=Math.max(1,Math.hypot(x,y));
+    spin={x:x/len,y:y/len};markSpin();
+  }
+  function drag(e){
+    const rect=pad.getBoundingClientRect();
+    update(((e.clientX-rect.left)/rect.width-.5)/.36,((e.clientY-rect.top)/rect.height-.5)/.36);
+  }
+  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e);};
+  pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e);};
+  pad.onkeydown=e=>{
+    const d=arrows[e.key];if(!d)return;
+    e.preventDefault();update(spin.x+d[0]*.1,spin.y+d[1]*.1);
+  };
+  action("Center",()=>update(0,0));action("Done",()=>sheet.close(),true);
+  markSpin();
+};
+canvas.oncontextmenu=e=>e.preventDefault();
+function aim(e){
+  if(!pointer||!human())return;
+  const dx=e.clientX-pointer.x;
+  if(pointer.orbit){orbit=pointer.angle+dx*.008;}
+  else if(view==="cue"){angle=pointer.angle+dx*.0032;}
+  else{
+    const at=scene.point(e);if(!at)return;
+    const x=at.x-balls[0].x,y=at.y-balls[0].y;
+    if(Math.hypot(x,y)>2)angle=Math.atan2(y,x);
+  }
+  dirty=true;
+}
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary||sheet.open)return;
   canvas.focus({preventScroll:true});
-  if(inHand&&!opponent()){setCue(point(event));return;}
-  canvas.setPointerCapture(event.pointerId);
-  aim(point(event));
-});
-canvas.addEventListener("pointermove",event=>{
-  if(inHand||canvas.hasPointerCapture(event.pointerId))aim(point(event));
-});
-canvas.addEventListener("pointerleave",()=>{if(inHand){aimFromPointer=null;draw();}});
-canvas.addEventListener("keydown",event=>{
-  const offset={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
-  if(offset){
-    event.preventDefault();
-    if(inHand&&!opponent()){
-      const cursor=aimFromPointer??spot(balls,0);
-      const step=event.shiftKey?5:15;
-      aim({x:limit(cursor.x+offset[0]*step,rail.left+radius+3,rail.right-radius-3),
-        y:limit(cursor.y+offset[1]*step,rail.top+radius+3,rail.bottom-radius-3)});
-    }else rotate(offset[0]*(event.shiftKey?.012:.035));
+  if(canPlace()){setCue(scene.point(e));return;}
+  if(!human())return;
+  const rotate=e.button===2&&view==="table";
+  if(!rotate&&e.button!==0)return;
+  pointer={x:e.clientX,angle:rotate?orbit:angle,orbit:rotate};
+  canvas.setPointerCapture(e.pointerId);aim(e);
+};
+canvas.onpointermove=e=>{
+  if(canPlace()){cursor=scene.point(e);dirty=true;}
+  else if(canvas.hasPointerCapture(e.pointerId))aim(e);
+};
+canvas.onlostpointercapture=()=>pointer=null;
+for(const [id,sign] of [["aimLeft",-1],["aimRight",1]]){
+  const button=$(id);
+  button.onpointerdown=e=>{
+    if(!human())return;
+    button.setPointerCapture(e.pointerId);held={sign,time:0};
+    angle+=sign*.004;dirty=true;
+  };
+  button.onlostpointercapture=()=>held=null;
+  button.onclick=e=>{if(!e.detail&&human()){angle+=sign*.004;dirty=true;}};
+}
+const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+window.addEventListener("keydown",e=>{
+  if(sheet.open||$("match").hidden)return;
+  if(replay){if(e.key==="Escape"){e.preventDefault();stopReplay();}return;}
+  if(e.key==="Escape"){e.preventDefault();pause();return;}
+  if(e.code==="KeyC"&&!scene.flat&&!e.repeat){$("cameraView").click();return;}
+  if(e.code==="Space"&&!e.target.closest("button")){
+    e.preventDefault();if(!e.repeat)shoot();return;
   }
-  if(event.code==="Space"&&!event.repeat){
-    event.preventDefault();
-    if(inHand&&!opponent())setCue(aimFromPointer??spot(balls,0));
-    else if(!$("shoot").disabled)fire();
+  const d=arrows[e.key];
+  if(!d||e.target===power)return;
+  e.preventDefault();
+  if(canPlace()){
+    cursor??=spot(balls,0);
+    const step=e.shiftKey?3:14;
+    cursor.x=limit(cursor.x+d[0]*step,rail.left+radius+3,rail.right-radius-3);
+    cursor.y=limit(cursor.y+d[1]*step,rail.top+radius+3,rail.bottom-radius-3);
+  }else if(human()){
+    angle+=d[0]*(e.shiftKey ? .003 : .019);
+    power.value=Number(power.value)-d[1]*(e.shiftKey?1:3);readPower();
   }
+  dirty=true;
 });
-$("aimLeft").onclick=()=>rotate(-.025);
-$("aimRight").onclick=()=>rotate(.025);
-$("shoot").onclick=()=>{if(!$("shoot").disabled)fire();};
-power.oninput=readouts;
-$("newRack").onclick=start;
-mode.onchange=start;
-difficulty.onchange=save;
-drill.onchange=start;
+window.addEventListener("resize",()=>dirty=true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!sheet.open)pause();});
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();pause();});
+canvas.addEventListener("webglcontextrestored",()=>dirty=true);
 
-let tableTexture,tableTheme;
-function tableSurface(){
-  const tone=ui.theme.t3;
-  if(tableTexture&&tableTheme===tone)return tableTexture;
-  tableTheme=tone;
-  tableTexture=document.createElement("canvas");
-  tableTexture.width=width; tableTexture.height=height;
-  const c=tableTexture.getContext("2d");
-  c.fillStyle="#10131c"; c.fillRect(0,0,width,height);
-  const wood=c.createLinearGradient(0,0,0,height);
-  wood.addColorStop(0,"#746252");wood.addColorStop(.13,"#463833");wood.addColorStop(.46,"#322a2a");wood.addColorStop(.87,"#46342c");wood.addColorStop(1,"#786351");
-  c.beginPath();c.roundRect(8,8,width-16,height-16,39);c.fillStyle=wood;c.fill();
-  c.strokeStyle="#e8bc8b";c.lineWidth=2;c.stroke();
-  c.beginPath();c.roundRect(29,29,width-58,height-58,29);c.fillStyle="#172e2b";c.fill();
-  const felt=c.createRadialGradient(420,173,40,455,246,480);
-  felt.addColorStop(0,"#356f5d");felt.addColorStop(.64,"#255343");felt.addColorStop(1,"#153b35");
-  c.fillStyle=felt;c.fillRect(rail.left,rail.top,rail.right-rail.left,rail.bottom-rail.top);
-  c.strokeStyle="#7ecbb569";c.lineWidth=2;c.strokeRect(rail.left,rail.top,rail.right-rail.left,rail.bottom-rail.top);
-  c.fillStyle="#ffffff12";
-  for(let y=rail.top+3;y<rail.bottom;y+=4)for(let x=rail.left+2+(y%6);x<rail.right;x+=7)c.fillRect(x,y,1,1);
-  c.strokeStyle="#80cdbb31";c.setLineDash([3,6]);c.beginPath();c.moveTo(247,rail.top+5);c.lineTo(247,rail.bottom-5);c.stroke();c.setLineDash([]);
-  for(const x of [147,247,349,552,655,755])for(const y of [20,460]){
-    c.fillStyle="#e5d5bb";c.beginPath();c.arc(x,y,2.6,0,Math.PI*2);c.fill();
-  }
-  for(const p of pockets){
-    const sink=c.createRadialGradient(p.x,p.y,2,p.x,p.y,p.r+6);
-    sink.addColorStop(0,"#07090e");sink.addColorStop(.72,"#101017");sink.addColorStop(.88,"#25202a");sink.addColorStop(1,"#71604d");
-    c.fillStyle=sink;c.beginPath();c.arc(p.x,p.y,p.r+3,0,Math.PI*2);c.fill();
-  }
-  return tableTexture;
-}
-function sphere(c,b){
-  c.save();
-  c.translate(b.x,b.y);
-  c.fillStyle="#03141076";c.beginPath();c.ellipse(2,6,13,8,0,0,Math.PI*2);c.fill();
-  c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.clip();
-  c.fillStyle=b.id>8?"#f7ecdb":colors[b.id];c.fillRect(-radius,-radius,22,22);
-  if(b.id>8){c.fillStyle=colors[b.id];c.fillRect(-radius,-6,22,12);}
-  const sheen=c.createRadialGradient(-4,-5,0,0,0,13);
-  sheen.addColorStop(0,"#ffffff99");sheen.addColorStop(.28,"#ffffff19");sheen.addColorStop(.64,"#0000000a");sheen.addColorStop(1,"#0000009e");
-  c.fillStyle=sheen;c.fillRect(-radius,-radius,22,22);
-  if(b.id){
-    c.fillStyle="#fff6ea";c.beginPath();c.arc(0,0,5,0,Math.PI*2);c.fill();
-    c.fillStyle="#171923";c.font="bold 7px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillText(b.id,0,.2);
-  }
-  c.restore();
-}
-function guide(){
-  const cue=balls[0], {end,target}=aimGuide(balls,angle);
-  ctx.save();
-  ctx.strokeStyle="#efffedb8";ctx.lineWidth=1.7;ctx.setLineDash([5,7]);
-  ctx.beginPath();ctx.moveTo(cue.x,cue.y);ctx.lineTo(end.x,end.y);ctx.stroke();
-  ctx.setLineDash([]);
-  if(target){
-    ctx.beginPath();ctx.arc(end.x,end.y,radius,0,Math.PI*2);ctx.stroke();
-    const theta=Math.atan2(target.y-end.y,target.x-end.x);
-    ctx.strokeStyle="#efffed80";ctx.setLineDash([3,6]);
-    ctx.beginPath();ctx.moveTo(target.x,target.y);ctx.lineTo(target.x+Math.cos(theta)*45,target.y+Math.sin(theta)*45);ctx.stroke();ctx.setLineDash([]);
-  }
-  ctx.translate(cue.x,cue.y);ctx.rotate(angle);
-  const rest=limit(cue.x<190&&Math.cos(angle)>0?cue.x-32:149,32,149);
-  ctx.strokeStyle="#14222c99";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-27,3);ctx.lineTo(-rest,3);ctx.stroke();
-  const handle=ctx.createLinearGradient(-rest,0,-27,0);
-  handle.addColorStop(0,"#56382f");handle.addColorStop(.32,"#bb885d");handle.addColorStop(.87,"#e1c090");handle.addColorStop(1,"#d8fcfc");
-  ctx.strokeStyle=handle;ctx.lineWidth=5;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(-27,0);ctx.lineTo(-rest,0);ctx.stroke();
-  ctx.restore();
-}
-function draw(){
-  ctx.drawImage(tableSurface(),0,0);
-  if(!rolling&&!done&&!inHand&&!opponent()&&balls[0].pocket<0)guide();
-  for(const b of active(balls)){
-    if(b.id||!inHand)sphere(ctx,b);
-  }
-  if(inHand&&!opponent()&&aimFromPointer){
-    ctx.globalAlpha=.55;
-    if(validSpot(balls,aimFromPointer))sphere(ctx,{...aimFromPointer,id:0});
-    else {
-      ctx.strokeStyle="#ff8b94";ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(aimFromPointer.x,aimFromPointer.y,radius,0,Math.PI*2);ctx.stroke();
-    }
-    ctx.globalAlpha=1;
-  }
-}
-function frame(now){
-  const dt=Math.min(.05,(now-(last||now))/1000);
+function animate(now){
+  requestAnimationFrame(animate);
+  const frameTime=Math.max(0,(now-(last||now))/1000),dt=Math.min(.12,frameTime);
   last=now;
-  if(rolling){
-    carry+=dt;
-    while(carry>=1/240){
-      simulate(balls,shot,1/240);carry-=1/240;
+  if($("match").hidden||sheet.open)return;
+  if(replay){runReplay(dt);return;}
+  if(rush()&&shots&&phase!=="done"){
+    const prev=Math.ceil(clock);
+    clock=Math.max(0,clock-frameTime);
+    if(Math.ceil(clock)!==prev)hud();
+    if(!clock&&phase!=="rolling"){endRush();return;}
+  }
+  if(held&&human()){
+    held.time+=dt;
+    if(held.time>.23){angle+=held.sign*dt*Math.min(1.6,held.time*.76);dirty=true;}
+  }
+  if(bot()&&(phase==="hand"||phase==="aim")){
+    autoTime-=dt;
+    if(autoTime<=0)auto();
+  }
+  if(phase==="windup"){
+    windup-=dt;dirty=true;
+    if(windup<=0)strike();
+  }
+  if(phase==="rolling"){
+    rollTime+=dt*1.34;dirty=true;
+    const count=shot.potted.length;
+    while(rollTime>=1/240){
+      simulate(balls,shot,1/240);rollTime-=1/240;
     }
-    if(!moving(balls))endShot();
-    draw();
-  }else if(autoAt&&now>=autoAt)auto();
-  requestAnimationFrame(frame);
+    if(shot.impact>26){
+      sound(790,Math.min(.13,shot.impact*.00024),.058,"triangle");
+      sound(1510,.025,.022);shot.impact=0;
+    }
+    if(shot.potted.length>count){
+      const id=shot.potted.at(-1);
+      sound(167,.13,.21,"triangle");
+      flash(id?"Ball "+id+" in":"Scratch");hud();
+    }
+    if(!moving(balls))finishShot();
+  }
+  if(!dirty)return;
+  const rolling=phase==="rolling";
+  const pull=phase==="windup"?Math.min(1,windup/.09)*(13+Number(power.value)*.8):11+Number(power.value)*.25;
+  dirty=scene.draw({
+    balls,angle,dt,round,shots,settings:prefs,rolling,orbit,view:rolling&&view==="cue"?"table":view,
+    reduced:reduced(),hand:phase==="hand",cursor,valid:cursor&&validSpot(balls,cursor),
+    aiming:human()||phase==="windup",pull,legal:legal(),
+  });
 }
-window.addEventListener("resize",draw);
-window.addEventListener("storage",draw);
-start();
-requestAnimationFrame(frame);
+initMenu(start);
+requestAnimationFrame(animate);

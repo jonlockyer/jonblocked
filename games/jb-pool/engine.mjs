@@ -45,17 +45,21 @@ export function place(balls,id,point){
   return true;
 }
 
-export function hit(balls,angle,power){
+export function hit(balls,angle,power,spin={x:0,y:0}){
   const cue=balls[0], speed=90+power*12;
   cue.vx=Math.cos(angle)*speed;
   cue.vy=Math.sin(angle)*speed;
-  return {first:null,rail:false,potted:[]};
+  return {first:null,rail:false,potted:[],english:spin.x,follow:-spin.y};
 }
 export function simulate(balls,shot,dt){
-  const friction=Math.exp(-.67*dt);
+  // Rolling resistance brings slow balls to rest, even on a soft break.
+  const friction=Math.exp(-.58*dt);
+  shot.english*=Math.exp(-1.05*dt);
+  shot.follow*=Math.exp(-1.25*dt);
   for(const b of active(balls)){
     b.x+=b.vx*dt; b.y+=b.vy*dt;
-    b.vx*=friction; b.vy*=friction;
+    const drag=friction*Math.max(0,1-38*dt/(Math.hypot(b.vx,b.vy)||1));
+    b.vx*=drag; b.vy*=drag;
     if(Math.hypot(b.vx,b.vy)<6){b.vx=0;b.vy=0;}
     const i=pockets.findIndex(p=>distance(b,p)<p.r);
     if(i>=0){
@@ -64,8 +68,14 @@ export function simulate(balls,shot,dt){
     }
     const x=limit(b.x,rail.left+radius,rail.right-radius);
     const y=limit(b.y,rail.top+radius,rail.bottom-radius);
-    if(x!==b.x){b.x=x;b.vx*=-.78;if(shot.first!==null)shot.rail=true;}
-    if(y!==b.y){b.y=y;b.vy*=-.78;if(shot.first!==null)shot.rail=true;}
+    if(x!==b.x){
+      if(!b.id){b.vy+=shot.english*b.vx*.39;shot.english*=.52;}
+      b.x=x;b.vx*=-.78;if(shot.first!==null)shot.rail=true;
+    }
+    if(y!==b.y){
+      if(!b.id){b.vx-=shot.english*b.vy*.39;shot.english*=.52;}
+      b.y=y;b.vy*=-.78;if(shot.first!==null)shot.rail=true;
+    }
   }
   const live=active(balls);
   for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
@@ -76,7 +86,12 @@ export function simulate(balls,shot,dt){
     const correction=(radius*2-length)/2;
     a.x-=nx*correction; a.y-=ny*correction; b.x+=nx*correction; b.y+=ny*correction;
     if(relative<=0)continue;
-    if(a.id===0&&shot.first===null)shot.first=b.id;
+    if(a.id===0&&shot.first===null){
+      shot.first=b.id;
+      const kick=shot.follow*relative*.43;
+      a.vx+=nx*kick; a.vy+=ny*kick;
+    }
+    shot.impact=Math.max(shot.impact||0,relative);
     const impulse=relative*.975;
     a.vx-=nx*impulse; a.vy-=ny*impulse; b.vx+=nx*impulse; b.vy+=ny*impulse;
   }
@@ -123,7 +138,7 @@ export function aimGuide(balls,angle){
     const dx=b.x-cue.x, dy=b.y-cue.y, forward=dx*x+dy*y, perpendicular=dx*y-dy*x;
     if(forward<=0||Math.abs(perpendicular)>=radius*2)continue;
     const t=forward-Math.sqrt((radius*2)**2-perpendicular**2);
-    if(t>0&&t<length){length=t;target=b;}
+    if(t>-.05&&t<length){length=Math.max(0,t);target=b;}
   }
   return {end:{x:cue.x+x*length,y:cue.y+y*length},target};
 }
