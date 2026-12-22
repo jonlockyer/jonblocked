@@ -125,7 +125,7 @@ function selectTrack(n) {
   playMusic();
 }
 function musicPanel(back) {
-  panel("Park radio", "<p>Melodic In Fusion · <i>Start Somewhere</i> (2004)</p>", back);
+  panel("Pirate radio", "<p>Melodic In Fusion · <i>Start Somewhere</i> (2004)</p>", back);
   tracks.forEach((track, i) =>
     item(
       track.textContent,
@@ -176,7 +176,7 @@ function tabButtons(tabs, active, callback) {
   content.prepend(nav);
   tabs.forEach((id) => {
     const b = document.createElement("button");
-    b.textContent = id;
+    b.textContent = { skater: "Pirate", deck: "Weapon" }[id] || id;
     b.setAttribute("aria-pressed", String(id === active));
     b.onclick = () => callback(id);
     nav.append(b);
@@ -191,7 +191,7 @@ function showModel(kind, id) {
   renderModel({ ...prefs, [kind]: id }, motion());
 }
 function locker(kind = "skater") {
-  panel("Locker", stat("Level " + level(prefs.xp), prefs.bank + " bolts"));
+  panel("Locker", stat("Level " + level(prefs.xp), prefs.bank + " gold"));
   showModel(kind, prefs[kind]);
   tabButtons(Object.keys(items), kind, locker);
   items[kind].forEach(([name, color, shirt, style], id) => {
@@ -205,7 +205,7 @@ function locker(kind = "skater") {
         ? "Equip"
         : locked
           ? "Unlocks at level " + fee.level
-          : fee.price + " bolts";
+          : fee.price + " gold";
     const icon =
       '<i class="swatch" style="background:' + color + '">' + (kind === "skater" ? svg("skull") : "") + "</i>";
     item(
@@ -220,8 +220,8 @@ function locker(kind = "skater") {
               panel(
                 name,
                 stat("Unlock level", fee.level) +
-                  stat("Price", fee.price + " bolts") +
-                  stat("Your balance", prefs.bank + " bolts"),
+                  stat("Price", fee.price + " gold") +
+                  stat("Your balance", prefs.bank + " gold"),
                 () => locker(kind),
               );
               showModel(kind, id);
@@ -244,7 +244,7 @@ function locker(kind = "skater") {
               else
                 content.insertAdjacentHTML(
                   "beforeend",
-                  "<p>Collect " + (fee.price - prefs.bank) + " more bolts in the park to unlock this item.</p>",
+                  "<p>Collect " + (fee.price - prefs.bank) + " more gold on the island to unlock this item.</p>",
                 );
               button("Back to locker", () => locker(kind));
             } else {
@@ -262,8 +262,8 @@ const goals = {
   kos: "Knockouts",
   wins: "Wins",
   games: "Matches",
-  tricks: "Ramp landings",
-  bolts: "Bolts collected",
+  tricks: "Chests opened",
+  bolts: "Gold collected",
   podiums: "Top-three finishes",
   ranked: "Ranked matches",
   charged: "Charged hits",
@@ -288,15 +288,7 @@ function career(tab = "Stats") {
       const done = prefs[s] >= n;
       item(
         name,
-        goals[s] +
-          " · " +
-          Math.min(prefs[s], n) +
-          " / " +
-          n +
-          " · " +
-          (done ? "Earned " : "+") +
-          reward +
-          " bolts",
+        goals[s] + " · " + Math.min(prefs[s], n) + " / " + n + " · " + (done ? "Earned " : "+") + reward + " gold",
         svg(done ? "star" : "coin"),
         null,
         done,
@@ -341,10 +333,10 @@ function career(tab = "Stats") {
   }
 }
 function modes() {
-  panel("Battle Royale", "<p>16 skaters. One winner. All opponents are bots.</p>");
+  panel("Battle Royale", "<p>16 pirates. One winner. All opponents are bots.</p>");
   item(
     "Casual",
-    "Practice against the starter crew. Earn XP and bolts.",
+    "Practice against the starter crew. Earn XP and gold.",
     svg("skull"),
     () => {
       set("mode", "casual");
@@ -365,11 +357,11 @@ function modes() {
   button("View rank ladder", () => career("Ranks"));
 }
 function parkPicker() {
-  panel("Pick a park");
+  panel("Pick an island");
   parks.forEach((p, i) =>
     item(
       p.name,
-      ["Golden hour · Industrial district", "After dark · Waterfront", "Daylight · Boardwalk"][i],
+      ["Sandy beaches · Scattered loot", "Twilight · Cargo lanes", "Tropical reef · Close combat"][i],
       '<i class="swatch" style="background:linear-gradient(140deg,' + p.sky + "," + p.trim + ')"></i>',
       () => {
         set("park", i);
@@ -383,15 +375,14 @@ export function help(back) {
   panel(
     "How to play",
     `
-    <h3>Last skater standing</h3>
-    <p>Move with WASD, the arrow keys or the left thumb pad. Stay inside the white ring. The red storm drains health outside it.</p>
-    <h3>Spin to hit</h3>
-    <p>Tap Space, click, or use the spin button to hit nearby rivals in all directions. Hold and release for more range and damage. Watch for yellow charge rings.</p>
-    <h3>Dash & flip</h3>
-    <p>Shift, right click or the double arrow gives a short dodge. Ride up a ramp in the direction of its arrows to flip and hit rivals when you land.</p>
-    <h3>Build power</h3>
-    <p>Gold bolts, KOs and landings boost your level for this match. Red crosses heal. Blue orbs give seven seconds of shielding. Knockouts also restore health.</p>
-    <p>Finish matches to earn career XP. Complete goals for extra bolts. Locker gear is cosmetic. Esc pauses the match.</p>`,
+    <h3>Last pirate standing</h3>
+    <p>Move with WASD, the arrow keys or the thumb pad. Stay inside the white ring. The red storm drains health.</p>
+    <h3>Swing your weapon</h3>
+    <p>Press Space, click or tap the sword to hit nearby rivals. Hold and release for a stronger, wider sweep. Dodge incoming attacks with Shift, right click or the double arrow.</p>
+    <h3>Plunder the island</h3>
+    <p>Gold dots on the map mark chests. Open one with two swings or one charged hit. You get three gold immediately. Race the other pirates to grab the rest.</p>
+    <p>Collect coins and defeat rivals to grow bigger, gain health and reach farther. Red crosses heal. Blue orbs shield you for seven seconds.</p>
+    <p>Finish rounds to keep your gold and earn career XP. All weapons have the same stats. Esc pauses the match.</p>`,
     back,
   );
 }
@@ -435,10 +426,10 @@ export function settings(back) {
   option("Sound effects", "sound");
   option("Music", "music");
   option("Music volume", "volume");
-  button("Park radio & credits", () => musicPanel(() => settings(back)));
+  button("Pirate radio & credits", () => musicPanel(() => settings(back)));
   content.insertAdjacentHTML(
     "beforeend",
-    "<p>Low reduces resolution and hides the skyline and shadows. Ultra increases resolution. Your progress saves in this browser.</p>",
+    "<p>Low reduces resolution and hides the ships and shadows. Ultra increases resolution. Your progress saves in this browser.</p>",
   );
   button("Done", () => $("close").click(), true);
 }

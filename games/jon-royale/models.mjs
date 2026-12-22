@@ -81,146 +81,132 @@ export function parts(parent, build, x = 0, y = 0, z = 0) {
     geo.setAttribute(name, new Attribute(new Float32Array(values), 3));
   return mesh(parent, geo, tint, x, y, z);
 }
-const ink = "#181823",
-  sole = "#eee4ce",
-  steel = "#83919a",
-  skin = "#d38352";
-function skull(c, x, y, size, color) {
-  c.save();
-  c.translate(x, y);
-  c.scale(size / 100, size / 100);
-  c.fillStyle = color;
-  c.beginPath();
-  c.ellipse(0, -7, 44, 36, 0, 0, TAU);
-  c.fill();
-  for (let i = -2; i <= 2; i++) c.fillRect(i * 9 - 4, 20, 8, 20);
-  c.globalCompositeOperation = "destination-out";
-  for (const s of [-1, 1]) {
-    c.beginPath();
-    c.ellipse(18 * s, -4, 14, 11, -s * 0.4, 0, TAU);
-    c.fill();
-  }
-  c.beginPath();
-  c.moveTo(-6, 16);
-  c.lineTo(0, 3);
-  c.lineTo(6, 16);
-  c.fill();
-  c.restore();
-}
-let emblem, boardEmblem;
-function makeBoard(parent, index) {
-  const color = decks[index][1];
-  const board = parts(
+
+const ink = "#191729",
+  gold = "#ffbe39",
+  cream = "#fff3ca",
+  wood = "#66312d";
+function weapon(parent, id) {
+  const color = decks[id][1];
+  // All weapons share a hit radius. The silhouettes and materials are cosmetic.
+  const model = parts(
     parent,
     (box, ball, bar) => {
-      box(color, 0, 0, 0, 0.57, 0.105, 1.75);
-      box(ink, 0, 0.058, 0, 0.555, 0.028, 1.75);
-      for (const s of [-1, 1]) {
-        box(color, 0, 0.05, s * 0.982, 0.56, 0.1, 0.26, -s * 0.35);
-        box(ink, 0, 0.11, s * 0.98, 0.548, 0.025, 0.26, -s * 0.35);
-        bar(steel, 0, -0.11, s * 0.62, 0.044, 0.62, 0.044, 0, 0, PI / 2);
-        for (const u of [-1, 1]) {
-          bar(sole, u * 0.285, -0.145, s * 0.62, 0.106, 0.121, 0.106, 0, 0, PI / 2);
-          bar(ink, u * 0.351, -0.145, s * 0.62, 0.045, 0.014, 0.045, 0, 0, PI / 2);
-          for (const k of [-1, 1]) box(steel, u * 0.109, 0.075, s * 0.62 + k * 0.08, 0.03, 0.01, 0.03);
-        }
-        box(color, 0, 0.075, s * 0.78, 0.55, 0.012, 0.055);
+      bar(wood, 0, 0.23, 0, 0.065, 0.98, 0.065);
+      bar(gold, 0, -0.19, 0, 0.105, 0.12, 0.105);
+      bar(gold, 0, 0.25, 0, 0.094, 0.1, 0.094);
+      const edge = (x, y, w, h, c = color, r = 0) => box(c, x, y, 0, w, h, 0.105, 0, 0, r);
+      switch (id % 4) {
+        case 0:
+          edge(0, 0.29, 0.64, 0.11, gold);
+          edge(0, 0.95, 0.24, 1.27);
+          edge(-0.1, 0.95, 0.052, 1.27, cream);
+          edge(-0.07, 1.72, 0.22, 0.38, color, 0.4);
+          edge(-0.18, 1.72, 0.052, 0.38, cream, 0.4);
+          edge(-0.21, 1.91, 0.12, 0.2, color, 0.85);
+          break;
+        case 1:
+          bar(wood, 0, 1.18, 0, 0.067, 1.23, 0.067);
+          edge(0, 1.54, 0.83, 0.29);
+          for (const s of [-1, 1]) {
+            edge(s * 0.44, 1.54, 0.21, 0.61);
+            edge(s * 0.52, 1.54, 0.05, 0.64, cream);
+          }
+          box(gold, 0, 1.55, 0, 0.17, 0.41, 0.18);
+          break;
+        case 2:
+          bar(gold, 0, 1.02, 0, 0.057, 1.33, 0.057);
+          edge(0, 1.21, 0.66, 0.105);
+          for (const i of [-1, 0, 1]) {
+            const h = i ? 0.46 : 0.74;
+            edge(i * 0.3, 1.22 + h / 2, 0.09, h);
+            edge(i * 0.3, 1.22 + h, 0.17, 0.17, cream, PI / 4);
+          }
+          break;
+        case 3:
+          bar(wood, 0, 1, 0, 0.088, 0.98, 0.088);
+          box(color, 0, 1.53, 0, 1.01, 0.51, 0.52);
+          for (const s of [-1, 1]) box(gold, s * 0.37, 1.53, 0, 0.12, 0.565, 0.57);
+          box(cream, 0, 1.53, 0.27, 0.19, 0.19, 0.05, 0, 0, 0.78);
       }
-      if (index % 3 === 1) {
-        for (const s of [-1, 1]) box(color, 0, 0.078, 0, 0.45, 0.015, 0.06, 0, s * 0.77);
-      } else if (index % 3 === 2) {
-        for (let j = 0; j < 4; j++)
-          for (let k = 0; k < 4; k++)
-            if ((k + j) % 2 === 0) box(color, (j - 1.5) * 0.138, 0.078, (k - 1.5) * 0.14, 0.138, 0.015, 0.14);
-      } else {
-        for (let j = -2; j <= 2; j++) box(color, 0.02, 0.078, 0.071 * j, 0.31, 0.015, 0.025, 0, 0.48);
-      }
-      for (const s of [-1, 1]) box(ink, 0, -0.062, s * 0.31, 0.39, 0.026, 0.083, 0, 0.47 * s);
     },
     0,
-    0.25,
-    0,
+    -0.77,
+    0.07,
   );
-  if (!boardEmblem) boardEmblem = paint(128, 128, (c) => skull(c, 64, 64, 122, ink));
-  const stamp = plane(board, boardEmblem, 0.51, 0.51, 0, -0.063, 0);
-  stamp.rotation.x = PI / 2;
-  return board;
+  return model;
 }
-function character(parent, index) {
-  const [, accent, shirt, style] = skaters[index];
-  const body = group(parent, 0, 1.16, 0);
-  const torso = parts(body, (box, ball, bar) => {
-    bar(shirt, 0, 0.3, 0, 0.436, 0.78, 0.326);
-    ball(shirt, 0, 0.64, 0, 0.48, 0.205, 0.335);
-    bar(ink, 0, -0.06, 0, 0.448, 0.11, 0.336);
-    box(accent, -0.26, 0.035, 0.268, 0.145, 0.08, 0.026);
-    bar(skin, 0, 0.79, 0, 0.19, 0.29, 0.2);
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 9) * PI;
-      box(steel, 0.426, -0.01 - 0.27 * Math.sin(a), -0.235 + i * 0.05, 0.036, 0.067, 0.05, 0.5, 0, 0.45);
+function insignia(box, x, y, z, s) {
+  box(cream, x, y, z, 0.32 * s, 0.21 * s, 0.032);
+  box(cream, x, y - 0.13 * s, z, 0.18 * s, 0.1 * s, 0.032);
+  for (const side of [-1, 1]) box(ink, x + 0.075 * s * side, y, z + 0.021, 0.061 * s, 0.071 * s, 0.032);
+}
+export function pirate(parent, index, blade) {
+  const [, accent, coat, style] = skaters[index];
+  const skin = ["#f6a95d", "#b36b40", "#e3a675", "#99532b"][index % 4];
+  const root = group(parent),
+    body = group(root, 0, 0.91, 0);
+  parts(body, (box, ball, bar) => {
+    box(coat, 0, 0.3, 0, 0.97, 0.91, 0.59);
+    box(cream, 0, 0.45, 0.31, 0.31, 0.59, 0.035);
+    for (const side of [-1, 1]) {
+      box(gold, 0.2 * side, 0.45, 0.33, 0.052, 0.61, 0.04);
+      box(coat, 0.41 * side, -0.08, -0.08, 0.21, 0.68, 0.54, 0, 0, side * 0.2);
+      box(gold, 0.51 * side, 0.68, 0, 0.27, 0.14, 0.62);
     }
+    box(accent, 0, 0.14, 0, 1.03, 0.17, 0.64);
+    box(ink, 0, -0.02, 0, 1.06, 0.16, 0.69);
+    box(gold, 0, -0.02, 0.36, 0.25, 0.2, 0.05);
+    box(wood, 0, -0.02, 0.397, 0.15, 0.09, 0.03);
+    insignia(box, 0, 0.46, -0.33, 1.15);
+    box(accent, 0, 0.74, 0, 0.83, 0.18, 0.69);
   });
-  if (!emblem) emblem = paint(128, 128, (c) => skull(c, 64, 64, 122, sole));
-  for (const side of [-1, 1]) {
-    const logo = plane(torso, emblem, 0.47, 0.47, 0, 0.39, 0.333 * side);
-    if (side < 0) logo.rotation.y = PI;
-  }
   const head = parts(
     body,
     (box, ball, bar) => {
-      ball(skin, 0, 0.22, 0.018, 0.421, 0.458, 0.407);
-      ball("#29212c", 0, 0.28, -0.084, 0.46, 0.49, 0.431);
-      for (let k = 0; k < 11; k++) {
-        const a = 0.84 + k * 0.46;
-        box(ink, 0.39 * Math.sin(a), 0.17, 0.395 * Math.cos(a), 0.15, 0.365, 0.12, 0.24, a, 0.4);
-      }
-      ball(ink, 0, 0.025, 0.085, 0.44, 0.259, 0.413);
-      for (let i = -3; i <= 3; i++) {
-        const a = i * 0.2;
-        box(
-          sole,
-          Math.sin(a) * 0.436,
-          0.012 + 0.05 * Math.abs(a),
-          0.09 + 0.408 * Math.cos(a),
-          0.059,
-          0.109,
-          0.032,
-          0.04,
-          a,
-          a * 0.25,
-        );
-      }
+      box(ink, 0, 0.28, -0.07, 1.04, 0.91, 0.88);
+      box(skin, 0, 0.25, 0.12, 0.96, 0.68, 0.71);
+      box(ink, 0, -0.013, 0.13, 0.88, 0.23, 0.775);
+      box(ink, 0, -0.131, 0.16, 0.56, 0.118, 0.68);
+      box(cream, 0, 0.031, 0.53, 0.32, 0.059, 0.033);
       for (const s of [-1, 1]) {
-        box(ink, s * 0.17, 0.262, 0.398, 0.182, 0.059, 0.038, 0, 0.32 * s, 0.26 * s);
-        box("#120f16", s * 0.152, 0.209, 0.41, 0.068, 0.074, 0.033, 0, 0.32 * s);
-        box(sole, s * 0.144, 0.229, 0.43, 0.027, 0.029, 0.016);
-        ball(skin, 0.416 * s, 0.19, 0, 0.079, 0.12, 0.095);
+        box(skin, s * 0.535, 0.23, 0, 0.11, 0.24, 0.19);
+        box(gold, s * 0.562, 0.11, 0.091, 0.075, 0.143, 0.06);
+        box(ink, s * 0.229, 0.42, 0.492, 0.26, 0.056, 0.055, 0, 0, 0.23 * s);
       }
-      if (style === "hawk") {
-        for (let i = -3; i <= 3; i++)
-          box(accent, 0, 0.784 - 0.022 * i * i, i * 0.126, 0.134, 0.44, 0.13, i * 0.24);
-      } else if (style === "phones") {
+      box(ink, -0.21, 0.31, 0.49, 0.084, 0.17, 0.062);
+      box(cream, -0.226, 0.359, 0.525, 0.042, 0.049, 0.015);
+      box(ink, 0.204, 0.305, 0.51, 0.339, 0.266, 0.085);
+      box(ink, 0.37, 0.436, 0.495, 0.3, 0.075, 0.055, 0, 0, 0.58);
+      box(accent, 0, 0.596, 0, 1.115, 0.221, 1.025);
+      for (const i of [-1, 1]) box(accent, 0.57, 0.53, -0.61, 0.53, 0.13, 0.19, 0.32, 0.39 + i * 0.4, 0.35 * i);
+      if (style === "captain" || style === "admiral") {
+        const hat = style === "admiral" ? coat : ink;
+        box(hat, 0, 0.96, -0.01, 1.1, 0.65, 1);
+        box(hat, 0, 1.255, -0.01, 0.82, 0.17, 0.95);
+        box(hat, 0, 0.791, 0, 1.76, 0.25, 1.22);
         for (const s of [-1, 1]) {
-          bar(accent, 0.47 * s, 0.24, 0, 0.22, 0.14, 0.22, 0, 0, PI / 2);
-          bar(ink, 0.549 * s, 0.24, 0, 0.144, 0.03, 0.144, 0, 0, PI / 2);
+          box(hat, s * 0.645, 0.901, 0, 0.54, 0.2, 1.22, 0, 0, s * 0.44);
+          box(gold, s * 0.68, 0.98, 0, 0.52, 0.065, 1.24, 0, 0, s * 0.44);
+          box(gold, s * 0.472, 1.15, 0, 0.065, 0.44, 1.02, 0, 0, s * 0.51);
         }
-        box(accent, 0, 0.728, 0, 0.59, 0.075, 0.185);
+        box(gold, 0, 1.333, 0, 0.78, 0.067, 1);
+        box(hat, 0, 1.342, 0, 0.696, 0.089, 0.91);
+        box(accent, 0.73, 1.28, -0.19, 0.135, 0.64, 0.165, 0, 0, -0.59);
+        box(gold, 0.79, 1.37, -0.092, 0.047, 0.47, 0.029, 0, 0, -0.59);
+        insignia(box, 0, 1.044, 0.61, 1.29);
+        insignia(box, 0, 1.044, -0.63, 1.29);
       } else {
-        ball(accent, 0, 0.536, -0.05, 0.482, 0.33, 0.49);
-        bar(accent, 0, 0.455, 0, 0.499, 0.182, 0.485);
-        if (style === "beanie") {
-          for (let n = 0; n < 26; n++) {
-            const a = (n * TAU) / 26;
-            box(accent, 0.488 * Math.sin(a), 0.45, 0.474 * Math.cos(a), 0.058, 0.177, 0.04, 0, a);
-          }
-        } else box(accent, 0, 0.396, 0.522, 0.72, 0.073, 0.49, -0.1);
-        box(ink, 0, 0.46, 0.49, 0.204, 0.185, 0.041);
-        for (const r of [-1, 1]) box(sole, 0, 0.46, 0.518, 0.139, 0.032, 0.01, 0, 0, r * 0.75);
+        box(accent, 0, 0.78, 0, 1.043, 0.27, 1);
+        box(accent, 0, 0.956, 0, 0.91, 0.122, 0.855);
+        if (style === "corsair") {
+          for (let i = -3; i <= 3; i++) box(coat, 0, 1.1 - 0.024 * i * i, 0.12 * i, 0.22, 0.38, 0.17, i * 0.25);
+        } else for (const x of [-0.37, 0, 0.37]) box(cream, x, 0.73, 0.51, 0.09, 0.09, 0.04, 0, 0, PI / 4);
       }
     },
     0,
-    0.886,
-    0.014,
+    0.94,
+    0.012,
   );
   const arms = [],
     legs = [];
@@ -229,60 +215,52 @@ function character(parent, index) {
       parts(
         body,
         (box, ball, bar) => {
-          bar(shirt, 0, -0.16, 0, 0.154, 0.386, 0.167);
-          for (let j = 0; j < 6; j++) bar(j % 2 ? ink : sole, 0, -0.389 - j * 0.083, 0, 0.116, 0.085, 0.118);
-          ball(ink, 0, -0.928, 0.03, 0.137, 0.167, 0.151);
-          box(skin, 0, -1.039, 0.066, 0.166, 0.093, 0.14);
+          box(coat, 0, -0.31, 0, 0.31, 0.61, 0.38);
+          box(gold, 0, -0.57, 0, 0.34, 0.13, 0.4);
+          box(wood, 0, -0.692, 0, 0.32, 0.116, 0.38);
+          box(skin, 0, -0.8, 0.014, 0.3, 0.23, 0.31);
         },
-        s * 0.446,
-        0.632,
+        s * 0.61,
+        0.589,
         0,
       ),
     );
     legs.push(
       parts(
-        parent,
-        (box, ball, bar) => {
-          bar("#334052", 0, 0.27, 0, 0.215, 0.42, 0.219, 0.35);
-          bar("#2c3446", 0, 0.633, 0, 0.23, 0.45, 0.234, -0.47);
-          box("#414b5a", s * 0.192, 0.533, 0.038, 0.088, 0.24, 0.31);
-          box(ink, 0, 0.036, 0.09, 0.355, 0.237, 0.606);
-          box(sole, 0, -0.064, 0.096, 0.37, 0.087, 0.638);
-          for (let i = 0; i < 3; i++) box(sole, 0, 0.156, 0.123 + i * 0.075, 0.193, 0.017, 0.025);
+        root,
+        (box) => {
+          box("#302c47", 0, -0.245, 0, 0.374, 0.51, 0.39);
+          box(wood, 0, -0.628, 0, 0.389, 0.33, 0.43);
+          box(gold, 0, -0.511, 0, 0.405, 0.088, 0.45);
+          box(ink, 0, -0.761, 0.062, 0.437, 0.205, 0.603);
         },
-        s * 0.088,
-        0.45,
-        s * 0.49,
+        s * 0.244,
+        0.864,
+        0,
       ),
     );
   }
-  return { body, arms, legs, head };
-}
-export function skater(parent, index, deck) {
-  const root = group(parent),
-    ride = group(root);
-  const board = makeBoard(ride, deck);
-  const { body, arms, legs, head } = character(ride, index);
-  function pose(t, move = 0, air = 0, charge = 0, attack = 0, dash = 0, preview = false) {
-    const crouch = charge * 0.31 + Math.min(1, air * 5) * 0.17 + dash * 0.56;
-    const stride = Math.sin(t * 8) * move;
-    const swing = attack ? Math.pow(1 - attack / 0.33, 1.05) * TAU : 0;
-    ride.rotation.y = swing;
-    body.position.y = 1.19 + Math.sin(t * 3) * 0.042 + stride * 0.035 - crouch;
-    body.rotation.set(0.08 + move * 0.27 + charge * 0.29, 0.78 - charge * 0.86, 0.035 * stride + dash * 0.75);
-    head.rotation.y = preview ? -0.43 : -0.57 + stride * 0.086;
-    head.rotation.x = -0.16 - move * 0.16;
-    board.rotation.z = air ? TAU * Math.min(1, air / 0.74) : Math.sin(t * 4) * move * 0.075;
-    board.rotation.x = air ? Math.sin(air * 8) * 0.19 : 0;
-    for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1;
-      arms[i].rotation.z =
-        s * (0.38 + move * 0.64 + Math.min(air * 3, 0.68) + attack * 2 + Math.sin(t * 3) * 0.07);
-      arms[i].rotation.x = charge * 0.86 + stride * s * 0.33 - 0.24 * s;
-      legs[i].scale.y = 1 - crouch;
-      legs[i].rotation.y = 1.09 + s * 0.245;
-      legs[i].position.y = 0.45 + (air ? 0.14 : 0);
-    }
+  const sword = weapon(arms[0], blade);
+  const wrist = new T.Quaternion();
+  function pose(t, move = 0, charge = 0, attack = 0, dash = 0, preview = false) {
+    const stride = Math.sin(t * 12) * move;
+    const swing = attack ? 1 - attack / 0.33 : 0;
+    const slash = Math.sin(swing * PI);
+    body.position.y = 0.91 + Math.sin(t * 3) * 0.024 + 0.082 * Math.abs(stride) - charge * 0.16;
+    body.rotation.set(
+      move * 0.11 + dash * 0.81,
+      (preview ? 0.28 : 0) - charge * 0.8 + swing * TAU,
+      -0.075 * stride,
+    );
+    head.rotation.x = -0.12 - move * 0.1;
+    head.rotation.y = preview ? -0.18 : 0;
+    arms[0].rotation.set(-1.15 + 0.08 * stride - charge * 0.65, 0.02 + slash * 0.95, -0.9 - slash * 0.48);
+    // Keep the blade clear of the hat, then swing it out from the wrist.
+    sword.rotation.set(0.4 - charge * 0.92, 0, 0.48 + charge * 0.57 + slash * 1.12);
+    sword.quaternion.premultiply(wrist.copy(arms[0].quaternion).invert());
+    arms[1].rotation.set(-0.12 + 0.86 * stride, 0.08, 0.29 + charge * 0.68 + slash);
+    legs[0].rotation.x = stride * 0.81;
+    legs[1].rotation.x = -stride * 0.81;
   }
   return { root, pose };
 }

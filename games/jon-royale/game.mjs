@@ -86,18 +86,18 @@ function finish() {
   const after = rank(prefs.rp),
     lv = level(prefs.xp);
   const summary = (n, v) => '<div class="stat">' + n + "<b>" + v + "</b></div>";
-  const heading = match.forfeit ? "Match forfeited" : place === 1 ? "Park champion" : "Placed #" + place;
+  const heading = match.forfeit ? "Match forfeited" : place === 1 ? "Island champion" : "Placed #" + place;
   let html = match.forfeit
-    ? "<p>Ranked exit. No XP or bolts earned.</p>"
+    ? "<p>Ranked exit. No XP or gold earned.</p>"
     : place === 1
       ? "<p>You outlasted all 15 rivals.</p>"
       : "<p>" + match.cause + " took you out.</p>";
-  html += summary(kos + " KOs · " + match.players[0].tricks + " flips", Math.floor(match.elapsed) + "s");
+  html += summary(kos + " KOs · " + match.players[0].tricks + " chests", Math.floor(match.elapsed) + "s");
   if (ranked) html += summary(after.name + " · " + prefs.rp + " RP", (change >= 0 ? "+" : "") + change + " RP");
-  html += summary("Career level " + lv, "+" + xp + " XP") + summary("Bolts earned", "+" + cash);
+  html += summary("Career level " + lv, "+" + xp + " XP") + summary("Gold earned", "+" + cash);
   if (after.name !== before.name && change > 0) html += "<h3>Promoted to " + after.name + "!</h3>";
-  if (lv > previous) html += "<h3>Level up! +40 bolts per level</h3>";
-  for (const [name, , , bonus] of unlocked) html += "<p>★ " + name + " · +" + bonus + " bolts</p>";
+  if (lv > previous) html += "<h3>Level up! +40 gold per level</h3>";
+  for (const [name, , , bonus] of unlocked) html += "<p>★ " + name + " · +" + bonus + " gold</p>";
   panel(heading, html, home);
   button("Play again", start, true);
   button("Return to lobby", home);
@@ -114,7 +114,7 @@ function pause() {
     panel(
       "Leave match?",
       match.ranked
-        ? "<p>Leaving costs up to 20 RP. This round earns no XP or bolts.</p>"
+        ? "<p>Leaving costs up to 20 RP. This round earns no XP or gold.</p>"
         : "<p>You’ll leave this round without rewards.</p>",
       pause,
     );
@@ -255,9 +255,15 @@ function feedback() {
     if (e.type === "bolt") tone(1150, 0.035, 0.09, "sine");
     if (e.type === "heal" || e.type === "guard") tone(940, 0.05, 0.17);
     if (e.type === "hit") tone(115, 0.09, 0.1, "square");
-    if (["heavy", "spin", "dash", "slam"].includes(e.type))
-      tone(e.type === "spin" ? 260 : 145, 0.085, 0.18, "sawtooth");
-    if (e.type === "jump") tone(540, 0.068, 0.31);
+    if (["heavy", "slash", "dash"].includes(e.type)) tone(e.type === "slash" ? 260 : 145, 0.085, 0.18, "sawtooth");
+    if (e.type === "crack") {
+      tone(215, 0.05, 0.19, "square");
+      announce("Hit again!", 0.9);
+    }
+    if (e.type === "treasure") {
+      tone(840, 0.087, 0.32);
+      announce("Treasure +3");
+    }
   }
   match.events.length = 0;
 }
@@ -272,7 +278,7 @@ function minimap() {
   dot(122, 122, 120, "#14111ddc");
   dot(122, 122, 114, "#8f233b");
   dot(122, 122, match.ring * 3.12, "#151621");
-  for (const b of match.pads) dot(122 + 3.12 * b.x, 122 + 3.12 * b.z, 5, "#648393");
+  for (const b of match.chests) if (b.hp) dot(122 + 3.12 * b.x, 122 + 3.12 * b.z, 5, "#ffb139");
   for (const p of match.players) {
     if (p.alive) dot(122 + 3.12 * p.x, 122 + 3.12 * p.z, p.id ? 5 : 10, p.id ? "#ff6b52" : "#efff24");
   }
@@ -319,7 +325,7 @@ function hud() {
       : countdown > 0
         ? parks[match.park].name + " · " + (match.ranked ? "Ranked" : "Casual")
         : t < 5
-          ? "Collect bolts · Spin near rivals"
+          ? "Collect gold · Slash to open chests"
           : "",
   );
   const feed = match.log

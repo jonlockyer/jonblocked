@@ -1,8 +1,8 @@
 import * as T from "../jb-pool/vendor/three.mjs";
-import { skater, solid, parts, group, plane, mesh, paint, V } from "./models.mjs";
+import { pirate, solid, parts, group, plane, mesh, paint, V } from "./models.mjs";
 import { parks, trails } from "./career.mjs";
 import { environment } from "./park.mjs";
-import { PI, TAU, limit } from "./match.mjs";
+import { PI, TAU, scaleFor, reachFor } from "./match.mjs";
 
 function clear(root) {
   const seen = new Set();
@@ -59,7 +59,7 @@ function pickup(parent, type) {
 }
 function model(scene, p) {
   const unit = group(scene),
-    actor = skater(unit, p.skater, p.deck);
+    actor = pirate(unit, p.skater, p.deck);
   const charge = ring(unit, "#ffe348", 1, 0.11, 0.85),
     wave = ring(unit, "#ffffff", 1, 0.22);
   const mark = ring(unit, p.id ? "#fd5963" : "#edff20", 1.18, 0.076, p.id ? 0.78 : 1);
@@ -190,8 +190,8 @@ export function createView(canvas, overlay) {
             ? "KO!"
             : e.type === "heal"
               ? "+ HP"
-              : e.type === "jump"
-                ? "FLIP!"
+              : e.type === "treasure"
+                ? "CHEST +3"
                 : e.type === "guard"
                   ? "SHIELD"
                   : e.type === "bolt"
@@ -218,14 +218,14 @@ export function createView(canvas, overlay) {
       t = m.elapsed,
       vertical = w / h < 0.95;
     const zoom = vertical ? Math.min(1.55, 0.93 / (w / h)) : 1;
-    const pull = 1 + hero.move * 0.03 + hero.air * 0.13;
+    const pull = 1 + hero.move * 0.03 + (scaleFor(hero) - 1) * 0.34;
     shake = Math.max(0, shake - dt);
     const intro = motion ? Math.max(0, (opening - 1.25) / 1.4) ** 2 : 0;
     camera.fov = (vertical ? 54 : 53) + intro * 7;
     camera.position.set(
       hero.x + shake * Math.sin(t * 122) - 5 * intro,
-      (vertical ? 12.3 : 10.65) * zoom * pull * (1 - 0.67 * intro),
-      hero.z + (vertical ? 12.3 : 13.4) * zoom * pull * (1 - 0.45 * intro),
+      (vertical ? 14.2 : 15.35) * zoom * pull * (1 - 0.76 * intro),
+      hero.z + (vertical ? 10.35 : 10.1) * zoom * pull * (1 - 0.45 * intro),
     );
     look.set(hero.x, 1.1 + hero.y * 0.26 + 1.2 * intro, hero.z - (vertical ? 0.7 : 1.22) * (1 - intro));
     camera.updateProjectionMatrix();
@@ -259,23 +259,26 @@ export function createView(canvas, overlay) {
       if (!fade) continue;
       unit.position.set(p.x, p.y, p.z);
       unit.scale.setScalar(fade);
-      shadow.position.set(p.x + 0.26, (p.air ? 0 : p.y) + 0.048, p.z + 0.47);
+      shadow.position.set(p.x + 0.26, p.y + 0.048, p.z + 0.47);
+      shadow.scale.setScalar(scaleFor(p));
+      shield.position.y = 1.37 * scaleFor(p);
+      shield.scale.setScalar(1.08 * scaleFor(p));
       shadow.rotation.z = 0.63;
       actor.root.rotation.y = p.angle;
-      actor.root.scale.setScalar((1 + 0.052 * (p.level - 1)) * (1 - p.hit * 0.32));
-      actor.pose(t + p.phase, p.move, p.air, p.hold, p.attack, p.dash);
+      actor.root.scale.setScalar(scaleFor(p) * (1 - p.hit * 0.32));
+      actor.pose(t + p.phase, p.move, p.hold, p.attack, p.dash);
       charge.visible = p.hold > 0;
-      charge.scale.setScalar(3.1 + p.hold * 2.5 + (p.level - 1) * 0.22);
+      charge.scale.setScalar(reachFor(p, p.hold / 0.78));
       wave.visible = slash.visible = p.attack > 0;
       if (p.attack) {
         const pct = p.attack / 0.33;
         const r = p.reach * (1 - pct * pct * 0.68);
-        slash.rotation.z = -t * 20;
+        slash.rotation.z = p.angle - TAU * pct;
         slash.scale.setScalar(r);
         slash.material.opacity = pct * 0.94;
         wave.scale.setScalar(r);
         wave.material.opacity = pct;
-        slash.material.color.set(p.id ? "#ff5c51" : p.kind === "slam" ? "#54fcff" : "#f6ff25");
+        slash.material.color.set(p.id ? "#ff5c51" : p.kind === "heavy" ? "#54fcff" : "#f6ff25");
       }
       shield.visible = p.shield > 0;
       if (!p.id && motion && p.move > 0.7) streaks.push({ x: p.x, y: p.y + 0.13, z: p.z, t });
@@ -299,7 +302,7 @@ export function createView(canvas, overlay) {
     }
     for (const p of m.players) {
       if (!p.alive) continue;
-      const [x, y, seen] = project(p.x, 3.25 + p.y + 0.17 * p.level, p.z);
+      const [x, y, seen] = project(p.x, 3.74 * scaleFor(p) + p.y, p.z);
       if (!seen || x < -40 || x > w + 40 || y < 0 || y > h + 28) continue;
       const color = p.id ? "#ff5c4e" : "#e8ff28";
       label(
@@ -356,8 +359,8 @@ export function showroom(canvas) {
     camera = new T.PerspectiveCamera(36, 1, 0.1, 30);
   const stage = group(scene);
   lights(scene, parks[0]);
-  camera.position.set(0, 2.25, 5.95);
-  camera.lookAt(0, 1.42, 0);
+  camera.position.set(0, 2.4, 6.45);
+  camera.lookAt(0, 1.65, 0);
   let model,
     angle = -0.43,
     drag = null,
@@ -386,14 +389,14 @@ export function showroom(canvas) {
       camera.updateProjectionMatrix();
     }
     if (showMotion && !drag) angle += dt * 0.6;
-    model.pose(showMotion ? now / 1000 : 0, 0, 0, 0, 0, 0, true);
+    model.pose(showMotion ? now / 1000 : 0, 0, 0, 0, 0, true);
     model.root.rotation.y = angle;
     renderer.render(scene, camera);
   }
   return (prefs, motion) => {
     cancelAnimationFrame(id);
     clear(stage);
-    model = skater(stage, prefs.skater, prefs.deck);
+    model = pirate(stage, prefs.skater, prefs.deck);
     mesh(stage, new T.CylinderGeometry(1.48, 1.55, 0.12, 48), solid("#18141d"), 0, -0.06, 0);
     ring(stage, trails[prefs.trail][1], 1.49, 0.01);
     showMotion = motion;

@@ -15,8 +15,8 @@
   font-display: swap;
 }
 :root {
-  --yellow: #edfa1b;
-  --dark: #15131c;
+  --yellow: #ffcf48;
+  --dark: #151631;
   --warm: #fff3d8;
   --red: #ff4c29;
   --line: #fff5e736;
@@ -110,8 +110,7 @@ p {
   margin: 0;
 }
 .cover,
-.fade,
-.grain {
+.fade {
   position: absolute;
   inset: 0;
   height: 100%;
@@ -121,17 +120,13 @@ p {
 }
 .cover {
   object-fit: cover;
-  object-position: 61% 50%;
+  object-position: 60% 50%;
+  image-rendering: pixelated;
 }
 .fade {
   background:
-    linear-gradient(90deg, #18132575, transparent 54%),
-    linear-gradient(#0917228f, transparent 19%, transparent 65%, #100d1ce0);
-}
-.grain {
-  opacity: 0.17;
-  background: radial-gradient(#000 1px, transparent 1.2px) 0 0/4px 4px;
-  mask-image: linear-gradient(70deg, black, transparent 47%);
+    linear-gradient(90deg, #1614399e, transparent 49%),
+    linear-gradient(#09173375, transparent 19%, transparent 69%, #100d22ed);
 }
 .bar,
 #top {
@@ -220,7 +215,7 @@ nav [aria-current]:hover:not(:disabled) {
 }
 .title {
   position: relative;
-  transform: rotate(-6deg) skew(-6deg);
+  transform: rotate(-4deg);
   font-size: min(12.2vw, 17.4vh, 154px);
   margin: 0 0 0.22em -0.04em;
   animation: stamp 0.38s ease-out;
@@ -253,7 +248,7 @@ h1 strong::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(114deg, transparent 0 4px, #20182020 4.5px, transparent 5px 23px);
+  background: linear-gradient(transparent 51%, #c358002e 51%);
   mix-blend-mode: multiply;
 }
 .stars {
@@ -360,7 +355,7 @@ small {
 }
 .primary:hover:not(:disabled) {
   transform: skew(-5deg) translateY(-3px);
-  background: #fbff5a;
+  background: #ffe783;
 }
 #play {
   position: relative;
@@ -945,8 +940,8 @@ input[type="checkbox"] {
 }
 @media (max-aspect-ratio: 1/1) and (min-height: 501px) {
   .cover {
-    height: 73%;
-    object-position: 84% 50%;
+    height: 66%;
+    object-position: 70% 50%;
     mask-image: linear-gradient(black 71%, transparent);
   }
   .fade {
@@ -961,7 +956,7 @@ input[type="checkbox"] {
     position: absolute;
     left: 6%;
     top: 13%;
-    font-size: min(14.3vw, 10vh);
+    font-size: min(13vw, 8.9vh);
     width: 2.42em;
   }
   #play,

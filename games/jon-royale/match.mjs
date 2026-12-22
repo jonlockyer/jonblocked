@@ -7,20 +7,20 @@ const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
 export const names = [
   "You",
-  "Kicks",
-  "Dizzy",
-  "Spray",
-  "Karma",
-  "Reverb",
-  "Shifty",
-  "Spoke",
-  "Nitro",
-  "Zinc",
-  "Pixel",
+  "Salt",
+  "Riptide",
+  "Sable",
+  "Redfin",
+  "Briar",
+  "Pearl",
+  "Fang",
+  "Skipper",
+  "Rogue",
+  "Pike",
   "Jinx",
   "Patch",
   "Nova",
-  "Vansh",
+  "Gale",
   "Bones",
 ];
 export const radius = 36;
@@ -39,15 +39,15 @@ export function difficulty(rp) {
   };
 }
 function layout(park) {
-  const pads = [],
+  const chests = [],
     blocks = [];
-  const ramp = (x, z, a) => pads.push({ x, z, a, w: 5, d: 4.6 });
+  const treasure = (x, z) => chests.push({ x, z, hp: 2 });
   const crate = (x, z, r = 1.25) => blocks.push({ x, z, r });
   if (park === 1) {
-    // Docks have parallel jump lanes with open spaces between rows of containers.
+    // Two cargo lanes and a pair of central treasure caches.
     for (const side of [-1, 1]) {
-      for (const x of [-14, 0, 14]) ramp(x, side * 14, side > 0 ? PI : 0);
-      for (const z of [-7, 7]) ramp(side * 20, z, (-side * PI) / 2);
+      for (const x of [-14, 0, 14]) treasure(x, side * 14);
+      for (const z of [-7, 7]) treasure(side * 20, z);
       for (const z of [-16, -11, -6, 6, 11, 16]) crate(side * 7, z, 1.34);
       for (const x of [-14, 14]) crate(x, side * 2, 1.13);
       crate(side * 20, 0);
@@ -57,8 +57,7 @@ function layout(park) {
     for (let i = 0; i < count; i++) {
       const a = (i * TAU) / count;
       const r = park === 2 ? 13 : i % 2 ? 20 : 14;
-      // Angled ramps form a circuit around the plaza.
-      ramp(Math.sin(a) * r, Math.cos(a) * r, a + PI - (park === 2 ? 1.18 : 0));
+      treasure(Math.sin(a) * r, Math.cos(a) * r);
       const b = a + PI / count;
       const t = park === 2 ? 18 : i % 2 ? 12 : 21;
       crate(Math.sin(b) * t, Math.cos(b) * t);
@@ -66,7 +65,8 @@ function layout(park) {
       if (park === 2) crate(Math.sin(b) * 8, Math.cos(b) * 8, 0.92);
     }
   }
-  return { blocks, pads };
+  treasure(0, 0);
+  return { blocks, chests };
 }
 const point = (a, r) => ({ x: r * Math.sin(a), z: r * Math.cos(a) });
 export function makeMatch(profile, seed = Math.random() * 4294967296) {
@@ -84,7 +84,7 @@ export function makeMatch(profile, seed = Math.random() * 4294967296) {
       angle: theta + PI,
       vx: 0,
       vz: 0,
-      vy: 0,
+
       hp: 100,
       max: 100,
       alive: true,
@@ -98,11 +98,11 @@ export function makeMatch(profile, seed = Math.random() * 4294967296) {
       hold: 0,
       attack: 0,
       dash: 0,
-      boost: 0,
+
       stun: 0,
       hit: 0,
       shield: 0,
-      air: 0,
+
       think: rng() * 0.3,
       lastHitter: null,
       lastHit: -10,
@@ -137,7 +137,7 @@ export function makeMatch(profile, seed = Math.random() * 4294967296) {
   };
   for (let i = 0; i < 123; i++) {
     const pos = point(rng() * TAU, Math.sqrt(rng()) * 33);
-    if (m.blocks.some((b) => dist(pos, b) < b.r + 1) || m.pads.some((p) => dist(pos, p) < 3.2)) continue;
+    if (m.blocks.some((b) => dist(pos, b) < b.r + 1) || m.chests.some((p) => dist(pos, p) < 3.2)) continue;
     m.items.push({ ...pos, type: i < 10 ? "heal" : i < 18 ? "guard" : "bolt", value: 1, phase: rng() * TAU });
   }
   for (const z of [21.7, 20.2, 18.7, 17.2]) m.items.push({ x: 0, z, type: "bolt", value: 1, phase: 0 });
@@ -148,7 +148,7 @@ function emit(m, p, type, amount = 0) {
 }
 function gain(m, p, n) {
   p.xp += n;
-  if (p.level < 6 && p.xp >= p.level * 5) {
+  while (p.level < 6 && p.xp >= p.level * 5) {
     p.xp -= p.level * 5;
     p.level++;
     p.max += 15;
@@ -172,8 +172,9 @@ function lose(m, p, by) {
     gain(m, killer, 4);
     emit(m, killer, "ko", p.name);
   }
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU;
+  const drops = 4 + p.level;
+  for (let i = 0; i < drops; i++) {
+    const a = (i / drops) * TAU;
     m.items.push({
       x: p.x + Math.sin(a) * 1.3,
       z: p.z + Math.cos(a) * 1.3,
@@ -187,28 +188,52 @@ function lose(m, p, by) {
     m.cause = killer?.name || "The storm";
   } else if (m.alive === 1 && m.players[0].alive) m.place = 1;
 }
-function strike(m, p, charge, slam = false) {
-  const reach = slam ? 4.35 : 3.1 + charge * 1.95 + (p.level - 1) * 0.22;
+// Growth changes both weapon reach and the space each pirate occupies.
+export const scaleFor = (p) => 1 + 0.14 * (p.level - 1);
+export const reachFor = (p, charge) => 3.1 + charge * 1.95 + (p.level - 1) * 0.39;
+function strike(m, p, charge) {
+  const reach = reachFor(p, charge);
   p.attack = 0.33;
   p.wind = charge;
-  p.cd = slam ? 0.4 : (p.id ? 0.92 : 0.55) + charge * 0.38;
+  p.cd = (p.id ? 0.92 : 0.55) + charge * 0.38;
   p.hold = 0;
-  p.kind = slam ? "slam" : charge > 0.38 ? "heavy" : "spin";
+  p.kind = charge > 0.38 ? "heavy" : "slash";
   p.reach = reach;
   emit(m, p, p.kind);
+  // Each chest can be broken with two swipes or one charged blow.
+  for (const chest of m.chests) {
+    if (chest.hp <= 0 || dist(chest, p) > reach) continue;
+    chest.hp = Math.max(0, chest.hp - (charge > 0.38 ? 2 : 1));
+    if (chest.hp) {
+      emit(m, p, "crack");
+      continue;
+    }
+    p.tricks++;
+    p.bolts += 3;
+    gain(m, p, 3);
+    emit(m, p, "treasure", 3);
+    for (let i = 0; i < 7; i++) {
+      const a = (i * TAU) / 7;
+      m.items.push({
+        x: chest.x + Math.sin(a) * 2.35,
+        z: chest.z + Math.cos(a) * 2.35,
+        type: i === 0 ? "guard" : "bolt",
+        value: 1,
+        phase: a,
+      });
+    }
+  }
   for (const q of m.players) {
-    if (m.place || !q.alive || p === q || q.y > 1.7 || q.dash > 0.08 || dist(p, q) > reach) continue;
+    if (m.place || !q.alive || p === q || q.dash > 0.08 || dist(p, q) > reach) continue;
     const a = direction(p, q);
-    const hit = Math.round(
-      ((slam ? 40 : 22) + charge * 32 + (p.level - 1) * 3) * (q.shield > 0 ? 0.49 : 1) * (p.id ? 0.83 : 1),
-    );
+    const hit = Math.round((22 + charge * 32 + (p.level - 1) * 3) * (q.shield > 0 ? 0.49 : 1) * (p.id ? 0.83 : 1));
     q.hp -= hit;
     q.hit = 0.25;
     q.lastHitter = p;
     q.lastHit = m.elapsed;
     q.stun = 0.115 + charge * 0.14;
     q.hold = 0;
-    const force = 8 + charge * 13 + (slam ? 5 : 0);
+    const force = 8 + charge * 13;
     q.vx = Math.sin(a) * force;
     q.vz = Math.cos(a) * force;
     emit(m, q, "hit", hit);
@@ -242,6 +267,14 @@ function bot(m, p, dt) {
       cost = d;
     }
   }
+  for (const chest of m.chests) {
+    if (!chest.hp || Math.hypot(chest.x, chest.z) > m.ring - 1) continue;
+    const d = dist(p, chest) * 0.55;
+    if (d < cost) {
+      loot = chest;
+      cost = d;
+    }
+  }
   const edge = Math.hypot(p.x, p.z) > Math.max(1.7, m.ring - 2.8);
   const attack = enemy && (near < 5 || near < cost * (0.8 + s.aggression) || m.alive < 4);
   const dest = edge ? { x: 0, z: 0 } : attack ? enemy : loot || enemy;
@@ -262,9 +295,15 @@ function bot(m, p, dt) {
   if (p.move < 0.4 && !edge && r() > 0.5) a += 1.2;
   p.dx = Math.sin(a);
   p.dz = Math.cos(a);
-  p.action = near < 3.05 + (p.level - 1) * 0.2 ? "tap" : near < 5.9 && r() < s.charge ? "charge" : "";
+  const targetDistance = dest.hp && dest === loot ? dist(dest, p) : near;
+  p.action =
+    targetDistance < reachFor(p, 0) - 0.05
+      ? "tap"
+      : targetDistance < reachFor(p, 1) + 0.85 && r() < s.charge
+        ? "charge"
+        : "";
 }
-const timers = ["cd", "dash", "dashCD", "stun", "attack", "hit", "shield", "boost"];
+const timers = ["cd", "dash", "dashCD", "stun", "attack", "hit", "shield"];
 function movement(m, p, dt, input) {
   if (p.id) bot(m, p, dt);
   for (const k of timers) p[k] = Math.max(0, p[k] - dt);
@@ -277,7 +316,7 @@ function movement(m, p, dt, input) {
   }
   const dash = p.id ? p.dashIntent : input.dash;
   p.dashIntent = false;
-  if (dash && !p.stun && !p.dashCD && !p.air) {
+  if (dash && !p.stun && !p.dashCD) {
     const a = len > 0.05 ? Math.atan2(dx, dz) : p.angle;
     p.vx = Math.sin(a) * 23;
     p.vz = Math.cos(a) * 23;
@@ -287,8 +326,8 @@ function movement(m, p, dt, input) {
     emit(m, p, "dash");
   }
   if (!p.stun && !p.dash) {
-    const speed = (p.id ? m.skill.speed : 7.55) * (p.hold ? 0.66 : 1) * (p.boost ? 1.27 : 1);
-    const accel = 1 - Math.exp(-dt * (p.air ? 2.15 : 9.8));
+    const speed = (p.id ? m.skill.speed : 7.55) * (p.hold ? 0.66 : 1);
+    const accel = 1 - Math.exp(-dt * 15.4);
     p.vx += (dx * speed - p.vx) * accel;
     p.vz += (dz * speed - p.vz) * accel;
     if (len > 0.08) p.angle += wrap(Math.atan2(dx, dz) - p.angle) * Math.min(1, dt * 14);
@@ -296,43 +335,23 @@ function movement(m, p, dt, input) {
   p.x += p.vx * dt;
   p.z += p.vz * dt;
   p.move = Math.min(1, Math.hypot(p.vx, p.vz) / 7);
-  if (p.air) {
-    p.air += dt;
-    p.y += p.vy * dt;
-    p.vy -= 27 * dt;
-    if (p.y <= 0) {
-      p.y = p.air = 0;
-      p.tricks++;
-      p.boost = 1.2;
-      strike(m, p, 0, true);
-      gain(m, p, 1);
-    }
-  } else {
-    p.y = 0;
-    for (const pad of m.pads) {
-      const x = p.x - pad.x,
-        z = p.z - pad.z;
-      const across = x * Math.cos(pad.a) - z * Math.sin(pad.a);
-      const forward = x * Math.sin(pad.a) + z * Math.cos(pad.a);
-      if (Math.abs(across) > pad.w / 2 || Math.abs(forward) > pad.d / 2) continue;
-      p.y = (forward / pad.d + 0.5) * 1.38;
-      if (forward > pad.d / 2 - 0.45 && p.vx * Math.sin(pad.a) + p.vz * Math.cos(pad.a) > 2) {
-        p.air = dt;
-        p.vy = 8.6;
-        p.boost = 0.86;
-        emit(m, p, "jump");
-      }
+  for (const b of m.blocks) {
+    const d = dist(p, b),
+      min = b.r + 0.48 * scaleFor(p);
+    if (d < min) {
+      const a = direction(b, p);
+      p.x = b.x + Math.sin(a) * min;
+      p.z = b.z + Math.cos(a) * min;
     }
   }
-  if (p.y < 1.25) {
-    for (const b of m.blocks) {
-      const d = dist(p, b);
-      if (d < b.r + 0.48) {
-        const a = direction(b, p);
-        p.x = b.x + Math.sin(a) * (b.r + 0.48);
-        p.z = b.z + Math.cos(a) * (b.r + 0.48);
-      }
-    }
+  // Closed chests hold pirates within striking distance until they break.
+  for (const chest of m.chests) {
+    if (!chest.hp) continue;
+    const min = 0.91 + 0.48 * scaleFor(p);
+    if (dist(p, chest) >= min) continue;
+    const a = direction(chest, p);
+    p.x = chest.x + Math.sin(a) * min;
+    p.z = chest.z + Math.cos(a) * min;
   }
   const r = Math.hypot(p.x, p.z);
   if (r > radius) {
@@ -346,7 +365,7 @@ function movement(m, p, dt, input) {
       return;
     }
   }
-  if (!p.air && !p.stun && !p.dash && !p.cd) {
+  if (!p.stun && !p.dash && !p.cd) {
     if (p.id) {
       if (p.action === "tap") {
         strike(m, p, Math.min(1, p.hold / 0.78));
@@ -369,11 +388,12 @@ export function step(m, dt, input = {}) {
     movement(m, p, dt, input);
     if (!p.alive || m.place) continue;
     for (const q of m.players) {
-      if (q.id <= p.id || !q.alive || p.air || q.air) continue;
-      const d = dist(p, q);
-      if (d < 1.14) {
+      if (q.id <= p.id || !q.alive) continue;
+      const d = dist(p, q),
+        min = 0.57 * (scaleFor(p) + scaleFor(q));
+      if (d < min) {
         const a = direction(p, q),
-          diff = (1.14 - d) * 0.5;
+          diff = (min - d) * 0.5;
         p.x -= Math.sin(a) * diff;
         p.z -= Math.cos(a) * diff;
         q.x += Math.sin(a) * diff;
@@ -382,7 +402,7 @@ export function step(m, dt, input = {}) {
     }
     for (let i = m.items.length - 1; i >= 0; i--) {
       const b = m.items[i];
-      if (Math.abs(b.x - p.x) > 1.42 || Math.abs(b.z - p.z) > 1.42 || dist(p, b) > 1.42 || p.y > 1.6) continue;
+      if (Math.abs(b.x - p.x) > 1.42 || Math.abs(b.z - p.z) > 1.42 || dist(p, b) > 1.42) continue;
       if (b.type === "bolt") {
         p.bolts += b.value;
         gain(m, p, b.value);

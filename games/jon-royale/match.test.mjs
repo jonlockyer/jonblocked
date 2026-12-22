@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeMatch, step, difficulty, radius } from "./match.mjs";
+import { makeMatch, step, difficulty, radius, reachFor, scaleFor } from "./match.mjs";
 import { profile, rank, level, threshold, settle, equip, parks, tiers } from "./career.mjs";
 
 const tick = 1 / 60;
@@ -12,10 +12,10 @@ function training() {
   return match;
 }
 
-test("charged spins have more reach, shields reduce damage, dashes evade, and cooldowns prevent repeat hits", () => {
+test("charged attacks have more reach, shields reduce damage, dashes evade, and cooldowns prevent repeat hits", () => {
   const match = training();
   const [hero, near, guarded, dodging, outOfRange] = match.players;
-  // Just beyond an uncharged spin, one rival on each side.
+  // Just beyond an quick slash, one rival on each side.
   Object.assign(near, { x: 4, z: hero.z });
   Object.assign(guarded, { x: -4, z: hero.z, shield: 7 });
   Object.assign(dodging, { x: 0, z: hero.z + 4 });
@@ -38,16 +38,56 @@ test("charged spins have more reach, shields reduce damage, dashes evade, and co
   assert.ok(hero.dash > 0 && hero.dashCD > 2 && hero.vx > 20);
 });
 
-test("ramp launches a flip, slams on landing and boosts speed", () => {
+test("two quick strikes break a chest, grant gold once and scatter more loot", () => {
   const m = training(),
     p = m.players[0];
-  for (let i = 0; i < 180; i++) step(m, tick, { z: -1 });
+  const chest = { x: p.x, z: p.z - 2, hp: 2 };
+  m.chests = [chest];
+  step(m, tick, { release: true });
+  assert.equal(chest.hp, 1);
+  assert.equal(p.bolts, 0);
+  for (let i = 0; i < 35; i++) step(m, tick);
+  step(m, tick, { release: true });
+  assert.equal(chest.hp, 0);
   assert.equal(p.tricks, 1);
-  assert.ok(p.boost > 0);
-  assert.deepEqual(
-    m.events.filter((e) => e.id === 0).map((e) => e.type),
-    ["jump", "slam"],
-  );
+  assert.ok(p.bolts >= 3);
+  assert.equal(m.items.filter((it) => it.type === "bolt").length + p.bolts, 9);
+  assert.equal(m.events.filter((e) => e.type === "treasure").length, 1);
+  for (let i = 0; i < 35; i++) step(m, tick);
+  step(m, tick, { release: true });
+  assert.equal(p.tricks, 1);
+});
+
+test("running into a chest stops movement and a charged sweep opens it and grows the pirate", () => {
+  const m = training(),
+    p = m.players[0],
+    reach = reachFor(p, 0);
+  const chest = { x: 0, z: 14, hp: 2 };
+  m.chests = [chest];
+  m.items = [{ x: 0, z: 20, type: "bolt", value: 2 }];
+  for (let i = 0; i < 140; i++) step(m, tick, { z: -1, hold: true });
+  assert.ok(p.z > 15 && p.z < 16);
+  step(m, tick, { release: true });
+  assert.equal(chest.hp, 0);
+  assert.ok(scaleFor(p) > 1 && p.max > 100 && reachFor(p, 0) > reach);
+  assert.equal(p.tricks, 1);
+});
+
+test("an old save carries its gear slots, rank and currency into the pirate locker", () => {
+  const old = {
+    rp: 990,
+    bank: 420,
+    xp: 330,
+    skater: 1,
+    deck: 2,
+    owned: { skater: [true, true], deck: [true, false, true] },
+  };
+  const p = profile(old);
+  assert.equal(p.skater, 1);
+  assert.equal(p.deck, 2);
+  assert.equal(p.bank, 420);
+  assert.equal(p.rp, 990);
+  assert.equal(p.xp, 330);
 });
 
 test("the storm shrinks after a grace period and ends a match with the correct placement", () => {
@@ -61,7 +101,7 @@ test("the storm shrinks after a grace period and ends a match with the correct p
   assert.equal(m.cause, "The storm");
 });
 
-test("last rival falling to a spin wins the round and freezes the result", () => {
+test("last rival falling to a weapon strike wins the round and freezes the result", () => {
   const m = training();
   for (const p of m.players.slice(2)) p.alive = false;
   m.alive = 2;
@@ -86,7 +126,7 @@ test("every rank tier speeds up bots, improves reaction and raises evasion, whil
   assert.deepEqual(difficulty(2200), difficulty(2100));
 });
 
-test("ranked and casual rounds finish on all parks with finite coordinates and consistent elimination counts", () => {
+test("ranked and casual rounds finish on all islands with finite coordinates and consistent elimination counts", () => {
   for (const [park] of parks.entries()) {
     for (const rp of [0, 650, 1450, 2100]) {
       for (const mode of ["ranked", "casual"]) {

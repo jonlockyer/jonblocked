@@ -1,395 +1,248 @@
 import * as T from "../jb-pool/vendor/three.mjs";
 import { mesh, group, solid, paint, plane, parts } from "./models.mjs";
-import { PI, TAU, radius, random } from "./match.mjs";
+import { PI, TAU, random } from "./match.mjs";
 import { parks } from "./career.mjs";
 
-function concrete(theme, rng) {
-  return paint(2048, 2048, (c, w) => {
-    const gradient = c.createLinearGradient(0, 0, w, w);
-    gradient.addColorStop(0, theme.ground);
-    gradient.addColorStop(0.45, "#ded4c1");
-    gradient.addColorStop(1, theme.ground);
-    c.fillStyle = gradient;
-    c.fillRect(0, 0, w, w);
-    c.strokeStyle = "#45324b46";
-    c.lineWidth = 3;
-    for (let i = 0; i < w; i += 128) {
-      c.strokeRect(i, 0, 1, w);
-      c.strokeRect(0, i, w, 1);
-      c.fillStyle = "#fffee158";
-      c.fillRect(i + 2, 0, 2, w);
-      c.fillRect(0, i + 2, w, 2);
-    }
-    for (let i = 0; i < 930; i++) {
-      const x = rng() * w,
-        y = rng() * w;
-      c.save();
-      c.translate(x, y);
-      c.rotate(rng() * TAU);
-      c.fillStyle = i % 2 ? "#1b202912" : "#ffffff21";
-      c.fillRect(0, 0, rng() * 130, 1 + rng() * 3);
-      c.restore();
-    }
-    for (let i = 0; i < 36; i++) {
-      c.save();
-      c.translate(rng() * w, rng() * w);
-      c.rotate(rng() * TAU);
+function shore(theme, random) {
+  return paint(1024, 1024, (c, w) => {
+    const quay = theme === parks[1],
+      atoll = theme === parks[2];
+    c.translate(w / 2, w / 2);
+    const disc = (r, color) => {
+      c.fillStyle = color;
       c.beginPath();
-      c.moveTo(0, 0);
-      for (let j = 1; j < 9; j++) c.lineTo(j * 14, rng() * 20);
-      c.strokeStyle = "#35253e5a";
-      c.lineWidth = 1.7;
-      c.stroke();
-      c.restore();
-    }
-    if (theme === parks[1]) {
-      // Painted cargo lanes and pools of violet light between the ramps.
-      for (const x of [665, 1024, 1383]) {
-        c.strokeStyle = "#fff0bcac";
-        c.lineWidth = 5;
-        c.setLineDash([32, 18]);
-        c.strokeRect(x - 81, 553, 162, 942);
-        c.setLineDash([]);
-        for (const y of [665, 1383]) {
-          const glow = c.createRadialGradient(x, y, 5, x, y, 261);
-          glow.addColorStop(0, "#ff399baa");
-          glow.addColorStop(1, "#e523ed00");
-          c.fillStyle = glow;
-          c.fillRect(x - 261, y - 261, 522, 522);
+      c.arc(0, 0, r, 0, TAU);
+      c.fill();
+    };
+    disc(506, "#e8ffdf");
+    disc(497, theme.trim);
+    disc(485, theme.ground);
+    if (quay) {
+      for (let y = -480; y < 480; y += 24) {
+        const edge = 12 * Math.sqrt(1600 - (y / 12) ** 2);
+        const x = 398;
+        if (edge < x) continue;
+        c.fillStyle = y % 48 ? "#975755" : "#8a484b";
+        c.fillRect(-x, y, x * 2, 24);
+        c.fillStyle = "#b6715b";
+        c.fillRect(-x, y + 2, x * 2, 2);
+        c.fillStyle = "#60334a";
+        c.fillRect(-x, y, x * 2, 2);
+        for (let i = -x + random() * 93; i < x; i += 100) {
+          c.fillRect(i, y, 2, 24);
+          c.fillRect(i + 6, y + 8, 3, 3);
         }
       }
-    } else if (theme === parks[2]) {
-      c.fillStyle = "#1e91824f";
-      c.lineWidth = 8;
-      c.strokeStyle = "#fff7baab";
-      c.beginPath();
-      c.arc(1024, 1024, 442, 0, TAU);
-      c.arc(1024, 1024, 232, 0, TAU, true);
-      c.fill();
-      c.stroke();
-      c.save();
-      c.translate(1024, 1024);
-      for (let j = 0; j < 36; j++) {
-        c.rotate(TAU / 36);
-        c.fillStyle = j % 2 ? "#fbfcac85" : "#fffeda82";
-        c.fillRect(-14, 385, 28, 44);
-      }
-      c.restore();
     }
-    c.translate(1024, 1024);
-    for (const r of [180, 195, 690, 704, 883, 904]) {
-      c.lineWidth = r === 195 ? 9 : 4;
-      c.strokeStyle = r === 704 ? theme.trim : "#fcf7dbbf";
+    for (let i = 0; i < 7200; i++) {
+      const a = random() * TAU,
+        d = Math.sqrt(random()) * 480;
+      c.fillStyle = i % 2 ? "#fff9cc39" : "#713c3526";
+      c.fillRect(Math.floor(Math.sin(a) * d), Math.floor(Math.cos(a) * d), 2 + Math.floor(random() * 6), 2);
+    }
+    // A faded compass rose marks the center of the island.
+    c.globalAlpha = 0.38;
+    c.strokeStyle = theme.ink;
+    for (const r of [98, 104, 112]) {
+      c.lineWidth = r === 104 ? 4 : 2;
       c.beginPath();
       c.arc(0, 0, r, 0, TAU);
       c.stroke();
     }
-    c.fillStyle = theme.ink;
-    c.beginPath();
-    c.arc(0, 0, 170, 0, TAU);
-    c.fill();
-    c.fillStyle = "#ebfd25";
-    c.textAlign = "center";
-    c.font = "140px Marker, Impact, sans-serif";
-    c.rotate(-0.23);
-    c.fillText(["JR", "04", "JR"][parks.indexOf(theme)], 0, 47);
-    c.rotate(0.23);
     for (let i = 0; i < 16; i++) {
       c.rotate(TAU / 16);
-      c.fillStyle = i % 2 ? "#1f1d3469" : "#fff1ba7a";
-      for (let j = 0; j < 12; j++) c.fillRect(-50 + (j % 6) * 17, -842 + Math.floor(j / 6) * 17, 17, 17);
-      c.strokeStyle = "#fffcde95";
-      c.lineWidth = 5;
-      c.beginPath();
-      c.moveTo(-30, -563);
-      c.lineTo(0, -532);
-      c.lineTo(30, -563);
-      c.stroke();
-    }
-    for (let i = 0; i < 4; i++) {
-      c.save();
-      c.rotate((PI / 2) * i + PI / 4);
-      c.translate(0, 680);
-      c.rotate(-0.15);
-      c.fillStyle = theme.ink;
-      c.globalAlpha = 0.61;
-      c.font = "84px Marker";
-      c.fillText(
-        [
-          ["BURNOUT", "SK8", "NO BRAKES", "04"],
-          ["PIER 04", "VIOLET", "DOCKS", "CARGO"],
-          ["PACIFIC", "SALT", "PLAZA", "SURF"],
-        ][parks.indexOf(theme)][i],
-        0,
-        0,
-      );
-      c.restore();
-    }
-    const raw = c.getImageData(0, 0, w, w),
-      data = raw.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const noise = (rng() - 0.5) * 36;
-      data[i] += noise;
-      data[i + 1] += noise;
-      data[i + 2] += noise;
-    }
-    c.putImageData(raw, 0, 0);
-  });
-}
-function deckArt(t) {
-  return paint(256, 256, (c, w) => {
-    c.fillStyle = t.ink;
-    c.fillRect(0, 0, w, w);
-    c.fillStyle = "#ffffff21";
-    for (let i = 0; i < 17; i++) c.fillRect(0, i * 16, w, 2);
-    for (const x of [0, 237]) {
-      c.fillStyle = "#14121c";
-      c.fillRect(x, 0, 19, w);
-      c.fillStyle = "#fcee73";
-      for (let i = 0; i < 10; i++) {
+      for (const s of [-1, 1]) {
+        c.fillStyle = s < 0 ? theme.ink : "#fff6d5";
         c.beginPath();
-        c.moveTo(x, i * 28);
-        c.lineTo(x + 19, i * 28 - 12);
-        c.lineTo(x + 19, i * 28);
-        c.lineTo(x, i * 28 + 12);
+        c.moveTo(0, 0);
+        c.lineTo(0, i % 4 === 0 ? -133 : i % 2 === 0 ? -91 : -60);
+        c.lineTo(10 * s, -36);
         c.fill();
       }
     }
-    c.fillStyle = t.trim;
-    c.fillRect(20, 233, 216, 18);
-    c.strokeStyle = "#f5ff2c";
-    c.lineWidth = 22;
-    for (const y of [76, 132, 188]) {
-      c.beginPath();
-      c.moveTo(59, y - 18);
-      c.lineTo(128, y + 20);
-      c.lineTo(197, y - 18);
-      c.stroke();
+    if (atoll) {
+      c.globalAlpha = 0.9;
+      for (let i = 0; i < 7; i++) {
+        c.rotate(TAU / 7);
+        for (let j = 0; j < 22; j++) {
+          const x = random() * 142 - 71,
+            y = 320 + random() * 108;
+          c.fillStyle = j % 2 ? "#87c887" : "#b3d975";
+          c.beginPath();
+          c.arc(x, y, 9 + random() * 22, 0, TAU);
+          c.fill();
+        }
+      }
     }
   });
 }
-function tags(t) {
-  return paint(1024, 185, (c, w, h) => {
-    c.fillStyle = "#343049";
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = t.trim;
-    for (let i = 0; i < 64; i++) c.fillRect(i * 16, (i % 2) * 16, 16, 16);
-    c.translate(15, 136);
-    c.font = "114px Marker";
-    c.lineWidth = 14;
-    c.strokeStyle = "#100f22";
-    for (const [x, color, word] of [
-      [0, "#f5ff23", "WIPE"],
-      [342, t.trim, "OUT!"],
-      [669, "#ffffff", "JR '04"],
-    ]) {
-      c.strokeText(word, x, 0);
-      c.fillStyle = color;
-      c.fillText(word, x, 0);
-    }
-    for (let i = 0; i < 75; i++) c.fillRect(i * 15, -10, 3, 24 * Math.sin(i * 3));
+
+function chest(parent, b) {
+  const root = group(parent, b.x, 0, b.z);
+  const gold = "#ffbb28",
+    wood = "#ae4d24",
+    ink = "#3d2132";
+  parts(root, (box) => {
+    box(ink, 0, 0.475, 0, 2.14, 0.95, 1.54);
+    for (let i = 0; i < 3; i++) box(wood, 0, 0.22 + i * 0.295, 0, 2.18, 0.247, 1.58);
+    for (const s of [-1, 1]) box(gold, s * 0.814, 0.56, 0, 0.18, 0.98, 1.63);
+    box(gold, 0, 0.97, 0, 2.22, 0.091, 1.6);
+    box(gold, 0, 0.865, 0.83, 0.45, 0.413, 0.076);
+    box(ink, 0, 0.863, 0.88, 0.122, 0.21, 0.041);
   });
+  const lid = parts(
+    root,
+    (box) => {
+      box(wood, 0, 0.21, 0.75, 2.14, 0.34, 1.56);
+      box("#c46629", 0, 0.43, 0.75, 2.14, 0.149, 1.26);
+      for (const s of [-1, 1]) {
+        box(gold, s * 0.814, 0.21, 0.75, 0.185, 0.36, 1.6);
+        box(gold, s * 0.814, 0.43, 0.75, 0.185, 0.185, 1.34);
+      }
+      box(gold, 0, 0.52, 0.75, 0.56, 0.052, 0.56, 0, PI / 4);
+    },
+    0,
+    1,
+    -0.75,
+  );
+  return (t) => {
+    root.visible = b.hp > 0;
+    lid.rotation.x = b.hp === 1 ? -0.24 : 0;
+    lid.position.y = 1 + 0.04 * Math.sin(t * 3 + b.x);
+  };
 }
+
 export function environment(scene, m) {
   const theme = parks[m.park],
-    rng = random(477 + m.park);
-  const floor = plane(scene, concrete(theme, rng), 80, 80, 0, 0, 0, false);
-  floor.rotation.x = -PI / 2;
-  const sky = paint(32, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, theme.ink);
-    g.addColorStop(0.46, theme.sky);
-    g.addColorStop(0.7, "#fbe7ae");
-    g.addColorStop(1, theme.ground);
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, h);
+    rng = random(744 + m.park);
+  scene.background = new T.Color(theme.sky);
+  const water = paint(512, 512, (c, w) => {
+    c.fillStyle = theme.ink;
+    c.fillRect(0, 0, w, w);
+    for (let i = 0; i < 1000; i++) {
+      c.fillStyle = i % 3 ? "#59e2d74a" : "#c0ffed83";
+      const x = rng() * w,
+        y = rng() * w;
+      c.fillRect(x, y, rng() * 13 + 2, 1);
+      c.fillRect(x + 4, y + 1, rng() * 8, 1);
+    }
   });
-  scene.background = sky;
-  const fence = tags(theme),
-    rampMap = deckArt(theme);
-  const shadow = paint(128, 128, (c) => {
-    const g = c.createRadialGradient(64, 64, 12, 64, 64, 64);
-    g.addColorStop(0, "#160b25a0");
-    g.addColorStop(1, "#160b2500");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-  });
-  function shade(x, z, w, d) {
-    const blob = plane(scene, shadow, w, d, x + 0.42, 0.029, z + 0.56);
-    blob.rotation.x = -PI / 2;
-  }
+  water.wrapS = water.wrapT = T.RepeatWrapping;
+  water.repeat.set(6, 6);
+  const sea = plane(scene, water, 230, 230, 0, -0.44, 0, false);
+  sea.rotation.x = -PI / 2;
+  const sand = plane(scene, shore(theme, rng), 80, 80, 0, 0, 0);
+  sand.rotation.x = -PI / 2;
+  sand.material.alphaTest = 0.5;
+  sand.material.transparent = false;
+  sand.material.depthWrite = true;
   const back = group(scene);
-  const base = parts(back, (box, ball, bar) => {
-    bar(theme.ink, 0, -1.21, 0, 41, 2.32, 41);
-    for (let i = 0; i < 40; i++) {
-      const a = (i * TAU) / 40,
-        s = Math.sin(a),
-        c = Math.cos(a),
-        r = 37.65;
-      box("#41405b", r * s, 1, r * c, 6.05, 2, 0.38, 0, a);
-      box("#262635", r * s, 2.05, r * c, 6.05, 0.17, 0.5, 0, a);
-      bar("#272331", r * s, 2.3, r * c, 0.081, 4.8, 0.081);
-      box("#262438", r * s, 4.63, r * c, 6.11, 0.094, 0.094, 0, a);
-    }
-    for (let i = 0; i < 72; i++) {
-      const a = (i * TAU) / 72,
-        r = 53 + rng() * 27,
-        h = 5 + rng() * 23;
-      box(i % 2 ? "#565076" : "#423555", Math.sin(a) * r, h / 2 - 2, Math.cos(a) * r, rng() * 8 + 5, h, 8, 0, a);
-      for (let y = 1; y < h - 3; y += 2.5)
+  const shade = paint(64, 64, (c, w) => {
+    const g = c.createRadialGradient(32, 32, 3, 32, 32, 31);
+    g.addColorStop(0, "#250f3395");
+    g.addColorStop(1, "#25123300");
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, w);
+  });
+  function shadow(x, z, w, d) {
+    const s = plane(scene, shade, w, d, x + 0.37, 0.022, z + 0.39);
+    s.rotation.x = -PI / 2;
+    return s;
+  }
+  parts(scene, (box, ball, bar) => {
+    for (let i = 0; i < 42; i++) {
+      const a = (i * TAU) / 42,
+        d = 45 + rng() * 10,
+        x = Math.sin(a) * d,
+        z = Math.cos(a) * d;
+      ball("#505174", x, -0.5, z, 1 + rng() * 3, rng() * 3, 2.7);
+      if (i % 3 !== 0 || z > 0) continue;
+      const height = 4 + rng() * 4;
+      bar("#774138", x, height / 2 - 0.4, z, 0.24, height, 0.24, 0.09);
+      for (let j = 0; j < 8; j++) {
+        const b = (j * TAU) / 8;
         box(
-          i % 3 ? theme.light : "#ffd18f",
-          Math.sin(a) * (r - 4.03),
-          y,
-          Math.cos(a) * (r - 4.03),
-          4,
-          0.45,
-          0.1,
-          0,
-          a,
+          j % 2 ? "#177973" : "#268c5c",
+          x + Math.sin(b) * 1.55,
+          height - 0.64,
+          z + Math.cos(b) * 1.55 + 0.31,
+          1,
+          0.18,
+          3.42,
+          0.32,
+          b,
         );
+      }
     }
-    if (m.park === 1) {
-      for (let i = 0; i < 12; i++) {
-        const a = (i * TAU) / 12,
-          s = Math.sin(a),
-          c = Math.cos(a);
-        const x = 44 * s,
-          z = 44 * c;
-        const h = i % 2 ? 13 : 18;
-        box("#2f2348", x, h / 2, z, 1.8, h, 1.8, 0, a);
-        for (let j = 0; j < h; j += 2) box("#e47257", x, j, z, 2, 0.36, 2, 0, a);
-        box("#ef805c", x, h, z, 18, 1.1, 1.3, 0, a);
-        box("#ffc74e", x - 6 * c, h + 1, z + 6 * s, 3, 1.6, 1.6, 0, a);
-        box("#342b4c", x + 6 * c, h - 3, z - 6 * s, 0.13, 6, 0.13, 0, a);
-        box(theme.trim, x + 6 * c, h - 6, z - 6 * s, 3.8, 2.3, 2, 0, a);
-        for (let j = 0; j < 4; j++) {
+    for (const b of m.blocks) {
+      const { x, z, r } = b;
+      shadow(x, z, r * 3.8, r * 3.4);
+      if (m.park === 1 || (x < 0 && m.park === 0)) {
+        bar("#68313a", x, 0.83, z, r * 0.88, 1.66, r * 0.88);
+        for (let i = 0; i < 10; i++) {
+          const a = (i * TAU) / 10;
           box(
-            [theme.trim, theme.ink, "#436a88", "#ad5b83"][j],
-            x + (j - 1.5) * 7 * c,
-            1.7,
-            z - (j - 1.5) * 7 * s,
-            6.9,
-            3.7,
-            4.5,
+            i % 2 ? "#b76537" : "#9e4c25",
+            x + Math.sin(a) * r * 0.86,
+            0.86,
+            z + Math.cos(a) * r * 0.86,
+            r * 0.51,
+            1.67,
+            0.154,
             0,
             a,
           );
         }
-      }
-    } else
-      for (let i = 0; i < 20; i++) {
-        const angle = (TAU * i) / 20,
-          r = 39 + rng() * 4,
-          x = r * Math.sin(angle),
-          z = r * Math.cos(angle),
-          h = 7 + rng() * 6;
-        bar("#633f42", x, h / 2, z, 0.27, h, 0.27, 0.075);
-        for (let k = 0; k < 9; k++) {
-          const a = (k * TAU) / 9;
+        for (const y of [0.29, 1.39]) bar("#3f3546", x, y, z, r * 0.998, 0.2, r * 0.998);
+        bar("#c57b46", x, 1.71, z, r * 0.83, 0.08, r * 0.83);
+      } else {
+        const rock = m.park === 2 ? "#4c8985" : "#b1816b";
+        box(rock, x, 0.59, z, r * 1.59, 1.19, r * 1.66, 0.085, x, 0.04);
+        box("#726072", x + r * 0.52, 0.385, z + 0.45, r, 0.77, r * 0.95, 0.021, -x, 0.13);
+        for (let i = 0; i < 6; i++) {
+          const a = (TAU * i) / 6;
           box(
-            k % 2 ? "#135559" : "#216962",
-            x + Math.sin(a) * 1.8,
-            h + Math.sin(k),
-            z + Math.cos(a) * 1.8 + h * 0.04,
-            1,
-            0.2,
-            4.1,
-            0.34 * Math.sin(k),
+            i % 2 ? "#42aa50" : "#258472",
+            x + Math.sin(a) * 0.41,
+            1.27,
+            z + Math.cos(a) * 0.41,
+            0.43,
+            0.116,
+            1.21,
+            -0.84,
             a,
-            0.16,
           );
         }
       }
-  });
-  let wheel;
-  if (m.park === 2) {
-    // Boardwalk Ferris wheel and illuminated spokes behind the north fence.
-    wheel = group(back, 0, 10, -44);
-    for (const sign of [-1, 1])
-      parts(back, (box) => box(theme.ink, 2 * sign, 5, -45, 0.45, 11, 0.55, 0, 0, sign * 0.39));
-    mesh(wheel, new T.TorusGeometry(9, 0.21, 6, 60), solid("#fff3ae"));
-    parts(wheel, (box, ball, bar) => {
-      bar(theme.trim, 0, 0, 0, 1.2, 1, 1.2, PI / 2);
-      for (let i = 0; i < 16; i++) {
-        const a = (i * TAU) / 16;
-        box("#fff4a5", 4.5 * Math.sin(a), 4.5 * Math.cos(a), 0, 0.13, 9, 0.21, 0, 0, -a);
-        box(i % 2 ? theme.trim : "#ef4a62", 9 * Math.sin(a), 9 * Math.cos(a), 0, 1.8, 1.35, 1.35, 0, 0, -a);
-      }
-    });
-  }
-  const chain = paint(256, 112, (c, w, h) => {
-    c.strokeStyle = "#18132f88";
-    c.lineWidth = 1.6;
-    for (let i = -112; i < w + h; i += 12) {
-      c.beginPath();
-      c.moveTo(i, 0);
-      c.lineTo(i + 112, h);
-      c.moveTo(i, 0);
-      c.lineTo(i - 112, h);
-      c.stroke();
     }
   });
-  for (let i = 0; i < 40; i++) {
-    const a = (i * TAU) / 40;
-    for (const [map, h, y] of [
-      [chain, 2.56, 3.32],
-      [fence, 1.9, 1],
-    ]) {
-      const p = plane(back, map, 5.98, h, 37.4 * Math.sin(a), y, 37.4 * Math.cos(a), map === chain);
-      p.rotation.y = a + PI;
-    }
+  // Terrain props remain visible at every quality because they block movement.
+  const ships = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i * TAU) / 6;
+    const boat = group(back, Math.sin(a) * 55, 0, Math.cos(a) * 55);
+    boat.rotation.y = a + 0.32;
+    parts(boat, (box, ball, bar) => {
+      box("#522636", 0, 0.12, 0, 10, 2.25, 3.8);
+      box("#ac552d", 0, 1, 0, 11, 0.91, 4.1);
+      box("#f4b04b", 0, 1.49, 0, 11.2, 0.16, 4.22);
+      bar("#582635", 0, 6, 0, 0.19, 13, 0.17);
+      box("#392539", 0, 9, 0, 8, 0.21, 0.21);
+      box(theme.trim, 0, 6.4, 0, 7, 5, 0.31);
+      box("#ffebc3", 0, 6.4, 0, 1.76, 1.42, 0.38);
+      for (const s of [-1, 1]) box("#16142c", s * 0.43, 6.4, 0, 0.44, 0.44, 0.43);
+      box("#18172a", 1.51, 11.64, 0, 3.1, 1.6, 0.13);
+    });
+    ships.push(boat);
   }
-  const graffiti = paint(192, 128, (c, w, h) => {
-    c.fillStyle = theme.trim;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = "#1d2035";
-    for (let i = 0; i < 12; i++) c.fillRect(i * 16, (i % 2) * 16, 16, 16);
-    c.font = "78px Marker, Impact, sans-serif";
-    c.textAlign = "center";
-    c.fillText("JR", 96, 104);
+  const treasure = m.chests.map((b) => {
+    const shade = shadow(b.x, b.z, 4.1, 3.5);
+    const update = chest(scene, b);
+    return (t) => {
+      shade.visible = b.hp > 0;
+      update(t);
+    };
   });
-  for (const b of m.blocks) {
-    const unit = group(scene, b.x, 0, b.z);
-    unit.rotation.y = b.x * 0.64;
-    const size = b.r * 1.68;
-    if (m.park === 1) unit.rotation.y = 0;
-    shade(b.x, b.z, size * 2.5, size * 2.55);
-    parts(unit, (box, ball, bar) => {
-      box(m.park === 2 ? "#2b848c" : "#31354a", 0, 0.675, 0, size, 1.35, size);
-      if (m.park === 1)
-        for (const s of [-1, 1]) {
-          for (let j = -3; j <= 3; j++) box("#884976", s * size * 0.5, 0.68, j * 0.2, 0.09, 1.31, 0.12);
-        }
-      box(theme.trim, 0, 1.4, 0, size + 0.08, 0.105, size + 0.08);
-      for (const s of [-1, 1]) {
-        box("#1f202e", s * size * 0.43, 0.68, 0, 0.14, 1.36, size + 0.1);
-        box("#c3bab0", s * size * 0.43, 1.46, 0, 0.15, 0.04, size);
-      }
-    });
-    const top = plane(unit, graffiti, size * 0.75, size * 0.67, 0, 1.47, 0, false);
-    top.rotation.x = -PI / 2;
-    for (const s of [-1, 1])
-      plane(unit, graffiti, size * 0.7, 1, 0, 0.71, s * (size / 2 + 0.015), false).rotation.y = s > 0 ? 0 : PI;
-  }
-  for (const pad of m.pads) {
-    shade(pad.x, pad.z, 10, 9);
-    const g = group(scene, pad.x, 0, pad.z);
-    g.rotation.y = pad.a;
-    const length = Math.hypot(pad.d, 1.38),
-      tilt = Math.atan2(1.38, pad.d);
-    const road = plane(g, rampMap, pad.w, length, 0, 0.735, 0, false);
-    road.rotation.x = -PI / 2 - tilt;
-    parts(g, (box) => {
-      box("#383044", 0, 0.41, 0, pad.w, 0.59, length, -tilt);
-      for (const s of [-1, 1]) {
-        box("#d79f72", s * 2.38, 0.389, 0.6, 0.18, 0.8, 2.67);
-        box("#272c41", s * 2.38, 0.47, 1.41, 0.19, 0.96, 1.73);
-      }
-      box("#292c44", 0, 0.55, pad.d * 0.39, pad.w, 1.04, 0.86);
-      for (const s of [-1, 1]) box("#d0cebb", s * 2.49, 0.75, 0, 0.11, 0.16, length, -tilt);
-    });
-  }
   const stormMap = paint(256, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, 256);
     g.addColorStop(0, "#fa236800");
@@ -421,7 +274,7 @@ export function environment(scene, m) {
   );
   const band = mesh(
     scene,
-    new T.RingGeometry(1, 54, 112),
+    new T.RingGeometry(1, 1.8, 112),
     solid("#ec2758", { transparent: true, opacity: 0.36, depthWrite: false, side: T.DoubleSide }),
     0,
     0.04,
@@ -430,8 +283,12 @@ export function environment(scene, m) {
   band.rotation.x = -PI / 2;
   return (t, ring, quality) => {
     back.visible = quality !== "Low";
-    base.visible = back.visible;
-    if (wheel) wheel.rotation.z = t * 0.14;
+    for (const update of treasure) update(t);
+    for (const [i, s] of ships.entries()) {
+      s.position.y = 0.28 * Math.sin(t + i);
+      s.rotation.z = 0.06 * Math.cos(t + i);
+    }
+    water.offset.x = t * 0.012;
     storm.scale.set(ring, 1, ring);
     storm.rotation.y = t * 0.038;
     band.scale.set(Math.max(0.01, ring), Math.max(0.01, ring), 1);
