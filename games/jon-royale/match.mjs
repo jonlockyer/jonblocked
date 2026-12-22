@@ -1,4 +1,4 @@
-import { rank } from "./career.mjs";
+import { rank, skaters, decks } from "./career.mjs?v=crew50";
 export const PI = Math.PI,
   TAU = PI * 2,
   limit = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -22,20 +22,89 @@ export const names = [
   "Nova",
   "Gale",
   "Bones",
+  "Finn",
+  "Dagger",
+  "Brine",
+  "Anchor",
+  "Calico",
+  "Minnow",
+  "Ivy",
+  "Hook",
+  "Grit",
+  "Cove",
+  "Squall",
+  "Reef",
+  "Claw",
+  "Jade",
+  "Flint",
+  "Boots",
+  "Crow",
+  "Dusk",
+  "Jet",
+  "Echo",
+  "Blue",
+  "Gull",
+  "Cinder",
+  "Kelp",
+  "Rebel",
+  "Scar",
+  "Tide",
+  "Rust",
+  "Spike",
+  "Glow",
+  "Finch",
+  "Dune",
+  "Mako",
+  "Wren",
 ];
-export const radius = 36;
+export const radius = 62;
+const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+// Eight-metre cells bound the number of obstacles and pickups tested per pirate.
+const cell = (x, z) => Math.floor(x / 8) + 32 * Math.floor(z / 8);
+function insert(grid, item) {
+  const key = cell(item.x, item.z);
+  if (!grid.has(key)) grid.set(key, []);
+  grid.get(key).push(item);
+}
+function nearby(grid, p, range) {
+  const result = [];
+  for (let z = Math.floor((p.z - range) / 8); z <= Math.floor((p.z + range) / 8); z++) {
+    for (let x = Math.floor((p.x - range) / 8); x <= Math.floor((p.x + range) / 8); x++) {
+      const list = grid.get(x + 32 * z);
+      if (list) for (const b of list) result.push(b);
+    }
+  }
+  return result;
+}
+function drop(m, item) {
+  m.items.push(item);
+  insert(m.loot, item);
+}
 export function random(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
-export function difficulty(rp) {
+export function difficulty(rp, ranked = true) {
   const s = limit(rp / 2100, 0, 1);
+  if (ranked)
+    return {
+      reaction: 0.215 - 0.135 * s,
+      speed: 6.78 + 0.77 * s,
+      precision: 0.34 - 0.29 * s,
+      dodge: 0.46 + 0.44 * s,
+      charge: 0.54 + 0.41 * s,
+      aggression: 0.69 + 0.3 * s,
+      cooldown: 0.69 - 0.14 * s,
+      damage: 0.94 + 0.06 * s,
+    };
   return {
-    reaction: 0.48 - 0.385 * s,
-    speed: 5.18 + 2.15 * s,
-    precision: 0.84 - 0.76 * s,
-    dodge: 0.04 + 0.67 * s,
-    charge: 0.08 + 0.59 * s,
-    aggression: 0.28 + 0.7 * s,
+    cooldown: 0.92,
+    damage: 0.83,
+    reaction: 0.48,
+    speed: 5.18,
+    precision: 0.84,
+    dodge: 0.04,
+    charge: 0.08,
+    aggression: 0.28,
   };
 }
 function layout(park) {
@@ -66,19 +135,45 @@ function layout(park) {
     }
   }
   treasure(0, 0);
+  // Three distinct outer routes, keeping the original landmarks at the centre.
+  for (let i = 0; i < 18; i++) {
+    const a = (i * TAU) / 18 + 0.15;
+    const r = park === 2 ? 39 : park === 1 ? 38 + (i % 3) * 3 : 36 + (i % 2) * 7;
+    const stash = point(a, r);
+    treasure(stash.x, stash.z);
+    for (const side of [-1, 1]) {
+      const post = point(a + side * (park === 1 ? 0.078 : 0.105), r + (park === 2 ? side * 3 : 1));
+      crate(post.x, post.z, i % 2 ? 1.2 : 1.42);
+    }
+    if (i % 2 === 0) {
+      const lookout = point(a, 55);
+      crate(lookout.x, lookout.z, 1.55);
+    }
+  }
   return { blocks, chests };
 }
 const point = (a, r) => ({ x: r * Math.sin(a), z: r * Math.cos(a) });
 export function makeMatch(profile, seed = Math.random() * 4294967296) {
   const rng = random(seed),
+    split = profile.mode === "split",
     ranked = profile.mode === "ranked",
     park = profile.park;
+  const terrain = layout(park);
+  const obstacles = new Map();
+  for (const b of [...terrain.blocks, ...terrain.chests]) insert(obstacles, b);
+  // P2 starts opposite P1 on the outer ring.
   const players = names.map((name, id) => {
-    const theta = (id * TAU) / 16;
-    const pos = point(theta, id ? 24 + rng() * 4 : 24);
+    const [start, count, r] = id < 30 ? [0, 30, 49] : id < 44 ? [30, 14, 31] : [44, 6, 17];
+    const theta = ((id - start) * TAU) / count + (start ? 0.27 : 0);
+    let pos = point(theta, r);
+    for (let n = 0; n < 24; n++) {
+      if (!nearby(obstacles, pos, 4).some((b) => dist(pos, b) < (b.r || 1) + 1.8)) break;
+      pos = point(theta + Math.sin(n * 2.4) * 0.085, r + Math.cos(n * 2.4) * 3.4);
+    }
     return {
       id,
-      name,
+      name: split && id === 0 ? "P1" : split && id === 15 ? "P2" : name,
+      human: !id || (split && id === 15),
       ...pos,
       y: 0,
       angle: theta + PI,
@@ -114,8 +209,13 @@ export function makeMatch(profile, seed = Math.random() * 4294967296) {
       dashCD: 0,
       phase: rng() * TAU,
       drop: 0,
-      skater: id ? (id + Math.floor(rng() * 7)) % 12 : profile.skater,
-      deck: id ? id % 12 : profile.deck,
+      skater:
+        split && id === 15
+          ? (profile.skater + 1) % skaters.length
+          : id
+            ? (id + Math.floor(rng() * 7)) % skaters.length
+            : profile.skater,
+      deck: id ? id % decks.length : profile.deck,
     };
   });
   const m = {
@@ -123,24 +223,30 @@ export function makeMatch(profile, seed = Math.random() * 4294967296) {
     players,
     seed,
     ranked,
+    split,
     park,
     elapsed: 0,
-    alive: 16,
+    alive: players.length,
     place: 0,
     ring: radius,
     tier: rank(profile.rp).tier,
-    skill: difficulty(ranked ? profile.rp : 0),
+    skill: difficulty(profile.rp, ranked),
+    obstacles,
+    loot: new Map(),
     items: [],
     events: [],
     log: [],
-    ...layout(park),
+    ...terrain,
   };
-  for (let i = 0; i < 123; i++) {
-    const pos = point(rng() * TAU, Math.sqrt(rng()) * 33);
+  for (let i = 0; i < 365; i++) {
+    const pos = point(rng() * TAU, Math.sqrt(rng()) * (radius - 3));
     if (m.blocks.some((b) => dist(pos, b) < b.r + 1) || m.chests.some((p) => dist(pos, p) < 3.2)) continue;
-    m.items.push({ ...pos, type: i < 10 ? "heal" : i < 18 ? "guard" : "bolt", value: 1, phase: rng() * TAU });
+    drop(m, { ...pos, type: i < 27 ? "heal" : i < 50 ? "guard" : "bolt", value: 1, phase: rng() * TAU });
   }
-  for (const z of [21.7, 20.2, 18.7, 17.2]) m.items.push({ x: 0, z, type: "bolt", value: 1, phase: 0 });
+  for (const z of [47, 45.5, 44, 42.5]) {
+    drop(m, { x: 0, z, type: "bolt", value: 1, phase: 0 });
+    if (split) drop(m, { x: 0, z: -z, type: "bolt", value: 1, phase: 0 });
+  }
   return m;
 }
 function emit(m, p, type, amount = 0) {
@@ -175,7 +281,7 @@ function lose(m, p, by) {
   const drops = 4 + p.level;
   for (let i = 0; i < drops; i++) {
     const a = (i / drops) * TAU;
-    m.items.push({
+    drop(m, {
       x: p.x + Math.sin(a) * 1.3,
       z: p.z + Math.cos(a) * 1.3,
       phase: a,
@@ -183,10 +289,21 @@ function lose(m, p, by) {
       value: 2,
     });
   }
-  if (!p.id) {
-    m.place = m.alive + 1;
-    m.cause = killer?.name || "The storm";
-  } else if (m.alive === 1 && m.players[0].alive) m.place = 1;
+  p.place = m.alive + 1;
+  p.cause = killer?.name || "The storm";
+  p.killer = killer?.id;
+  if (p.human && (!m.split || (!m.players[0].alive && !m.players[15].alive))) {
+    m.focus = p.id;
+    m.place = p.place;
+    m.cause = p.cause;
+  } else if (m.alive === 1) {
+    const winner = m.players.find((q) => q.alive);
+    if (winner?.human) {
+      winner.place = 1;
+      m.focus = winner.id;
+      m.place = 1;
+    }
+  }
 }
 // Growth changes both weapon reach and the space each pirate occupies.
 export const scaleFor = (p) => 1 + 0.14 * (p.level - 1);
@@ -195,7 +312,7 @@ function strike(m, p, charge) {
   const reach = reachFor(p, charge);
   p.attack = 0.33;
   p.wind = charge;
-  p.cd = (p.id ? 0.92 : 0.55) + charge * 0.38;
+  p.cd = (!p.human ? m.skill.cooldown : 0.55) + charge * 0.38;
   p.hold = 0;
   p.kind = charge > 0.38 ? "heavy" : "slash";
   p.reach = reach;
@@ -214,7 +331,7 @@ function strike(m, p, charge) {
     emit(m, p, "treasure", 3);
     for (let i = 0; i < 7; i++) {
       const a = (i * TAU) / 7;
-      m.items.push({
+      drop(m, {
         x: chest.x + Math.sin(a) * 2.35,
         z: chest.z + Math.cos(a) * 2.35,
         type: i === 0 ? "guard" : "bolt",
@@ -226,7 +343,9 @@ function strike(m, p, charge) {
   for (const q of m.players) {
     if (m.place || !q.alive || p === q || q.dash > 0.08 || dist(p, q) > reach) continue;
     const a = direction(p, q);
-    const hit = Math.round((22 + charge * 32 + (p.level - 1) * 3) * (q.shield > 0 ? 0.49 : 1) * (p.id ? 0.83 : 1));
+    const hit = Math.round(
+      (22 + charge * 32 + (p.level - 1) * 3) * (q.shield > 0 ? 0.49 : 1) * (!p.human ? m.skill.damage : 1),
+    );
     q.hp -= hit;
     q.hit = 0.25;
     q.lastHitter = p;
@@ -253,15 +372,25 @@ function bot(m, p, dt) {
     cost = 100;
   for (const q of m.players) {
     if (q === p || !q.alive) continue;
-    const d = dist(p, q);
+    const d = distance2(p, q);
     if (d < near) {
       enemy = q;
       near = d;
     }
   }
-  for (const q of m.items) {
+  near = Math.sqrt(near);
+  const hurt = p.hp < p.max * 0.5;
+  for (const q of nearby(m.loot, p, 11)) {
     if (q.type === "heal" && p.hp >= p.max) continue;
-    const d = dist(p, q) * (q.type === "heal" && p.hp < p.max * 0.6 ? 0.34 : 1);
+    const d =
+      dist(p, q) *
+      (q.type === "heal" && hurt
+        ? m.ranked
+          ? 0.18
+          : 0.34
+        : m.ranked && q.type === "guard" && !p.shield
+          ? 0.45
+          : 1);
     if (d < cost && Math.hypot(q.x, q.z) < m.ring - 1) {
       loot = q;
       cost = d;
@@ -276,18 +405,31 @@ function bot(m, p, dt) {
     }
   }
   const edge = Math.hypot(p.x, p.z) > Math.max(1.7, m.ring - 2.8);
-  const attack = enemy && (near < 5 || near < cost * (0.8 + s.aggression) || m.alive < 4);
+  const punish = m.ranked && enemy && (enemy.cd > 0.25 || enemy.hp < enemy.max * 0.35) && near < 9;
+  const recover = m.ranked && hurt && loot?.type === "heal" && cost < 1.4 && near > 3.4;
+  const attack = enemy && !recover && (punish || near < 5 || near < cost * (0.8 + s.aggression) || m.alive < 4);
   const dest = edge ? { x: 0, z: 0 } : attack ? enemy : loot || enemy;
   if (!dest) return;
   let a = direction(p, dest) + (r() - 0.5) * s.precision;
+  if (m.ranked && attack && !edge && near > 3) {
+    // Lead a moving rival, but let a change of direction beat the pursuit.
+    const lead = Math.min(0.38, near * 0.045);
+    a = direction(p, { x: enemy.x + enemy.vx * lead, z: enemy.z + enemy.vz * lead }) + (r() - 0.5) * s.precision;
+  }
   if (attack && !edge && near < 2.6) a += PI * (p.id % 2 ? 0.48 : -0.48);
   const threat = enemy && (enemy.hold > 0.24 || enemy.attack > 0.2);
   p.dashIntent = false;
-  if (!edge && near < 4 && threat && r() < s.dodge) {
+  if (m.ranked && !edge && !p.dashCD && near < reachFor(enemy, 1) + 0.3 && enemy.hold > 0.38 && r() < s.dodge) {
+    a = direction(p, enemy) + PI + (p.id % 2 ? 0.35 : -0.35);
+    p.dashIntent = true;
+  } else if (m.ranked && !edge && punish && near > 4.8 && !p.cd && !p.hold && !p.dashCD) {
+    p.dashIntent = true;
+  } else if (!m.ranked && !edge && near < 4 && threat && r() < s.dodge) {
     a = direction(p, enemy) + PI;
     p.dashIntent = true;
   } else if ((edge || (near > 5 && near < 8 && attack)) && r() < s.aggression * 0.35) p.dashIntent = true;
-  for (const block of m.blocks) {
+  for (const block of nearby(m.obstacles, p, 4)) {
+    if (!block.r) continue;
     if (dist(block, p) > block.r + 2.1) continue;
     const turn = wrap(direction(p, block) - a);
     if (Math.abs(turn) < 1.06) a += turn > 0 ? -1.15 : 1.15;
@@ -296,25 +438,29 @@ function bot(m, p, dt) {
   p.dx = Math.sin(a);
   p.dz = Math.cos(a);
   const targetDistance = dest.hp && dest === loot ? dist(dest, p) : near;
+  if (m.ranked && p.hold && targetDistance <= reachFor(p, p.hold / 0.78) && (p.hold >= 0.33 || enemy?.hp < 22)) {
+    p.action = "tap";
+    return;
+  }
   p.action =
     targetDistance < reachFor(p, 0) - 0.05
       ? "tap"
-      : targetDistance < reachFor(p, 1) + 0.85 && r() < s.charge
+      : targetDistance < reachFor(p, 1) + (m.ranked ? 2.1 : 0.85) && r() < s.charge
         ? "charge"
         : "";
 }
 const timers = ["cd", "dash", "dashCD", "stun", "attack", "hit", "shield"];
 function movement(m, p, dt, input) {
-  if (p.id) bot(m, p, dt);
+  if (!p.human) bot(m, p, dt);
   for (const k of timers) p[k] = Math.max(0, p[k] - dt);
-  let dx = p.id ? p.dx : input.x || 0,
-    dz = p.id ? p.dz : input.z || 0;
+  let dx = !p.human ? p.dx : input.x || 0,
+    dz = !p.human ? p.dz : input.z || 0;
   const len = Math.hypot(dx, dz);
   if (len > 1) {
     dx /= len;
     dz /= len;
   }
-  const dash = p.id ? p.dashIntent : input.dash;
+  const dash = !p.human ? p.dashIntent : input.dash;
   p.dashIntent = false;
   if (dash && !p.stun && !p.dashCD) {
     const a = len > 0.05 ? Math.atan2(dx, dz) : p.angle;
@@ -326,7 +472,7 @@ function movement(m, p, dt, input) {
     emit(m, p, "dash");
   }
   if (!p.stun && !p.dash) {
-    const speed = (p.id ? m.skill.speed : 7.55) * (p.hold ? 0.66 : 1);
+    const speed = (!p.human ? m.skill.speed : 7.55) * (p.hold ? 0.66 : 1);
     const accel = 1 - Math.exp(-dt * 15.4);
     p.vx += (dx * speed - p.vx) * accel;
     p.vz += (dz * speed - p.vz) * accel;
@@ -335,23 +481,13 @@ function movement(m, p, dt, input) {
   p.x += p.vx * dt;
   p.z += p.vz * dt;
   p.move = Math.min(1, Math.hypot(p.vx, p.vz) / 7);
-  for (const b of m.blocks) {
-    const d = dist(p, b),
-      min = b.r + 0.48 * scaleFor(p);
-    if (d < min) {
-      const a = direction(b, p);
-      p.x = b.x + Math.sin(a) * min;
-      p.z = b.z + Math.cos(a) * min;
-    }
-  }
-  // Closed chests hold pirates within striking distance until they break.
-  for (const chest of m.chests) {
-    if (!chest.hp) continue;
-    const min = 0.91 + 0.48 * scaleFor(p);
-    if (dist(p, chest) >= min) continue;
-    const a = direction(chest, p);
-    p.x = chest.x + Math.sin(a) * min;
-    p.z = chest.z + Math.cos(a) * min;
+  for (const b of nearby(m.obstacles, p, 3)) {
+    if (b.hp === 0) continue;
+    const min = (b.r || 0.91) + 0.48 * scaleFor(p);
+    if (distance2(p, b) >= min * min) continue;
+    const a = direction(b, p);
+    p.x = b.x + Math.sin(a) * min;
+    p.z = b.z + Math.cos(a) * min;
   }
   const r = Math.hypot(p.x, p.z);
   if (r > radius) {
@@ -366,7 +502,7 @@ function movement(m, p, dt, input) {
     }
   }
   if (!p.stun && !p.dash && !p.cd) {
-    if (p.id) {
+    if (!p.human) {
       if (p.action === "tap") {
         strike(m, p, Math.min(1, p.hold / 0.78));
         p.action = "";
@@ -379,18 +515,25 @@ function movement(m, p, dt, input) {
     } else if (input.release || p.hold) strike(m, p, p.hold / 0.78);
   }
 }
+export function rebuildIndex(m) {
+  m.obstacles.clear();
+  m.loot.clear();
+  for (const b of [...m.blocks, ...m.chests]) insert(m.obstacles, b);
+  for (const b of m.items) insert(m.loot, b);
+}
 export function step(m, dt, input = {}) {
   if (m.place) return;
   m.elapsed += dt;
-  if (m.elapsed > 10) m.ring = Math.max(0, m.ring - dt * (m.alive <= 3 ? 0.89 : m.alive <= 6 ? 0.57 : 0.345));
+  if (m.elapsed > 10) m.ring = Math.max(0, m.ring - dt * (m.alive <= 4 ? 1.4 : m.alive <= 12 ? 0.88 : 0.57));
   for (const p of m.players) {
     if (!p.alive || m.place) continue;
-    movement(m, p, dt, input);
+    movement(m, p, dt, p.human && p.id ? input.second || {} : input);
     if (!p.alive || m.place) continue;
     for (const q of m.players) {
       if (q.id <= p.id || !q.alive) continue;
-      const d = dist(p, q),
-        min = 0.57 * (scaleFor(p) + scaleFor(q));
+      if (Math.abs(p.x - q.x) > 2 || Math.abs(p.z - q.z) > 2) continue;
+      const min = 0.57 * (scaleFor(p) + scaleFor(q));
+      const d = dist(p, q);
       if (d < min) {
         const a = direction(p, q),
           diff = (min - d) * 0.5;
@@ -400,8 +543,7 @@ export function step(m, dt, input = {}) {
         q.z += Math.cos(a) * diff;
       }
     }
-    for (let i = m.items.length - 1; i >= 0; i--) {
-      const b = m.items[i];
+    for (const b of nearby(m.loot, p, 1.42)) {
       if (Math.abs(b.x - p.x) > 1.42 || Math.abs(b.z - p.z) > 1.42 || dist(p, b) > 1.42) continue;
       if (b.type === "bolt") {
         p.bolts += b.value;
@@ -411,7 +553,11 @@ export function step(m, dt, input = {}) {
         p.hp = Math.min(p.max, p.hp + 31);
       } else p.shield = 7;
       emit(m, p, b.type, b.value);
-      m.items.splice(i, 1);
+      const list = m.loot.get(cell(b.x, b.z));
+      list.splice(list.indexOf(b), 1);
+      const index = m.items.indexOf(b);
+      m.items[index] = m.items.at(-1);
+      m.items.pop();
     }
   }
 }

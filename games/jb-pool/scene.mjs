@@ -1,6 +1,6 @@
 import * as T from "./vendor/three.mjs";
-import {pockets,radius,limit} from "./engine.mjs?v=club1";
-import {ballSkin,cues,felt,finishes,guide,overhead,paint,playArea} from "./art.mjs?v=club1";
+import {pockets,radius,limit} from "./engine.mjs?v=club2";
+import {ballSkin,cues,felt,finishes,guide,overhead,paint,playArea} from "./art.mjs?v=club2";
 
 const V=T.Vector3, PI=Math.PI;
 const basic=params=>new T.MeshBasicMaterial(params);
@@ -38,16 +38,16 @@ function reflection(){
   cube.colorSpace=T.SRGBColorSpace;cube.needsUpdate=true;
   return cube;
 }
-function floorMap(){
+function floorMap({glow}){
   return texture(paint(1024,1024,(c,w)=>{
-    c.fillStyle="#080e20";c.fillRect(0,0,w,w);
+    c.fillStyle="#070911";c.fillRect(0,0,w,w);
     c.translate(w/2,w/2);c.rotate(PI/4);
     for(let i=-768;i<768;i+=64)for(let j=-768;j<768;j+=64){
-      c.fillStyle=(i+j)%128?"#0e1930":"#0a152a";c.fillRect(i,j,62,62);
-      c.fillStyle="#1b2941";c.fillRect(i,j,62,1);
+      c.fillStyle=glow+((i+j)%128?"1c":"16");c.fillRect(i,j,62,62);
+      c.fillStyle=glow+"21";c.fillRect(i,j,62,1);
     }
     const g=c.createRadialGradient(0,0,110,0,0,480);
-    g.addColorStop(0,"#3168af66");g.addColorStop(.47,"#1645873a");g.addColorStop(1,"#000106dc");
+    g.addColorStop(0,glow+"36");g.addColorStop(.47,glow+"11");g.addColorStop(1,"#000106dc");
     c.fillStyle=g;c.fillRect(-800,-800,1600,1600);
   }));
 }
@@ -105,7 +105,7 @@ function furniture(scene){
   const cushion=enamel("#007fa5",18,0x10161b);
   const lit=basic({color:"#78eaff"});
   const field=sheet(scene,450,0,240,900,480,basic({}));
-  sheet(scene,450,-130,240,2600,2600,basic({map:floorMap()}));
+  const floor=sheet(scene,450,-130,240,2600,2600,basic({}));
   const aura=texture(paint(512,256,(c,w,h)=>{
     c.scale(1,.5);
     const g=c.createRadialGradient(256,256,50,256,256,256);
@@ -170,6 +170,8 @@ function furniture(scene){
     if(s<0)face.rotation.y=PI;
   }
   return table=>{
+    floor.material.map?.dispose();
+    floor.material.map=floorMap(table);floor.material.needsUpdate=true;
     field.material.map?.dispose();
     field.material.map=texture(felt(table));field.material.map.anisotropy=4;
     field.material.needsUpdate=true;
@@ -286,7 +288,7 @@ export function makeScene(canvas){
         ball.material.envMap=quality?env:null;ball.material.needsUpdate=true;
       }
     }
-    if(table!==settings.table){table=settings.table;setTable(finishes[table]);}
+    if(table!==finishes[settings.table]){table=finishes[settings.table];setTable(table);scene.background.set(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());}
     cameraPose(state);
     let animating=transition>0;
     for(const p of pieces)p.ball.visible=p.shadow.visible=false;

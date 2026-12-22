@@ -1,28 +1,20 @@
+import { recorder, killcam } from "./replay.mjs";
+import { celebration } from "./finale.mjs";
 import { $ } from "../arcade-studio.mjs";
-import { TAU, makeMatch, step } from "./match.mjs";
-import { level, rank, settle, parks } from "./career.mjs";
-import {
-  save,
-  prefs,
-  initMenu,
-  motion,
-  tone,
-  panel,
-  button,
-  settings,
-  help,
-  suspendSound,
-  resumeSound,
-} from "./menu.mjs";
-import { createView } from "./view.mjs";
+import { TAU, makeMatch, step, radius } from "./match.mjs?v=crew50";
+import { level, rank, settle, parks } from "./career.mjs?v=crew50";
+import { save, prefs, initMenu, motion, tone, panel, button, settings, help } from "./menu.mjs?v=crew50";
+import { createView } from "./view.mjs?v=crew50";
 
 const canvas = $("world"),
   sheet = $("sheet"),
   radar = $("radar").getContext("2d");
 const held = new Set(),
   joy = { x: 0, z: 0 };
-const input = { x: 0, z: 0, hold: false, release: false, dash: false };
+const second = { x: 0, z: 0, hold: false, release: false, dash: false };
+const input = { second, x: 0, z: 0, hold: false, release: false, dash: false };
 let view,
+  clip,
   match,
   last = 0,
   carry = 0,
@@ -30,10 +22,10 @@ let view,
   announcement = "",
   until = 0,
   drawn = "",
-  stickId,
-  pausedMusic = false;
+  stickId;
 function reset() {
   held.clear();
+  second.hold = second.release = second.dash = false;
   input.hold = input.release = input.dash = false;
   joy.x = joy.z = 0;
   stickId = null;
@@ -41,7 +33,7 @@ function reset() {
 }
 function home() {
   reset();
-  match = null;
+  match = clip = null;
   view?.reset();
   sheet.close();
   $("match").hidden = true;
@@ -64,12 +56,15 @@ function start() {
     return;
   }
   match = makeMatch(prefs);
+  clip = recorder(match);
+  $("match").classList.toggle("split", match.split);
   announcement = "";
   until = 0;
   carry = 0;
   drawn = "";
   $("feed").replaceChildren();
   countdown = 2.65;
+  lastRadar = -1;
   view.load(match);
   view.render(0, prefs, motion(), countdown);
   hud();
@@ -77,6 +72,23 @@ function start() {
   canvas.focus({ preventScroll: true });
 }
 function finish() {
+  if (match.split) {
+    reset();
+    const [first, second] = [match.players[0], match.players[15]];
+    const best = match.players[match.focus];
+    endStage(() => {
+      panel(
+        match.place === 1 ? best.name + " wins!" : "Crew eliminated",
+        [first, second]
+          .map((p) => '<div class="stat">' + p.name + " · #" + p.place + "<b>" + p.kos + " KOs</b></div>")
+          .join("") + "<p>Local matches don’t affect your career.</p>",
+        home,
+      );
+      button("Play again", start, true);
+      button("Return to lobby", home);
+    });
+    return;
+  }
   const before = rank(prefs.rp),
     result = settle(prefs, match);
   if (!result) return;
@@ -90,7 +102,7 @@ function finish() {
   let html = match.forfeit
     ? "<p>Ranked exit. No XP or gold earned.</p>"
     : place === 1
-      ? "<p>You outlasted all 15 rivals.</p>"
+      ? "<p>You outlasted all 49 rivals.</p>"
       : "<p>" + match.cause + " took you out.</p>";
   html += summary(kos + " KOs · " + match.players[0].tricks + " chests", Math.floor(match.elapsed) + "s");
   if (ranked) html += summary(after.name + " · " + prefs.rp + " RP", (change >= 0 ? "+" : "") + change + " RP");
@@ -98,10 +110,64 @@ function finish() {
   if (after.name !== before.name && change > 0) html += "<h3>Promoted to " + after.name + "!</h3>";
   if (lv > previous) html += "<h3>Level up! +40 gold per level</h3>";
   for (const [name, , , bonus] of unlocked) html += "<p>★ " + name + " · +" + bonus + " gold</p>";
-  panel(heading, html, home);
-  button("Play again", start, true);
-  button("Return to lobby", home);
-  tone(place === 1 ? 950 : 205, 0.085, 0.4);
+  function results() {
+    panel(heading, html, home);
+    button("Play again", start, true);
+    button("Return to lobby", home);
+  }
+  if (match.forfeit) return results();
+  endStage(results);
+}
+function endStage(results) {
+  const focus = match.focus || 0;
+  const killer = match.players[focus].killer;
+  if (match.place !== 1 && motion() && prefs.killcam && clip.length > 3) {
+    view.clearEffects();
+    killcam(
+      $("match"),
+      clip,
+      match.cause,
+      (pct, followThrough) => {
+        if (followThrough) {
+          match.elapsed += followThrough;
+          if (killer != null)
+            match.players[killer].attack = Math.max(0, match.players[killer].attack - followThrough);
+        }
+        view.render(0, prefs, true, 0, { killer: killer ?? focus, focus, pct });
+      },
+      () => podium(results),
+    );
+  } else podium(results);
+}
+function podium(results) {
+  const stage = view.finale(match.place === 1);
+  const began = performance.now();
+  let raf,
+    prev = -Infinity;
+  function draw(now) {
+    const t = (now - began) / 1000;
+    if (now - prev >= 1000 / 45) {
+      stage(t, prefs, motion());
+      prev = now;
+    }
+    if (motion() && t < 7) raf = requestAnimationFrame(draw);
+  }
+  function resize() {
+    stage((performance.now() - began) / 1000, prefs, motion());
+  }
+  window.addEventListener("resize", resize);
+  draw(began);
+  celebration(
+    $("match"),
+    match,
+    () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      results();
+    },
+    tone,
+    motion(),
+  );
 }
 function pause() {
   if (!match || match.place) return;
@@ -154,6 +220,14 @@ window.addEventListener("keydown", (e) => {
     pause();
     return;
   }
+  if (match.split && (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "ShiftRight")) {
+    e.preventDefault();
+    if (!e.repeat) {
+      if (e.code === "ShiftRight") second.dash = true;
+      else second.hold = true;
+    }
+    return;
+  }
   if (!allowedKeys.includes(e.code)) return;
   e.preventDefault();
   if (e.repeat) return;
@@ -167,6 +241,10 @@ function release() {
 }
 window.addEventListener("keyup", (e) => {
   held.delete(e.code);
+  if ((e.code === "Enter" || e.code === "NumpadEnter") && second.hold) {
+    second.hold = false;
+    if (playable()) second.release = true;
+  }
   if (e.code === "Space") release();
 });
 function pointerAction(el, dashOnly = false) {
@@ -224,13 +302,7 @@ window.addEventListener("blur", () => {
   if (playable()) pause();
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    if (playable()) pause();
-    pausedMusic = suspendSound();
-  } else if (pausedMusic) {
-    resumeSound();
-    pausedMusic = false;
-  }
+  if (document.hidden && playable()) pause();
 });
 canvas.onwebglcontextlost = (e) => {
   e.preventDefault();
@@ -267,7 +339,17 @@ function feedback() {
   }
   match.events.length = 0;
 }
+let radarAccent;
+function themeRadar() {
+  radarAccent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+}
+themeRadar();
+window.addEventListener("storage", themeRadar);
+let lastRadar = -1;
 function minimap() {
+  if (match.elapsed >= lastRadar && match.elapsed - lastRadar < 0.08 && !match.place) return;
+  lastRadar = match.elapsed;
+  const scale = 112 / radius;
   radar.clearRect(0, 0, 244, 244);
   function dot(x, y, r, color) {
     radar.fillStyle = color;
@@ -277,10 +359,17 @@ function minimap() {
   }
   dot(122, 122, 120, "#14111ddc");
   dot(122, 122, 114, "#8f233b");
-  dot(122, 122, match.ring * 3.12, "#151621");
-  for (const b of match.chests) if (b.hp) dot(122 + 3.12 * b.x, 122 + 3.12 * b.z, 5, "#ffb139");
-  for (const p of match.players) {
-    if (p.alive) dot(122 + 3.12 * p.x, 122 + 3.12 * p.z, p.id ? 5 : 10, p.id ? "#ff6b52" : "#efff24");
+  dot(122, 122, match.ring * scale, "#151621");
+  for (const b of match.chests) if (b.hp) dot(122 + scale * b.x, 122 + scale * b.z, 3.6, "#ffb139");
+  for (let i = match.players.length - 1; i >= 0; i--) {
+    const p = match.players[i];
+    if (p.alive)
+      dot(
+        122 + scale * p.x,
+        122 + scale * p.z,
+        p.human ? 9 : 3.8,
+        p.human ? (p.id ? "#56eaff" : radarAccent) : "#ff6b52",
+      );
   }
 }
 function update(id, value) {
@@ -290,7 +379,27 @@ function update(id, value) {
 function hud() {
   const hero = match.players[0],
     t = match.elapsed;
-  const danger = Math.hypot(hero.x, hero.z) > match.ring;
+  if (match.split) {
+    for (const id of [0, 15]) {
+      const p = match.players[id];
+      const status =
+        Math.hypot(p.x, p.z) > match.ring
+          ? "Storm!"
+          : p.hold
+            ? "Charge " + Math.round((p.hold / 0.78) * 100) + "%"
+            : p.dashCD
+              ? p.dashCD.toFixed(1) + "s"
+              : "Dash ready";
+      update(
+        "local" + id,
+        p.name +
+          " · " +
+          (p.alive ? Math.ceil(p.hp) + " HP · " + p.kos + " KO · " + status : "#" + p.place + " · Spectating"),
+      );
+      $("local" + id).style.setProperty("--life", (p.hp / p.max) * 100 + "%");
+    }
+  }
+  const danger = !match.split && Math.hypot(hero.x, hero.z) > match.ring;
   $("vignette").classList.toggle("hot", danger);
   update("left", match.alive);
   update("kos", hero.kos);
@@ -305,7 +414,7 @@ function hud() {
       (hero.shield ? " · SHIELD " + Math.ceil(hero.shield) + "s" : ""),
   );
   $("boost").disabled = hero.dashCD > 0;
-  $("attack").style.color = hero.cd ? "#ddd" : "var(--yellow)";
+  $("attack").style.color = hero.cd ? "#ddd" : "var(--accent)";
   update("storm", t < 10 ? "Ring in " + Math.ceil(10 - t) + "s" : Math.ceil(match.ring) + " m left");
   const alert =
     countdown > 0
@@ -320,13 +429,17 @@ function hud() {
   update("alert", alert);
   update(
     "tip",
-    hero.hold
-      ? "CHARGE " + Math.round((hero.hold / 0.78) * 100) + "%"
-      : countdown > 0
-        ? parks[match.park].name + " · " + (match.ranked ? "Ranked" : "Casual")
-        : t < 5
-          ? "Collect gold · Slash to open chests"
-          : "",
+    match.split && !countdown
+      ? ""
+      : hero.hold
+        ? "CHARGE " + Math.round((hero.hold / 0.78) * 100) + "%"
+        : countdown > 0
+          ? match.split
+            ? "Local · 2 players + 48 bots"
+            : parks[match.park].name + " · " + (match.ranked ? "Ranked" : "Casual")
+          : t < 5
+            ? "Collect gold · Slash to open chests"
+            : "",
   );
   const feed = match.log
     .filter((e) => e.t + 4 > t)
@@ -351,10 +464,17 @@ function frame(now) {
     const pressed = (a, b) => Number(held.has(a) || held.has(b));
     input.x = joy.x + pressed("KeyD", "ArrowRight") - pressed("KeyA", "ArrowLeft");
     input.z = joy.z + pressed("KeyS", "ArrowDown") - pressed("KeyW", "ArrowUp");
+    if (match.split) {
+      input.x = Number(held.has("KeyD")) - Number(held.has("KeyA"));
+      input.z = Number(held.has("KeyS")) - Number(held.has("KeyW"));
+      second.x = Number(held.has("ArrowRight")) - Number(held.has("ArrowLeft"));
+      second.z = Number(held.has("ArrowDown")) - Number(held.has("ArrowUp"));
+    }
     carry += dt;
     while (carry >= 1 / 60 && !match.place) {
       step(match, 1 / 60, input);
-      input.release = input.dash = false;
+      if (prefs.killcam && motion()) clip.record();
+      input.release = input.dash = second.release = second.dash = false;
       carry -= 1 / 60;
     }
     feedback();

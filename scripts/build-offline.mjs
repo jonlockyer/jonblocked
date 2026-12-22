@@ -1,3 +1,4 @@
+import {tracks as radioTracks} from "../games/radio/catalogue.mjs";
 import {readFile, writeFile} from "node:fs/promises";
 import {dirname, extname, resolve, sep} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -181,6 +182,18 @@ mainScript.parentNode.childNodes.splice(mainScript.parentNode.childNodes.indexOf
 for (const [name, path] of [["Anton","games/jon-royale/vendor/LICENSE-anton"],["Permanent Marker","games/jon-royale/vendor/LICENSE-permanent-marker"],["Three.js","games/jb-pool/vendor/LICENSE-three"],["Barlow","games/jb-pool/vendor/LICENSE-barlow"],["chess.js","games/chess/vendor/LICENSE"],["fflate","node_modules/fflate/LICENSE"]]) {
   const license = await readFile(resolve(root,path),"utf8");
   append(body,fragment("<!-- Bundled " + name + " license\n" + license + "-->"));
+}
+// Both game frames read the same recordings. Keep them out of the startup decompression path.
+for (const {id, path} of radioTracks) {
+  const mp3 = await readFile(resolve(root,"games",path));
+  const song = fragment('<script type="audio/mpeg" id="radio-' + id + '"></script>');
+  append(song,{nodeName:"#text", value:"data:audio/mpeg;base64," + mp3.toString("base64")});
+  append(body,song);
+}
+for (const cover of new Set(radioTracks.map(t=>t.cover))) {
+  const art = fragment('<script type="application/octet-stream" id="art-' + cover + '"></script>');
+  append(art,{nodeName:"#text", value:await imageData(resolve(root,"games/radio/art",cover))});
+  append(body,art);
 }
 const html = serialize(doc) + "\n";
 

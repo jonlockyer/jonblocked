@@ -1,7 +1,7 @@
-import * as T from "../jb-pool/vendor/three.mjs";
-import { mesh, group, solid, paint, plane, parts } from "./models.mjs";
-import { PI, TAU, random } from "./match.mjs";
-import { parks } from "./career.mjs";
+import * as T from "../jb-pool/vendor/three.mjs?v=crew50";
+import { mesh, group, solid, paint, plane, parts } from "./models.mjs?v=crew50";
+import { PI, TAU, random, radius } from "./match.mjs?v=crew50";
+import { parks } from "./career.mjs?v=crew50";
 
 function shore(theme, random) {
   return paint(1024, 1024, (c, w) => {
@@ -131,7 +131,7 @@ export function environment(scene, m) {
   water.repeat.set(6, 6);
   const sea = plane(scene, water, 230, 230, 0, -0.44, 0, false);
   sea.rotation.x = -PI / 2;
-  const sand = plane(scene, shore(theme, rng), 80, 80, 0, 0, 0);
+  const sand = plane(scene, shore(theme, rng), 2 * radius + 8, 2 * radius + 8, 0, 0, 0);
   sand.rotation.x = -PI / 2;
   sand.material.alphaTest = 0.5;
   sand.material.transparent = false;
@@ -152,7 +152,7 @@ export function environment(scene, m) {
   parts(scene, (box, ball, bar) => {
     for (let i = 0; i < 42; i++) {
       const a = (i * TAU) / 42,
-        d = 45 + rng() * 10,
+        d = radius + 9 + rng() * 10,
         x = Math.sin(a) * d,
         z = Math.cos(a) * d;
       ball("#505174", x, -0.5, z, 1 + rng() * 3, rng() * 3, 2.7);
@@ -220,7 +220,7 @@ export function environment(scene, m) {
   const ships = [];
   for (let i = 0; i < 6; i++) {
     const a = (i * TAU) / 6;
-    const boat = group(back, Math.sin(a) * 55, 0, Math.cos(a) * 55);
+    const boat = group(back, Math.sin(a) * (radius + 19), 0, Math.cos(a) * (radius + 19));
     boat.rotation.y = a + 0.32;
     parts(boat, (box, ball, bar) => {
       box("#522636", 0, 0.12, 0, 10, 2.25, 3.8);

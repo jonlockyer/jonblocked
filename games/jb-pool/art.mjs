@@ -1,4 +1,4 @@
-import {aimGuide, pockets, radius} from "./engine.mjs?v=club1";
+import {aimGuide, pockets, radius} from "./engine.mjs?v=club2";
 
 export const finishes=[
   {name:"Midnight Club",felt:"#1477bd",glow:"#4ae4ff",hue:0},
@@ -106,11 +106,11 @@ export function guide(c,state,withCue=false){
 // A light, rotated overhead renderer for devices without hardware WebGL2.
 export function overhead(canvas){
   const ctx=canvas.getContext("2d");
-  let surface,skin,w,h,portrait,scale,cy;
+  let surface,skin,roomColor,w,h,portrait,scale,cy;
   function draw(state){
     const {settings,balls,hand}=state;
-    if(skin!==settings.table){
-      skin=settings.table;surface=felt(finishes[skin]);
+    if(skin!==finishes[settings.table]){
+      skin=finishes[settings.table];surface=felt(skin);roomColor=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
     }
     w=canvas.clientWidth;h=canvas.clientHeight;
     if(canvas.width!==w*2||canvas.height!==h*2){canvas.width=w*2;canvas.height=h*2;}
@@ -118,13 +118,13 @@ export function overhead(canvas){
     portrait=room.vertical;cy=room.cy;
     scale=.97*Math.min(w/(portrait?480:900),room.h/(portrait?900:480));
     ctx.setTransform(2,0,0,2,0,0);
-    ctx.fillStyle="#061329";ctx.fillRect(0,0,w,h);ctx.translate(w/2,cy);
+    ctx.fillStyle=roomColor;ctx.fillRect(0,0,w,h);ctx.translate(w/2,cy);
     ctx.scale(scale,scale);if(portrait)ctx.rotate(-Math.PI/2);
     ctx.translate(-450,-240);
     ctx.save();ctx.beginPath();ctx.roundRect(0,0,900,480,34);ctx.clip();
     ctx.drawImage(surface,0,0,900,480);
     ctx.lineWidth=43;ctx.strokeStyle="#141d31";ctx.strokeRect(5,5,890,470);
-    ctx.strokeStyle=finishes[skin].glow;ctx.lineWidth=2;ctx.strokeRect(7,7,886,466);
+    ctx.strokeStyle=skin.glow;ctx.lineWidth=2;ctx.strokeRect(7,7,886,466);
     for(const p of pockets)circle(ctx,p.x,p.y,p.r,"#020613");
     guide(ctx,state,true);ctx.restore();
     for(const b of balls){

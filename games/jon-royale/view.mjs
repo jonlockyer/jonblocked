@@ -1,12 +1,14 @@
-import * as T from "../jb-pool/vendor/three.mjs";
-import { pirate, solid, parts, group, plane, mesh, paint, V } from "./models.mjs";
-import { parks, trails } from "./career.mjs";
-import { environment } from "./park.mjs";
-import { PI, TAU, scaleFor, reachFor } from "./match.mjs";
+import { podium } from "./finale.mjs";
+import * as T from "../jb-pool/vendor/three.mjs?v=crew50";
+import { pirate, solid, parts, group, plane, mesh, paint, V } from "./models.mjs?v=crew50";
+import { parks, trails } from "./career.mjs?v=crew50";
+import { environment } from "./park.mjs?v=crew50";
+import { PI, TAU, scaleFor, reachFor } from "./match.mjs?v=crew50";
 
 function clear(root) {
   const seen = new Set();
   root.traverse((obj) => {
+    if (obj.isInstancedMesh) obj.dispose();
     for (const r of [obj.geometry, obj.material, obj.material?.map]) {
       if (r && !seen.has(r)) {
         r.dispose();
@@ -40,8 +42,8 @@ function ring(parent, color, size, y, opacity = 1) {
   return r;
 }
 function pickup(parent, type) {
-  const p = group(parent);
-  parts(p, (box, ball, bar) => {
+  const p = new T.Group();
+  const shape = parts(p, (box, ball, bar) => {
     if (type === "bolt") {
       bar("#e27418", 0, 0, 0, 0.37, 0.15, 0.37, PI / 2);
       bar("#ffcf22", 0, 0, 0, 0.33, 0.18, 0.33, PI / 2);
@@ -55,7 +57,11 @@ function pickup(parent, type) {
       bar("#9ef6fe", 0, 0, 0, 0.51, 0.081, 0.51, 0, 0, 0.4);
     }
   });
-  return p;
+  // One draw call per item type. Capacity covers every spawn, chest and KO drop.
+  const batch = new T.InstancedMesh(shape.geometry, shape.material, 1200);
+  batch.frustumCulled = false;
+  parent.add(batch);
+  return batch;
 }
 function model(scene, p) {
   const unit = group(scene),
@@ -80,7 +86,7 @@ function model(scene, p) {
   slash.position.y = 1;
   return { unit, actor, charge, wave, mark, shield, slash };
 }
-function size(renderer, canvas, q) {
+function size(renderer, canvas, q, factor) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   const d = Math.min(
@@ -91,7 +97,8 @@ function size(renderer, canvas, q) {
         ? Math.min(1.28, devicePixelRatio)
         : Math.min(2, Math.max(1.5, devicePixelRatio)),
   );
-  renderer.setPixelRatio(d);
+  // Keep small phone viewports legible even when the GPU is under load.
+  renderer.setPixelRatio(Math.min(d, Math.max(d * factor, 288 / Math.min(w, h))));
   renderer.setSize(w, h, false);
 }
 export function createView(canvas, overlay) {
@@ -99,13 +106,26 @@ export function createView(canvas, overlay) {
   if (!gl) return null;
   const renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true });
   const ctx = overlay.getContext("2d");
+  let accent;
+  function palette() {
+    accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    if (units[0]) {
+      units[0].mark.material.color.set(accent);
+      units[0].charge.material.color.set(accent);
+    }
+  }
+  window.addEventListener("storage", palette);
   const camera = new T.PerspectiveCamera(49, 1, 0.2, 155),
     world = new T.Scene();
   const pos = new V(),
     look = new V(),
     effects = [],
-    streaks = [],
-    loot = new Map();
+    trailsByPlayer = [[], []],
+    stamp = new T.Group();
+  let resolution = 1,
+    slow = 0,
+    fast = 0,
+    lastQuality;
   let units = [],
     ground,
     quality,
@@ -119,9 +139,8 @@ export function createView(canvas, overlay) {
     clear(world);
     world.background?.dispose?.();
     world.background = null;
-    for (const obj of loot.values()) obj.removeFromParent();
-    loot.clear();
-    effects.length = streaks.length = 0;
+    slow = fast = 0;
+    effects.length = trailsByPlayer[0].length = trailsByPlayer[1].length = 0;
     shake = 0;
     w = 0;
     units = [];
@@ -143,24 +162,40 @@ export function createView(canvas, overlay) {
     });
     units = m.players.map((p) => {
       const u = model(world, p);
+      if (p.id && p.human) u.mark.material.color.set("#56eaff");
       u.shadow = plane(world, shade, 2.35, 3.6, 0, 0.047, 0);
       u.shadow.rotation.x = -PI / 2;
       return u;
     });
-    templates = Object.fromEntries(
-      ["bolt", "heal", "guard"].map((type) => {
-        const template = pickup(world, type);
-        template.visible = false;
-        return [type, template];
-      }),
-    );
+    palette();
+    templates = ["bolt", "heal", "guard"].map((type) => pickup(world, type));
   }
-  function resize(q) {
+  // Lower pixel cost in sustained slow frames, without ever changing the simulation.
+  function resize(q, dt = 0) {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    if (lastQuality !== q) {
+      resolution = 1;
+      lastQuality = q;
+      slow = fast = 0;
+    }
+    if (dt > 0) {
+      slow = dt > 0.032 ? slow + 1 : Math.max(0, slow - 1);
+      fast = dt < 0.02 ? fast + 1 : 0;
+      if (slow >= 16 && resolution > 0.61) {
+        resolution = Math.max(0.6, resolution - 0.15);
+        slow = 0;
+        w = 0;
+      } else if (fast >= 240 && resolution < 1) {
+        resolution = Math.min(1, resolution + 0.1);
+        fast = 0;
+        w = 0;
+      }
+    }
     if (canvas.clientWidth === w && canvas.clientHeight === h && quality === q) return;
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     quality = q;
-    size(renderer, canvas, q);
+    size(renderer, canvas, q, resolution);
     const d = Math.min(1.5, devicePixelRatio);
     overlay.width = Math.round(w * d);
     overlay.height = Math.round(h * d);
@@ -168,7 +203,7 @@ export function createView(canvas, overlay) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
-  function project(x, y, z) {
+  function project(x, y, z, w, h) {
     pos.set(x, y, z).project(camera);
     return [((1 + pos.x) * w) / 2, ((1 - pos.y) * h) / 2, pos.z < 1 && pos.z > 0];
   }
@@ -198,6 +233,7 @@ export function createView(canvas, overlay) {
                     ? "+" + e.amount
                     : "";
     if (!e.id && e.type === "hit" && motion) shake = 0.165;
+    if (e.id && !m.split && !units[e.id].unit.visible) return;
     if (!motion || (e.id && e.type !== "hit" && e.type !== "out") || e.type === "level") return;
     if (e.type === "bolt") {
       const previous = effects.find((f) => f.type === "bolt");
@@ -212,14 +248,43 @@ export function createView(canvas, overlay) {
     }
     if (text || e.type === "out") effects.push({ ...e, text, life: 0.72 });
   }
-  function render(dt, prefs, motion, opening = 0) {
-    resize(prefs.quality);
-    const hero = m.players[0],
-      t = m.elapsed,
+  function render(dt, prefs, motion, opening = 0, replay = null) {
+    resize(prefs.quality, dt);
+    const split = m.split && !replay;
+    const stacked = split && w < h;
+    const width = split && !stacked ? w / 2 : w,
+      height = stacked ? h / 2 : h;
+    ctx.clearRect(0, 0, w, h);
+    renderer.setScissorTest(split);
+    shake = Math.max(0, shake - dt);
+    ground(motion ? m.elapsed : 0, m.ring, quality);
+    for (let i = 0; i < (split ? 2 : 1); i++) {
+      const left = stacked ? 0 : i * width,
+        top = stacked ? i * height : 0;
+      renderer.setViewport(left, h - height - top, width, height);
+      renderer.setScissor(left, h - height - top, width, height);
+      ctx.save();
+      ctx.translate(left, top);
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.clip();
+      const player = m.players[i ? 15 : 0];
+      const focus = replay ? m.players[replay.killer] : split && !player.alive ? m.players[i ? 0 : 15] : player;
+      if (!player.alive) trailsByPlayer[i].length = 0;
+      drawView(focus, width, height, trailsByPlayer[i], prefs, motion, opening, replay);
+      ctx.restore();
+    }
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
+    for (let i = effects.length - 1; i >= 0; i--) if ((effects[i].life -= dt) <= 0) effects.splice(i, 1);
+  }
+  function drawView(hero, w, h, streaks, prefs, motion, opening, replay) {
+    camera.aspect = w / h;
+    const t = m.elapsed,
       vertical = w / h < 0.95;
     const zoom = vertical ? Math.min(1.55, 0.93 / (w / h)) : 1;
     const pull = 1 + hero.move * 0.03 + (scaleFor(hero) - 1) * 0.34;
-    shake = Math.max(0, shake - dt);
+
     const intro = motion ? Math.max(0, (opening - 1.25) / 1.4) ** 2 : 0;
     camera.fov = (vertical ? 54 : 53) + intro * 7;
     camera.position.set(
@@ -228,35 +293,53 @@ export function createView(canvas, overlay) {
       hero.z + (vertical ? 10.35 : 10.1) * zoom * pull * (1 - 0.45 * intro),
     );
     look.set(hero.x, 1.1 + hero.y * 0.26 + 1.2 * intro, hero.z - (vertical ? 0.7 : 1.22) * (1 - intro));
+    if (replay) {
+      const victim = m.players[replay.focus];
+      const dx = victim.x - hero.x,
+        dz = victim.z - hero.z;
+      const distance = Math.hypot(dx, dz);
+      const turn = distance < 0.01 ? 0 : Math.atan2(dx, dz) + 0.35;
+      const offset = (vertical ? 10 : 8) + Math.min(9, distance * 0.3) - 2 * replay.pct;
+      camera.position.set(hero.x - Math.sin(turn) * offset, 7 + distance * 0.27, hero.z - Math.cos(turn) * offset);
+      look.set(hero.x + dx * 0.54, 1.25, hero.z + dz * 0.54);
+      camera.fov = 55;
+    }
     camera.updateProjectionMatrix();
     camera.lookAt(look);
     camera.updateMatrixWorld();
-    ground(motion ? t : 0, m.ring, quality);
-    const items = new Set(m.items);
-    for (const [b, obj] of loot)
-      if (!items.has(b)) {
-        obj.removeFromParent();
-        loot.delete(b);
-      }
+
+    // Cull before pose calculations and matrix uploads. Keep a margin for sweeping blades.
+    const visible = (b, pad) => {
+      pos.set(b.x, 1, b.z).project(camera);
+      return pos.z < 1 && pos.z > 0 && Math.abs(pos.x) < 1 + pad && Math.abs(pos.y) < 1 + pad;
+    };
+    for (const batch of templates) batch.count = 0;
     for (const b of m.items) {
-      let obj = loot.get(b);
-      if (!obj) {
-        obj = templates[b.type].clone();
-        world.add(obj);
-        loot.set(b, obj);
+      if (!visible(b, 0.16)) continue;
+      const batch = templates[b.type === "bolt" ? 0 : b.type === "heal" ? 1 : 2];
+      stamp.position.set(b.x, motion ? 0.74 + Math.sin(b.phase + t * 3) * 0.11 : 0.76, b.z);
+      stamp.rotation.set(-0.57, motion ? t * 1.9 + b.phase : 0.36, 0);
+      stamp.updateMatrix();
+      batch.setMatrixAt(batch.count++, stamp.matrix);
+    }
+    for (const batch of templates) {
+      batch.visible = !!batch.count;
+      if (batch.visible) {
+        batch.instanceMatrix.clearUpdateRanges();
+        batch.instanceMatrix.addUpdateRange(0, batch.count * 16);
+        batch.instanceMatrix.needsUpdate = true;
       }
-      obj.visible = Math.abs(b.x - hero.x) < (vertical ? 15 : 29) && b.z - hero.z < 10;
-      if (!obj.visible) continue;
-      obj.position.set(b.x, motion ? 0.74 + Math.sin(b.phase + t * 3) * 0.11 : 0.76, b.z);
-      obj.rotation.y = motion ? t * 1.9 + b.phase : 0.36;
-      obj.rotation.x = -0.57;
     }
     for (const p of m.players) {
       const { unit, actor, charge, wave, shield, slash, shadow } = units[p.id];
       const fade = p.alive ? 1 : Math.max(0, 1 - (t - p.drop) * 3.2);
-      unit.visible = !!fade;
+      if (!fade || (p !== hero && !visible(p, p.attack || p.hold ? 1.15 : 0.47))) {
+        unit.visible = shadow.visible = false;
+        continue;
+      }
+      unit.visible = true;
       shadow.visible = !!fade && quality !== "Low";
-      if (!fade) continue;
+
       unit.position.set(p.x, p.y, p.z);
       unit.scale.setScalar(fade);
       shadow.position.set(p.x + 0.26, p.y + 0.048, p.z + 0.47);
@@ -278,33 +361,46 @@ export function createView(canvas, overlay) {
         slash.material.opacity = pct * 0.94;
         wave.scale.setScalar(r);
         wave.material.opacity = pct;
-        slash.material.color.set(p.id ? "#ff5c51" : p.kind === "heavy" ? "#54fcff" : "#f6ff25");
+        slash.material.color.set(p.id ? "#ff5c51" : p.kind === "heavy" ? "#54fcff" : accent);
       }
       shield.visible = p.shield > 0;
-      if (!p.id && motion && p.move > 0.7) streaks.push({ x: p.x, y: p.y + 0.13, z: p.z, t });
+      if (!replay && p === hero && p.human && motion && p.move > 0.7)
+        streaks.push({ x: p.x, y: p.y + 0.13, z: p.z, t });
     }
     renderer.render(world, camera);
-    ctx.clearRect(0, 0, w, h);
+
     ctx.textAlign = "center";
     ctx.lineJoin = "round";
     while (streaks.length && streaks[0].t < t - 0.27) streaks.shift();
     if (motion && streaks.length > 1) {
       ctx.beginPath();
       for (const s of streaks) {
-        const [x, y] = project(s.x, s.y, s.z);
+        const [x, y] = project(s.x, s.y, s.z, w, h);
         ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = trails[prefs.trail][1];
+      const [, start, end] = trails[prefs.trail];
+      if (end) {
+        const first = streaks[0],
+          last = streaks.at(-1);
+        const gradient = ctx.createLinearGradient(
+          ...project(first.x, first.y, first.z, w, h).slice(0, 2),
+          ...project(last.x, last.y, last.z, w, h).slice(0, 2),
+        );
+        gradient.addColorStop(0, start);
+        gradient.addColorStop(1, end);
+        ctx.strokeStyle = gradient;
+      } else ctx.strokeStyle = start;
       ctx.lineWidth = hero.dash ? 9 : 3;
       ctx.globalAlpha = 0.7;
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
     for (const p of m.players) {
-      if (!p.alive) continue;
-      const [x, y, seen] = project(p.x, 3.74 * scaleFor(p) + p.y, p.z);
+      if (!p.alive || !units[p.id].unit.visible || (replay && p.id !== replay.focus && p.id !== replay.killer))
+        continue;
+      const [x, y, seen] = project(p.x, 3.74 * scaleFor(p) + p.y, p.z, w, h);
       if (!seen || x < -40 || x > w + 40 || y < 0 || y > h + 28) continue;
-      const color = p.id ? "#ff5c4e" : "#e8ff28";
+      const color = p.human ? (p.id ? "#56eaff" : accent) : "#ff5c4e";
       label(
         p.name.toUpperCase(),
         x,
@@ -323,12 +419,8 @@ export function createView(canvas, overlay) {
     }
     for (let i = effects.length - 1; i >= 0; i--) {
       const e = effects[i];
-      e.life -= dt;
-      if (e.life <= 0) {
-        effects.splice(i, 1);
-        continue;
-      }
-      const [x, y] = project(e.x, e.y + 1.94, e.z),
+
+      const [x, y] = project(e.x, e.y + 1.94, e.z, w, h),
         pct = 1 - e.life / 0.72;
       ctx.globalAlpha = Math.min(1, e.life * 4);
       const color = e.type === "hit" ? "#ff7159" : e.type === "guard" ? "#5af6ff" : "#faff4b";
@@ -347,7 +439,18 @@ export function createView(canvas, overlay) {
       ctx.globalAlpha = 1;
     }
   }
-  return { render, load, effect, reset };
+  function finale(won) {
+    const stage = podium(world, units[m.focus || 0].actor, won, accent);
+    return (t, prefs, motion) => {
+      resize(prefs.quality);
+      renderer.render(world, stage(t, w / h, motion));
+    };
+  }
+  function clearEffects() {
+    shake = 0;
+    effects.length = trailsByPlayer[0].length = trailsByPlayer[1].length = 0;
+  }
+  return { render, load, effect, reset, finale, clearEffects };
 }
 
 // The locker and arena use the same rig and materials.
@@ -399,6 +502,7 @@ export function showroom(canvas) {
     model = pirate(stage, prefs.skater, prefs.deck);
     mesh(stage, new T.CylinderGeometry(1.48, 1.55, 0.12, 48), solid("#18141d"), 0, -0.06, 0);
     ring(stage, trails[prefs.trail][1], 1.49, 0.01);
+    if (trails[prefs.trail][2]) ring(stage, trails[prefs.trail][2], 1.41, 0.02);
     showMotion = motion;
     angle = -0.55;
     tick = 0;

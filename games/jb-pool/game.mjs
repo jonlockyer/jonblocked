@@ -1,8 +1,8 @@
 import {$} from "../arcade-studio.mjs";
-import {active,drillAt,drillCount,finish,hit,limit,moving,place,plan,rack,rail,radius,simulate,spot,targets,validSpot} from "./engine.mjs?v=club1";
-import {ballColor} from "./art.mjs?v=club1";
-import {action,home,initMenu,panel,profile as prefs,reduced,save,settings,help,sound,title} from "./menu.mjs?v=club1";
-import {makeScene} from "./scene.mjs?v=club1";
+import {active,drillAt,drillCount,finish,hit,limit,moving,place,plan,rack,rail,radius,simulate,spot,targets,validSpot} from "./engine.mjs?v=club2";
+import {ballColor} from "./art.mjs?v=club2";
+import {action,home,initMenu,panel,profile as prefs,reduced,save,settings,help,sound,title} from "./menu.mjs?v=club2";
+import {makeScene} from "./scene.mjs?v=club2";
 
 const canvas=$("table"),sheet=$("sheet"),power=$("power"),status=text=>$("status").textContent=text;
 const views={table:"Table",top:"Overhead",cue:"Cue"};
@@ -363,4 +363,5 @@ function animate(now){
   });
 }
 initMenu(start);
+window.addEventListener("storage",()=>{dirty=true;});
 requestAnimationFrame(animate);

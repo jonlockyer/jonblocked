@@ -15,6 +15,12 @@ export const skaters = [
   ["Orchid", "#ffbdde", "#65315a", "bandanna"],
   ["Lagoon", "#60ffd2", "#205b68", "corsair"],
   ["Blackthorn", "#ff5b21", "#191c34", "admiral"],
+  ["Sundown", "#ffc457", "#86363a", "frontier"],
+  ["Seaglass", "#b5ffda", "#22766e", "diver"],
+  ["Starling", "#fee8a9", "#474299", "royal"],
+  ["Black Ice", "#7df4ff", "#1f2e54", "diver"],
+  ["Sun King", "#ff813f", "#421648", "royal"],
+  ["Deadwood", "#85ea78", "#453423", "frontier"],
 ];
 export const decks = [
   ["Cutlass", "#b4edff"],
@@ -29,6 +35,12 @@ export const decks = [
   ["Gold cleaver", "#ffca05"],
   ["Pearl spear", "#ffa5e1"],
   ["Iron mallet", "#adbacd"],
+  ["Reef anchor", "#5ae5cc"],
+  ["Sunburst mace", "#ffc332"],
+  ["Twin fang", "#ec6889"],
+  ["North Star", "#88aaff"],
+  ["Ghost anchor", "#e4ffaf"],
+  ["Eclipse mace", "#df83ff"],
 ];
 export const trails = [
   ["Chalk", "#fff9de"],
@@ -37,6 +49,10 @@ export const trails = [
   ["Spray", "#4cf3f3"],
   ["Riot", "#ff45ae"],
   ["Laser", "#9c68fc"],
+  ["Aurora", "#79ffd2", "#ab74ff"],
+  ["Wildfire", "#fff087", "#f64530"],
+  ["Moonwake", "#ffffff", "#4080ff"],
+  ["Cherry bomb", "#ff85b8", "#ff4c29"],
 ];
 export const items = { skater: skaters, deck: decks, trail: trails };
 export const parks = [
@@ -90,14 +106,16 @@ export function profile(old = {}) {
     const i = count(old?.[key]);
     p[key] = p.owned[key][i] ? i : 0;
   }
-  p.mode = old?.mode === "ranked" ? "ranked" : "casual";
+  p.mode = ["ranked", "split"].includes(old?.mode) ? old.mode : "casual";
+  p.killcam = old?.killcam !== false;
   p.park = count(old?.park) % parks.length;
   p.quality = ["Low", "High", "Ultra"].includes(old?.quality) ? old.quality : "High";
   p.sound = old?.sound !== false;
   p.motion = old?.motion !== false;
   p.music = old?.music !== false;
   p.volume = Number.isFinite(old?.volume) ? Math.max(0, Math.min(1, old.volume)) : 0.34;
-  p.track = count(old?.track) % 3;
+  p.track = count(old?.track);
+  p.genre = old?.genre;
   p.history = Array.isArray(old?.history)
     ? old.history.slice(0, 8).map((m) => ({
         place: count(m?.place),
@@ -122,6 +140,8 @@ export function rank(rp) {
   };
 }
 export function cost(kind, id) {
+  const extra = id - (kind === "trail" ? 6 : 12);
+  if (extra >= 0) return { level: [2, 5, 8, 12, 18, 25][extra], price: [75, 170, 300, 480, 710, 990][extra] };
   return { level: 1 + Math.floor(id * (kind === "trail" ? 3 : 1.6)), price: id * (kind === "trail" ? 95 : 55) };
 }
 export function equip(p, kind, id) {
@@ -136,7 +156,7 @@ export function equip(p, kind, id) {
   return true;
 }
 export function settle(p, match) {
-  if (match.settled || !match.place) return;
+  if (match.split || match.settled || !match.place) return;
   match.settled = true;
   const { place, ranked } = match,
     { kos, bolts, tricks, charged } = match.players[0];
@@ -149,7 +169,13 @@ export function settle(p, match) {
     return { ...loss, cash: 0, unlocked: [], previous };
   }
   const earned = badges.filter(([, s, n]) => p[s] < n);
-  const xp = 25 + (16 - place) * 7 + kos * 38 + Math.min(40, tricks * 5) + bolts * 2 + (place === 1 ? 180 : 0);
+  const xp =
+    25 +
+    (match.players.length - place) * 2 +
+    kos * 38 +
+    Math.min(40, tricks * 5) +
+    bolts * 2 +
+    (place === 1 ? 180 : 0);
   p.xp += xp;
   p.kos += kos;
   p.games++;
@@ -162,8 +188,20 @@ export function settle(p, match) {
   if (ranked) {
     p.ranked++;
     const placement =
-      place === 1 ? 94 : place <= 3 ? 56 : place <= 5 ? 32 : place <= 8 ? 11 : place <= 12 ? -8 : -19;
-    p.rp = Math.max(0, p.rp + placement + Math.min(45, kos * 9) - rank(p.rp).tier * 3);
+      place === 1
+        ? 94
+        : place <= 3
+          ? 56
+          : place <= 5
+            ? 32
+            : place <= 10
+              ? 18
+              : place <= 15
+                ? 6
+                : place <= 25
+                  ? -8
+                  : -19;
+    p.rp = Math.max(0, p.rp + placement + Math.min(36, kos * 6) - rank(p.rp).tier * 3);
     p.peak = Math.max(p.peak, p.rp);
   }
   const unlocked = earned.filter(([, s, n]) => p[s] >= n);

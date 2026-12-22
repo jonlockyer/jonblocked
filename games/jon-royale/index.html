@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Jon Royale · Jonblocked</title>
 <link rel="icon" type="image/png" href="../../jb-mark.png">
-<link rel="stylesheet" href="royale.css">
+<link rel="stylesheet" href="../site-game.css">
+<link rel="stylesheet" href="royale.css?v=crew50">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -59,7 +60,7 @@
     <button id="how"><svg><use href="#help"/></svg>How to play</button>
     <button id="rank"><b>01</b><span><strong>Rookie III</strong><small>0 / 200 XP</small><i class="meter"><i></i></i></span></button>
     <div id="player">
-      <button id="song" aria-label="Select music"><i class="disc"></i><span><strong>Don’t Count On Me</strong><small>Melodic In Fusion</small></span></button>
+      <button id="song" aria-label="Select music"><img class="disc" alt=""><span><strong>Don’t Count On Me</strong><small>Melodic In Fusion</small></span></button>
       <button id="audio" aria-label="Play music"><svg><use href="#plane"/></svg></button>
       <button id="skipSong" aria-label="Next song"><svg><use href="#skip"/></svg></button>
     </div>
@@ -70,9 +71,10 @@
     <div id="vignette"></div>
     <div id="top">
       <button id="pause" class="icon" aria-label="Pause"><svg><use href="#stop"/></svg></button>
-      <div class="stats"><span><b id="left">16</b> Left</span><span><b id="kos">0</b> KOs</span><span><svg><use href="#coin"/></svg><b id="bolts">0</b></span></div>
+      <div class="stats"><span><b id="left">50</b> Left</span><span><b id="kos">0</b> KOs</span><span><svg><use href="#coin"/></svg><b id="bolts">0</b></span></div>
     </div>
     <div id="feed"></div>
+    <div class="local-hud"><div><b id="local0"></b><span>WASD · Space · Left Shift</span></div><div><b id="local15"></b><span>Arrows · Enter · Right Shift</span></div></div>
     <div id="mapBox"><canvas id="radar" width="244" height="244" aria-label="Safe zone and nearby pirates"></canvas><span id="storm"></span></div>
     <div id="alert" role="status"></div><div id="tip"></div>
     <div id="meters">
@@ -94,12 +96,6 @@
   <div id="preview" hidden><canvas id="mannequin"></canvas><span id="caption"></span></div>
   <div id="content"></div>
 </dialog>
-<audio id="music" preload="none"></audio>
-<div hidden id="tracks">
-  <a data-dj-audio href="music/dont-count-on-me.mp3">Don't Count On Me</a>
-  <a data-dj-audio href="music/lose-control.mp3">Lose Control</a>
-  <a data-dj-audio href="music/behind-my-eyes.mp3">Behind My Eyes</a>
-</div>
-<script type="module" src="game.mjs"></script>
+<script type="module" src="game.mjs?v=crew50"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
+import {radio} from "../radio/player.mjs";
 import {$,studio} from "../studio/studio.mjs";
-import {drillAt,drillCount,limit} from "./engine.mjs?v=club1";
-import {cues,finishes} from "./art.mjs?v=club1";
+import {drillAt,drillCount,limit} from "./engine.mjs?v=club2";
+import {cues,finishes} from "./art.mjs?v=club2";
 
 export const ui=studio("jonblocked.jb-pool.v1");
 const old=ui.opened,levels=["club","pro","master"];
@@ -15,12 +16,19 @@ const choose=(values,n)=>values.includes(n)?n:values[0];
 const medals=Array.from({length:drillCount},(_,i)=>count(old.medals?.[i]));
 const wins=Object.fromEntries(levels.map(l=>[l,count(old.wins?.[l])]));
 const next=medals.indexOf(0);
-const defaultTable=new Map([["forest",1],["christmas",1],["amethyst",2]]).get(document.documentElement.dataset.theme)??0;
+let player;
+const autoTable=finishes.length;
+function updateTheme(){
+  const css=getComputedStyle(document.documentElement);
+  finishes[autoTable]={name:"Site theme",felt:css.getPropertyValue("--felt").trim(),glow:css.getPropertyValue("--accent").trim(),hue:parseInt(css.getPropertyValue("--hue"))};
+}
+updateTheme();
 export const profile={
   medals,wins,mode:choose(Object.keys(modes),old.mode),difficulty:choose(levels,old.difficulty),
   drill:limit(count(old.drill),0,next<0?drillCount-1:next),
   xp:count(old.xp),pots:count(old.pots),best:count(old.best),racks:count(old.racks),
-  table:choose([defaultTable,0,1,2,3],old.table),cue:choose([0,1,2,3],old.cue),
+  table:old.syncTable===false?choose([autoTable,0,1,2,3],old.table):autoTable,syncTable:old.syncTable!==false,
+  music:old.music===true,track:old.track,genre:old.genre,volume:old.volume,cue:choose([0,1,2,3],old.cue),
   guide:choose(["full","short","off"],old.guide),quality:choose([1,2,0],old.quality),
   sound:old.sound!==false,shadows:old.shadows!==false,motion:old.motion!==false,
   camera:choose(["table","top","cue"],old.camera),
@@ -69,9 +77,9 @@ function refresh(){
   $("choice").textContent=mode==="ai"?title(difficulty)+" difficulty":(drill+1)+". "+drillAt(drill).name;
   $("audio").querySelector("use").setAttribute("href",profile.sound?"#speaker":"#mute");
   $("audio").setAttribute("aria-pressed",String(profile.sound));
-  $("venue").innerHTML="<small>Table 0"+(table+1)+"</small><strong>"+finishes[table].name+"</strong>";
+  $("venue").innerHTML=table===autoTable?"<small>Site theme</small><strong>"+title(document.documentElement.dataset.theme)+"</strong>":"<small>Table 0"+(table+1)+"</small><strong>"+finishes[table].name+"</strong>";
   $("hero").style.filter=table?"hue-rotate("+finishes[table].hue+"deg)":"";
-  document.documentElement.style.setProperty("--ice",finishes[table].glow);
+
   document.documentElement.toggleAttribute("data-studio-reduced",reduced());
   $("level").textContent=1+Math.floor(xp/250);
   $("rank").textContent=["Rookie","Regular","Ace","Pro","Master","Legend"][Math.min(5,Math.floor(xp/750))];
@@ -79,6 +87,7 @@ function refresh(){
   $("progress").style.width=xp%250/2.5+"%";
 }
 function select(key,value){
+  if(key==="table")profile.syncTable=value===autoTable;
   profile[key]=value;save();refresh();sound(620,.032,.08);
 }
 function modesPanel(){
@@ -131,6 +140,7 @@ export function settings(back,flat=false){
   }
   option("Aim guide","guide",{full:"Full",short:"First contact",off:"Off"});
   option("Sound effects","sound");
+  action("Radio & music volume",()=>player.open(()=>settings(back,flat)));
   option("Motion effects","motion");
   if(ui.theme.reduced)$("set-motion").disabled=true;
   content.insertAdjacentHTML("beforeend","<p>"+(ui.theme.reduced?"Motion is reduced by your device or Jonblocked settings. ":"")+(flat?"":"Ultra adds finer reflections and higher resolution. Performance reduces detail to keep shots smooth.")+"</p>");
@@ -150,15 +160,16 @@ export function help(back){
     <p>Left and right aim. Hold Shift for fine aim. Up and down adjust power. When placing the cue ball, arrows move it. Space places or shoots. C changes views and Esc pauses.</p>`,back);
 }
 export function initMenu(start){
+  player=radio({prefs:profile,save,panel,trigger:$("radio")});
   $("mode").onclick=modesPanel;$("variant").onclick=variants;
-  $("start").onclick=()=>{sound(380);start();};
+  $("start").onclick=()=>{sound(380);player.play();start();};
   $("help").onclick=()=>help();$("settings").onclick=()=>settings();
   $("locker").onclick=$("venue").onclick=locker;
   $("career").onclick=$("profile").onclick=career;
   $("playTab").onclick=()=>$("start").focus();
   $("audio").onclick=()=>select("sound",!profile.sound);
-  $("prevTable").onclick=()=>select("table",(profile.table+3)%4);
-  $("nextTable").onclick=()=>select("table",(profile.table+1)%4);
+  $("prevTable").onclick=()=>select("table",(profile.table+finishes.length-1)%finishes.length);
+  $("nextTable").onclick=()=>select("table",(profile.table+1)%finishes.length);
   const full=document.querySelector(".fullscreen");
   if(!document.fullscreenEnabled)full.hidden=true;
   full.onclick=async()=>{
@@ -170,7 +181,7 @@ export function initMenu(start){
     mote.style.cssText="left:"+Math.random()*95+"%;animation-delay:-"+Math.random()*15+"s;animation-duration:"+(6+Math.random()*10)+"s";
     $("motes").append(mote);
   }
-  window.addEventListener("storage",refresh);
+  window.addEventListener("storage",e=>{if(!e.key||e.key==="jonblocked.preferences.v1"){updateTheme();refresh();}});
   refresh();
 }
 export function home(){

@@ -1,0 +1,37 @@
+const releases = {
+  StartSomewhereMelodicInFusion: ["Start Somewhere", "start-somewhere.jpg", 640],
+  SRS01805: ["Star Bound EP", "star-bound.png", 700],
+  tou253: ["Lost The Plot", "lost-the-plot.jpg", 250],
+  "jamendo-317052": ["On the Come Up", "on-the-come-up.jpg", 1600],
+  "jamendo-299554": ["The Statement", "the-statement.jpg", 600],
+  DeeperLoveByBenClock: ["Deeper Love", "deeper-love.jpg", 640],
+  GoodTimesByBenClock: ["Good Times", "good-times.jpg", 640],
+  be7awill: ["Will", "will.jpg", 640],
+};
+// Array order is part of the saved track selection. Keep the original three first.
+export const tracks = [
+  ["Don't Count On Me", "Melodic In Fusion", "Punk", 2004, "dont-count-on-me", "StartSomewhereMelodicInFusion"],
+  ["Lose Control", "Melodic In Fusion", "Punk", 2004, "lose-control", "StartSomewhereMelodicInFusion"],
+  ["Behind My Eyes", "Melodic In Fusion", "Punk", 2004, "behind-my-eyes", "StartSomewhereMelodicInFusion"],
+  ["Dungeon Raider", "All Systems Online", "Electronic", 2015, "dungeon-raider", "SRS01805", "4.0"],
+  ["Lost The Plot (Original Mix)", "Beat Doctor", "House", 2008, "lost-the-plot", "tou253"],
+  ["On the Come Up", "Wordsmith", "Rap", 2018, "on-the-come-up", "jamendo-317052"],
+  ["Deeper Love", "Ben Clock", "R&B", 2015, "deeper-love", "DeeperLoveByBenClock"],
+  ["Adventures in Dreamland", "All Systems Online", "Electronic", 2015, "dreamland", "SRS01805", "4.0"],
+  ["Will", "BE7A", "House", 2019, "will", "be7awill", "4.0"],
+  ["The Statement", "Wordsmith", "Rap", 2017, "the-statement", "jamendo-299554"],
+  ["Good Times", "Ben Clock", "R&B", 2013, "good-times", "GoodTimesByBenClock"],
+].map(([title, artist, genre, year, id, archive, license = "3.0"]) => ({
+  title,
+  artist,
+  genre,
+  year,
+  id,
+  album: releases[archive][0],
+  cover: releases[archive][1],
+  size: releases[archive][2],
+  path: (genre === "Punk" ? "jon-royale/music/" : "radio/") + id + ".mp3",
+  source: "https://archive.org/details/" + archive,
+  license: "https://creativecommons.org/licenses/by/" + license + "/",
+  attribution: "CC BY " + license,
+}));

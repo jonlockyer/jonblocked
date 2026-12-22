@@ -1,0 +1,190 @@
+/* The same accent, foreground and surfaces used by the site, including standalone games. */
+:root {
+  --bg: #130d12;
+  --panel: #211821;
+  --ink: #fff6fa;
+  --muted: #baabb6;
+  --accent: #ff96b8;
+  --glow: #4b1428;
+  --primary: #e84d70;
+  --felt: #923050;
+  --hue: 143deg;
+  --edge: color-mix(in srgb, var(--accent) 25%, transparent);
+  --glass: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--panel) 92%, var(--accent)),
+    color-mix(in srgb, var(--bg) 94%, transparent)
+  );
+  --overlay: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+:root[data-theme="ocean"] {
+  --bg: #061923;
+  --panel: #102c39;
+  --ink: #edfcff;
+  --muted: #a7cbd5;
+  --accent: #99ebfb;
+  --glow: #205770;
+  --primary: #147a93;
+  --felt: #116f8b;
+  --hue: -14deg;
+}
+:root[data-theme="forest"] {
+  --bg: #06230e;
+  --panel: #10391a;
+  --ink: #edffef;
+  --muted: #a7d5ae;
+  --accent: #99fba2;
+  --glow: #207034;
+  --primary: #149325;
+  --felt: #177243;
+  --hue: -78deg;
+}
+:root[data-theme="amethyst"] {
+  --bg: #130623;
+  --panel: #221039;
+  --ink: #f2edff;
+  --muted: #b6a7d5;
+  --accent: #b499fb;
+  --glow: #422070;
+  --primary: #3c1493;
+  --felt: #653da1;
+  --hue: 57deg;
+}
+:root[data-theme="christmas"] {
+  --bg: #071610;
+  --panel: #143426;
+  --ink: #fff6e9;
+  --muted: #d2decb;
+  --accent: #ffd788;
+  --glow: #63202c;
+  --primary: #b13c4b;
+  --felt: #12654e;
+  --hue: -54deg;
+}
+.station {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.station output {
+  color: var(--accent);
+  text-align: center;
+  font-size: 16px;
+}
+.station button {
+  min-height: 40px;
+  padding: 6px 10px;
+  background: #ffffff0a;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.station .channels,
+.radio-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.station .channels button {
+  font-size: 14px;
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 7px;
+}
+#content .station .radio-toggle,
+#content .station .channels [aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--accent);
+  flex: 1;
+}
+.station .radio-actions button:not(.radio-toggle) {
+  font-size: 10px;
+  width: 20%;
+  color: var(--accent);
+}
+.station .track-list {
+  display: grid;
+  gap: 6px;
+}
+.station [data-song] {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px;
+  gap: 10px;
+}
+.station [data-song] span {
+  flex: 1;
+}
+.station [data-song][aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.station [data-song] small {
+  font:
+    700 13px Barlow,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.station .radio-actions button:first-child svg {
+  transform: rotate(180deg);
+}
+.station [data-song] i {
+  width: 16px;
+  display: grid;
+  place-items: center;
+}
+.station [data-song] i::after {
+  content: "";
+  border: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  border-right: 0;
+}
+.station [data-song].playing i::after {
+  height: 13px;
+  width: 4px;
+  border: 0;
+  border-inline: 4px solid currentColor;
+}
+.station [data-song] b,
+.station [data-song] i,
+.station summary {
+  color: var(--accent);
+  font-size: 13px;
+}
+.station summary {
+  cursor: pointer;
+  padding: 9px 0;
+}
+.station details p {
+  padding: 4px 0;
+}
+.station details a {
+  display: inline;
+  text-decoration: underline;
+  color: var(--accent);
+}
+.station input {
+  accent-color: var(--accent);
+  width: 50%;
+}
+
+.station [data-song] img {
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  box-shadow: 0 1px 5px #0006;
+}
+.station [data-song] i {
+  order: 1;
+}
+@media (max-width: 435px) {
+  .station [data-song] b {
+    display: none;
+  }
+  .station [data-song] img {
+    width: 34px;
+    height: 34px;
+  }
+}

@@ -1,4 +1,5 @@
-import { showroom } from "./view.mjs";
+import { radio } from "../radio/player.mjs";
+import { showroom } from "./view.mjs?v=crew50";
 import { $, read, write, appearance } from "../arcade-studio.mjs";
 import {
   key,
@@ -13,13 +14,11 @@ import {
   rank,
   tiers,
   tierColors,
-} from "./career.mjs";
+} from "./career.mjs?v=crew50";
 
 const theme = appearance(),
   sheet = $("sheet"),
   content = $("content");
-const tracks = [...document.querySelectorAll("#tracks a")],
-  audio = $("music");
 export const prefs = profile(read(key, {}));
 export const motion = () => prefs.motion && !theme.reduced;
 const svg = (id) => '<svg><use href="#' + id + '"/></svg>';
@@ -58,6 +57,40 @@ function set(key, val) {
   prefs[key] = val;
   save();
 }
+// Eight pixel emblems, from a single chevron to the captain’s crown.
+const emblems = [
+  ["0000000", "0001000", "0012100", "0120210", "1200021", "0000000", "0000000"],
+  ["0001000", "0012100", "0120210", "1201021", "0012100", "0120210", "1200021"],
+  ["1000001", "0100010", "0010100", "0002000", "0110110", "1200021", "0100010"],
+  ["0001000", "0012100", "1112111", "0122210", "0012100", "0110110", "0100010"],
+  ["0002000", "0012100", "0122210", "1211121", "0121210", "0012100", "0001000"],
+  ["0011100", "0102010", "0011100", "1112111", "1012101", "0122210", "0011100"],
+  ["0011100", "0122210", "1201021", "1201021", "0122210", "0011100", "0020200"],
+  ["0002000", "1001001", "2101012", "1212121", "1121211", "0122210", "0111110"],
+];
+function insignia(tier) {
+  let pixels = "";
+  emblems[tier].forEach((row, y) =>
+    [...row].forEach((cell, x) => {
+      if (cell !== "0")
+        pixels +=
+          '<rect x="' +
+          (x + 3) +
+          '" y="' +
+          (y + 2) +
+          '" width="1" height="1" fill="' +
+          (cell === "1" ? "currentColor" : "white") +
+          '"/>';
+    }),
+  );
+  return (
+    '<svg class="rank-art" aria-hidden="true" viewBox="0 0 13 13" shape-rendering="crispEdges" style="color:' +
+    tierColors[tier] +
+    '"><path fill="#16152e" d="M1 0h11v9h-2v2H8v1H5v-1H3V9H1Z"/><path fill="currentColor" d="M0 0h13v1H0zM0 1h1v8h2v1H0zM12 1h1v9h-3V9h2zM3 10h2v1H3zm5 0h2v1H8zm-3 1h3v2H5z"/>' +
+    pixels +
+    "</svg>"
+  );
+}
 function sync() {
   document.documentElement.toggleAttribute("data-still", !motion());
   const lv = level(prefs.xp),
@@ -65,11 +98,12 @@ function sync() {
     total = threshold(lv + 1) - threshold(lv);
   const r = rank(prefs.rp);
   $("rank").innerHTML =
-    "<b>" +
-    String(lv).padStart(2, "0") +
-    "</b><span><strong>" +
+    insignia(r.tier) +
+    "<span><strong>" +
     r.name +
-    "</strong><small>" +
+    "</strong><small>Lv " +
+    lv +
+    " · " +
     xp +
     " / " +
     total +
@@ -77,82 +111,26 @@ function sync() {
     (xp / total) * 100 +
     '%"></i></i></span>';
   $("rank").title = "Level " + lv + " · " + prefs.rp + " RP";
-  $("modeName").textContent = prefs.mode === "casual" ? "Casual" : "Ranked";
+  $("modeName").textContent =
+    prefs.mode === "split" ? "Split screen" : prefs.mode === "casual" ? "Casual" : "Ranked";
   $("mode").querySelector("small").textContent =
-    prefs.mode === "casual" ? "Battle Royale" : r.name + " · " + prefs.rp + " RP";
+    prefs.mode === "split"
+      ? "2 players · 48 bots"
+      : prefs.mode === "casual"
+        ? "50 pirates"
+        : r.name + " · " + prefs.rp + " RP";
   $("mode")
     .querySelector("use")
-    .setAttribute("href", prefs.mode === "casual" ? "#skull" : "#trophy");
+    .setAttribute("href", prefs.mode === "ranked" ? "#trophy" : "#skull");
   $("park").querySelector("span").textContent = parks[prefs.park].name;
   $("lobby").dataset.park = prefs.park;
   $("wallet").querySelector("span").textContent = prefs.bank;
-  $("song").querySelector("strong").textContent = tracks[prefs.track].textContent;
-  audio.volume = prefs.volume;
 }
 export function save() {
   write(key, prefs);
   sync();
 }
-function audioState() {
-  $("audio")
-    .querySelector("use")
-    .setAttribute("href", audio.paused ? "#plane" : "#stop");
-  $("audio").setAttribute("aria-label", audio.paused ? "Play music" : "Pause music");
-  $("player").classList.toggle("playing", !audio.paused);
-}
-function playMusic() {
-  if (!prefs.music) return;
-  if (audio.dataset.id !== String(prefs.track)) {
-    audio.src = tracks[prefs.track].href;
-    audio.dataset.id = prefs.track;
-  }
-  audio.play().catch((e) => {
-    if (e.name !== "AbortError") $("song").querySelector("small").textContent = "Tap to retry audio";
-    audioState();
-  });
-}
-export function suspendSound() {
-  const wasPlaying = !audio.paused;
-  audio.pause();
-  return wasPlaying;
-}
-export function resumeSound() {
-  if (prefs.music) playMusic();
-}
-function selectTrack(n) {
-  prefs.music = true;
-  set("track", n);
-  playMusic();
-}
-function musicPanel(back) {
-  panel("Pirate radio", "<p>Melodic In Fusion · <i>Start Somewhere</i> (2004)</p>", back);
-  tracks.forEach((track, i) =>
-    item(
-      track.textContent,
-      i === prefs.track && !audio.paused ? "Now playing" : "Play track",
-      svg("plane"),
-      () => {
-        selectTrack(i);
-        musicPanel(back);
-      },
-      i === prefs.track,
-    ),
-  );
-  button(audio.paused ? "Play music" : "Pause music", () => {
-    if (audio.paused) {
-      set("music", true);
-      playMusic();
-    } else {
-      set("music", false);
-      audio.pause();
-    }
-    musicPanel(back);
-  });
-  content.insertAdjacentHTML(
-    "beforeend",
-    '<p>Full tracks from the <a href="https://archive.org/details/StartSomewhereMelodicInFusion" target="_blank" rel="noopener">Internet Archive</a>. Re-encoded as MP3 under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</p>',
-  );
-}
+let player;
 let context;
 export function tone(freq, vol = 0.065, duration = 0.135, type = "triangle") {
   if (!prefs.sound || !window.AudioContext) return;
@@ -207,7 +185,11 @@ function locker(kind = "skater") {
           ? "Unlocks at level " + fee.level
           : fee.price + " gold";
     const icon =
-      '<i class="swatch" style="background:' + color + '">' + (kind === "skater" ? svg("skull") : "") + "</i>";
+      '<i class="swatch" style="background:' +
+      (kind === "trail" && shirt ? "linear-gradient(125deg," + color + "," + shirt + ")" : color) +
+      '">' +
+      (kind === "skater" ? svg("skull") : "") +
+      "</i>";
     item(
       name,
       (style ? style + " · " : "") + info,
@@ -276,7 +258,7 @@ function career(tab = "Stats") {
     content.insertAdjacentHTML(
       "beforeend",
       stat("Level " + level(prefs.xp), prefs.xp + " XP") +
-        stat("Rank · " + r.name, prefs.rp + " RP") +
+        stat(insignia(r.tier) + "Rank · " + r.name, prefs.rp + " RP") +
         stat("Best rank", rank(prefs.peak).name) +
         stat("Best KOs in a match", prefs.best) +
         Object.entries(goals)
@@ -305,13 +287,19 @@ function career(tab = "Stats") {
     );
     content.insertAdjacentHTML(
       "beforeend",
-      "<p>Each division takes 100 RP. Placement and knockouts earn points. Early exits can cost points. Higher ranks bring faster reactions and more evasive bots.</p>",
+      "<p>Each division takes 100 RP. Earn placement points in the top 15 and up to 36 RP for KOs. Each higher tier costs another 3 RP per game. Early exits cost points. Higher ranks bring faster reactions and more evasive bots.</p>",
     );
     tiers.forEach((tier, i) =>
       content.insertAdjacentHTML(
         "beforeend",
         stat(
-          '<span style="color:' + tierColors[i] + '">' + tier + (r.tier === i ? " · You" : "") + "</span>",
+          insignia(i) +
+            '<span style="color:' +
+            tierColors[i] +
+            '">' +
+            tier +
+            (r.tier === i ? " · You" : "") +
+            "</span>",
           i * 300 + " RP",
         ),
       ),
@@ -333,7 +321,7 @@ function career(tab = "Stats") {
   }
 }
 function modes() {
-  panel("Battle Royale", "<p>16 pirates. One winner. All opponents are bots.</p>");
+  panel("Battle Royale", "<p>50 pirates. One winner. Solo modes pit you against 49 bots.</p>");
   item(
     "Casual",
     "Practice against the starter crew. Earn XP and gold.",
@@ -346,13 +334,30 @@ function modes() {
   );
   item(
     "Ranked",
-    rank(prefs.rp).name + " · " + prefs.rp + " RP. Climb eight ranks against smarter bots.",
+    rank(prefs.rp).name +
+      " · " +
+      prefs.rp +
+      " RP. Bots lead their attacks, dodge charges and rush you during cooldowns.",
     svg("trophy"),
     () => {
       set("mode", "ranked");
       sheet.close();
     },
     prefs.mode === "ranked",
+  );
+  item(
+    "Split screen",
+    "Two players and 48 bots. Shared keyboard. No career rewards.",
+    svg("hit"),
+    () => {
+      set("mode", "split");
+      sheet.close();
+    },
+    prefs.mode === "split",
+  );
+  content.insertAdjacentHTML(
+    "beforeend",
+    "<p>P1 moves with WASD, attacks with Space and dashes with left Shift. P2 uses the arrows, Enter and right Shift. Last pirate standing wins.</p>",
   );
   button("View rank ladder", () => career("Ranks"));
 }
@@ -379,6 +384,8 @@ export function help(back) {
     <p>Move with WASD, the arrow keys or the thumb pad. Stay inside the white ring. The red storm drains health.</p>
     <h3>Swing your weapon</h3>
     <p>Press Space, click or tap the sword to hit nearby rivals. Hold and release for a stronger, wider sweep. Dodge incoming attacks with Shift, right click or the double arrow.</p>
+    <h3>Split screen</h3>
+    <p>P1 uses WASD, Space and left Shift. P2 uses the arrows, Enter and right Shift. Outlast each other and 48 bots on one keyboard. The surviving player keeps fighting for first place.</p>
     <h3>Plunder the island</h3>
     <p>Gold dots on the map mark chests. Open one with two swings or one charged hit. You get three gold immediately. Race the other pirates to grab the rest.</p>
     <p>Collect coins and defeat rivals to grow bigger, gain health and reach farther. Red crosses heal. Blue orbs shield you for seven seconds.</p>
@@ -404,7 +411,7 @@ export function settings(back) {
       el.min = 0;
       el.max = 100;
       el.value = prefs.volume * 100;
-      el.oninput = () => set(k, el.value / 100);
+      el.oninput = () => player.volume(el.value / 100);
     } else {
       el.type = "checkbox";
       el.checked = prefs[k];
@@ -413,20 +420,18 @@ export function settings(back) {
         el.checked = false;
       }
       el.onchange = () => {
-        set(k, el.checked);
-        if (k === "music") {
-          if (el.checked) playMusic();
-          else audio.pause();
-        }
+        if (k === "music") player.setMusic(el.checked);
+        else set(k, el.checked);
       };
     }
   }
   option("Graphics", "quality");
   option("Motion effects", "motion");
   option("Sound effects", "sound");
+  option("Killcam", "killcam");
   option("Music", "music");
   option("Music volume", "volume");
-  button("Pirate radio & credits", () => musicPanel(() => settings(back)));
+  button("Radio & credits", () => player.open(() => settings(back)));
   content.insertAdjacentHTML(
     "beforeend",
     "<p>Low reduces resolution and hides the ships and shadows. Ultra increases resolution. Your progress saves in this browser.</p>",
@@ -435,11 +440,20 @@ export function settings(back) {
 }
 export function initMenu(start) {
   sync();
+  player = radio({
+    prefs,
+    save,
+    panel,
+    trigger: $("song"),
+    song: $("song"),
+    toggle: $("audio"),
+    skip: $("skipSong"),
+  });
   document.fonts.load("64px Marker");
   $("playTab").onclick = () => $("play").focus();
   $("play").onclick = () => {
     tone(375);
-    playMusic();
+    player.play();
     start();
   };
   $("how").onclick = () => help();
@@ -448,18 +462,6 @@ export function initMenu(start) {
   $("park").onclick = parkPicker;
   $("locker").onclick = $("wallet").onclick = () => locker();
   $("career").onclick = $("rank").onclick = () => career();
-  $("song").onclick = () => musicPanel();
-  $("audio").onclick = () => {
-    if (audio.paused) {
-      set("music", true);
-      playMusic();
-    } else {
-      set("music", false);
-      audio.pause();
-    }
-  };
-  audio.onplay = audio.onpause = audioState;
-  $("skipSong").onclick = audio.onended = () => selectTrack((prefs.track + 1) % tracks.length);
   if (!document.fullscreenEnabled) $("full").hidden = true;
   $("full").onclick = async () => {
     try {

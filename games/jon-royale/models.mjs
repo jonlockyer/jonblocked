@@ -1,6 +1,6 @@
-import * as T from "../jb-pool/vendor/three.mjs";
-import { decks, skaters } from "./career.mjs";
-import { PI, TAU } from "./match.mjs";
+import * as T from "../jb-pool/vendor/three.mjs?v=crew50";
+import { decks, skaters } from "./career.mjs?v=crew50";
+import { PI, TAU } from "./match.mjs?v=crew50";
 export const V = T.Vector3;
 export const solid = (color, options = {}) => new T.MeshBasicMaterial({ color, ...options });
 export const paint = (w, h, draw) => {
@@ -96,6 +96,40 @@ function weapon(parent, id) {
       bar(gold, 0, -0.19, 0, 0.105, 0.12, 0.105);
       bar(gold, 0, 0.25, 0, 0.094, 0.1, 0.094);
       const edge = (x, y, w, h, c = color, r = 0) => box(c, x, y, 0, w, h, 0.105, 0, 0, r);
+      if (id >= 12) {
+        bar(wood, 0, 1, 0, 0.07, 1.1, 0.07);
+        edge(0, 0.53, 0.24, 0.14, gold);
+        switch ((id - 12) % 4) {
+          case 0:
+            edge(0, 1.28, 0.17, 1.32);
+            edge(0, 1.28, 0.81, 0.16);
+            for (const side of [-1, 1]) {
+              edge(side * 0.29, 1.65, 0.18, 0.79, color, -side * 0.92);
+              edge(side * 0.59, 1.43, 0.27, 0.27, cream, PI / 4);
+            }
+            break;
+          case 1:
+            ball(color, 0, 1.45, 0, 0.48, 0.48, 0.41);
+            for (let i = 0; i < 9; i++) {
+              const a = (i * TAU) / 9;
+              edge(Math.sin(a) * 0.54, 1.45 + Math.cos(a) * 0.54, 0.17, 0.33, cream, -a);
+            }
+            box(gold, 0, 1.45, 0.4, 0.22, 0.22, 0.07, 0, 0, PI / 4);
+            break;
+          case 2:
+            edge(0, 0.78, 0.83, 0.18, gold);
+            for (const side of [-1, 1]) {
+              edge(side * 0.24, 1.28, 0.22, 1);
+              edge(side * 0.18, 1.88, 0.23, 0.39, cream, side * 0.45);
+            }
+            break;
+          case 3:
+            for (let i = 0; i < 4; i++) edge(0, 1.43, 0.19, i % 2 ? 0.88 : 1.34, color, (i * PI) / 4);
+            box(cream, 0, 1.43, 0.08, 0.4, 0.4, 0.14, 0, 0, PI / 4);
+            break;
+        }
+        return;
+      }
       switch (id % 4) {
         case 0:
           edge(0, 0.29, 0.64, 0.11, gold);
@@ -180,7 +214,22 @@ export function pirate(parent, index, blade) {
       box(ink, 0.37, 0.436, 0.495, 0.3, 0.075, 0.055, 0, 0, 0.58);
       box(accent, 0, 0.596, 0, 1.115, 0.221, 1.025);
       for (const i of [-1, 1]) box(accent, 0.57, 0.53, -0.61, 0.53, 0.13, 0.19, 0.32, 0.39 + i * 0.4, 0.35 * i);
-      if (style === "captain" || style === "admiral") {
+      if (style === "royal") {
+        box(gold, 0, 0.82, 0, 1.22, 0.28, 1.04);
+        for (let i = -2; i <= 2; i++) box(gold, i * 0.25, 1, 0, 0.18, i % 2 ? 0.31 : 0.57, 0.99);
+        box(accent, 0, 0.91, 0.54, 0.22, 0.22, 0.1, 0, 0, PI / 4);
+      } else if (style === "diver") {
+        box(gold, 0, 0.87, 0, 1.24, 0.44, 1.05);
+        box(coat, 0, 0.27, 0.53, 1.26, 0.49, 0.19);
+        for (const side of [-1, 1]) box(accent, side * 0.29, 0.28, 0.65, 0.48, 0.3, 0.09);
+        for (const side of [-1, 1]) bar(gold, side * 0.65, 0.52, 0, 0.11, 0.64, 0.11);
+        bar(accent, 0, 1.16, 0, 0.19, 0.22, 0.19);
+      } else if (style === "frontier") {
+        box(coat, 0, 0.79, 0, 1.97, 0.17, 1.54);
+        box(coat, 0, 1.11, 0, 1.05, 0.59, 0.95);
+        box(accent, 0, 0.98, 0, 1.08, 0.21, 1);
+        box(gold, 0, 0.97, 0.54, 0.2, 0.2, 0.08, 0, 0, PI / 4);
+      } else if (style === "captain" || style === "admiral") {
         const hat = style === "admiral" ? coat : ink;
         box(hat, 0, 0.96, -0.01, 1.1, 0.65, 1);
         box(hat, 0, 1.255, -0.01, 0.82, 0.17, 0.95);
@@ -262,5 +311,38 @@ export function pirate(parent, index, blade) {
     legs[0].rotation.x = stride * 0.81;
     legs[1].rotation.x = -stride * 0.81;
   }
-  return { root, pose };
+  function finale(t, won) {
+    const beat = t * TAU * 1.04;
+    if (won) {
+      const kick = Math.sin(beat),
+        bounce = Math.abs(kick);
+      const spin = Math.min(1, Math.max(0, (t - 1.88) / 0.68));
+      const hop = Math.sin(spin * PI);
+      root.position.set(0.28 * kick, 0.04 + bounce * 0.16 + hop * 0.52, 0);
+      root.rotation.set(0, 0.16 * kick + TAU * spin * spin * (3 - 2 * spin), -0.085 * kick);
+      body.position.y = 0.91 - 0.055 * Math.cos(2 * beat);
+      body.rotation.set(-0.06, 0.29 * kick, -0.12 * kick);
+      head.rotation.set(-0.04 + 0.15 * Math.cos(beat * 2), -0.24 * kick, 0.1 * kick);
+      for (let i = 0; i < 2; i++) {
+        const side = i ? 1 : -1;
+        legs[i].rotation.set(-1.04 * Math.max(0, kick * side) + 0.33 * hop, 0, side * 0.17 * bounce);
+        arms[i].rotation.set(-0.54 + side * kick * 0.39, 0, side * (1.47 + kick * side * 0.61 + hop * 0.52));
+      }
+      sword.rotation.set(0.12, 0, 0.47 + kick * 0.22);
+    } else {
+      const slump = 1 - Math.pow(1 - Math.min(1, t / 0.94), 3);
+      root.position.set(0, 0.04, 0);
+      root.rotation.set(0, -0.37 * slump, 0);
+      body.rotation.set(slump * 0.41, 0, -0.08);
+      body.position.y = 0.91 - 0.035 * slump;
+      head.rotation.set(slump * 0.42, Math.sin(t * 4) * 0.23 * slump, 0);
+      arms[0].rotation.set(-0.6, -0.2, -0.55);
+      arms[1].rotation.set(-2.1 * slump, 0.2, 0.28);
+      legs[0].rotation.set(0, 0, -0.25);
+      legs[1].rotation.set(0, 0, 0.25);
+      sword.rotation.set(0, 0, 1.5);
+    }
+    sword.quaternion.premultiply(wrist.copy(arms[0].quaternion).invert());
+  }
+  return { root, pose, finale };
 }
