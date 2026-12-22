@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Jon Royale · Jonblocked</title>
+<link rel="icon" type="image/png" href="../../jb-mark.png">
+<link rel="stylesheet" href="royale.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="skull" viewBox="0 0 40 40"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 17C5-4 35-4 35 17Q35 27 28 27L27 34H23V29H22V35H18V29H17V34H13L12 27Q5 27 5 17ZM10 14Q8 23 18 19L18 17ZM30 14L22 17V19Q32 23 30 14ZM20 21L17 25H23Z"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="plane" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></symbol>
+  <symbol id="skip" viewBox="0 0 24 24"><path d="M19 4v16"/><path fill="currentColor" d="M4 5v14l11-7z"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6.5 7 .9-5 5 1.2 7-6.2-3.5-6.2 3.5 1.2-7-5-5 7-.9z"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path fill="currentColor" stroke="none" d="M12 5h5l-4 6h3l-7 9 2-7H8Z"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9q0-3 3-3 3 0 3 3 0 2-2 3-1 .7-1 2m0 3v.2"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-3 8-6 8S6 13 6 8zM6 6H2c0 4 1 6 5 6m11-6h4c0 4-1 6-5 6m-5 4v5m-4 0h8"/></symbol>
+  <symbol id="shirt" viewBox="0 0 24 24"><path d="m8 3-6 4 3 6 2-1v9h10v-9l2 1 3-6-6-4c0 4-8 4-8 0z"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="M12 22Q4 13 4 10a8 8 0 1 1 16 0q0 3-8 12z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="dash" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></symbol>
+  <symbol id="hit" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1 0 9M2 3l1 7 7-2"/><path fill="currentColor" d="m13 7-5 6h4l-1 5 5-7h-4z"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+</svg>
+<main>
+  <section id="lobby" aria-label="Jon Royale lobby">
+    <img class="cover" src="sunset.webp" alt="">
+    <div class="grain"></div><div class="fade"></div>
+    <header class="bar">
+      <a id="siteHome" class="icon" aria-label="Back to games" href="../../#library" hidden><svg class="back"><use href="#arrow"/></svg></a>
+      <span class="brand"><svg><use href="#skull"/></svg></span>
+      <nav>
+        <button id="playTab" aria-current="page">Play</button>
+        <button id="locker"><svg><use href="#shirt"/></svg>Locker</button>
+        <button id="career"><svg><use href="#trophy"/></svg>Career</button>
+      </nav>
+      <div class="tools">
+        <button id="wallet" aria-label="Bolts and gear"><svg><use href="#coin"/></svg><span>0</span></button>
+        <button id="full" class="icon" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
+        <button id="settings" class="icon" aria-label="Settings"><svg><use href="#gear"/></svg></button>
+      </div>
+    </header>
+    <div class="launch">
+      <div class="title">
+        <h1 aria-label="Jon Royale"><span>JON</span><strong>ROYALE</strong></h1>
+        <div class="stars" aria-hidden="true">★<b>★</b>★</div><i></i>
+      </div>
+      <div class="selector">
+        <button id="mode"><svg><use href="#skull"/></svg><span><small>Battle Royale</small><strong id="modeName">Casual</strong></span><svg><use href="#next"/></svg></button>
+        <button id="park"><svg><use href="#map"/></svg><span>Sunset Strip</span><svg><use href="#next"/></svg></button>
+      </div>
+      <button id="play" class="primary">Play <svg><use href="#dash"/></svg></button>
+    </div>
+    <button id="how"><svg><use href="#help"/></svg>How to play</button>
+    <button id="rank"><b>01</b><span><strong>Rookie III</strong><small>0 / 200 XP</small><i class="meter"><i></i></i></span></button>
+    <div id="player">
+      <button id="song" aria-label="Select music"><i class="disc"></i><span><strong>Don’t Count On Me</strong><small>Melodic In Fusion</small></span></button>
+      <button id="audio" aria-label="Play music"><svg><use href="#plane"/></svg></button>
+      <button id="skipSong" aria-label="Next song"><svg><use href="#skip"/></svg></button>
+    </div>
+  </section>
+  <section id="match" aria-label="Battle royale" hidden>
+    <canvas id="world" tabindex="0" aria-label="Skate park. Move with WASD or arrow keys. Space attacks. Hold and release to charge. Shift dashes."></canvas>
+    <canvas id="effects" aria-hidden="true"></canvas>
+    <div id="vignette"></div>
+    <div id="top">
+      <button id="pause" class="icon" aria-label="Pause"><svg><use href="#stop"/></svg></button>
+      <div class="stats"><span><b id="left">16</b> Left</span><span><b id="kos">0</b> KOs</span><span><svg><use href="#coin"/></svg><b id="bolts">0</b></span></div>
+    </div>
+    <div id="feed"></div>
+    <div id="mapBox"><canvas id="radar" width="244" height="244" aria-label="Safe zone and nearby skaters"></canvas><span id="storm"></span></div>
+    <div id="alert" role="status"></div><div id="tip"></div>
+    <div id="meters">
+      <div id="readout"><b id="power"></b><span id="health"></span></div>
+      <i class="meter life"><i id="hp"></i></i>
+      <i class="meter"><i id="xp"></i></i>
+      <div id="ability"></div>
+    </div>
+    <div id="controls"><span>WASD · Move</span><span>Space · Spin / hold to charge</span><span>Shift · Dash</span></div>
+    <div id="touch">
+      <div id="stick"><div></div></div>
+      <button id="boost" aria-label="Dash"><svg><use href="#dash"/></svg></button>
+      <button id="attack" aria-label="Spin or hold to charge"><svg><use href="#hit"/></svg></button>
+    </div>
+  </section>
+</main>
+<dialog id="sheet" aria-labelledby="heading">
+  <header><h2 id="heading"></h2><button id="close" aria-label="Close"><svg><use href="#cross"/></svg></button></header>
+  <div id="preview" hidden><canvas id="mannequin"></canvas><span id="caption"></span></div>
+  <div id="content"></div>
+</dialog>
+<audio id="music" preload="none"></audio>
+<div hidden id="tracks">
+  <a data-dj-audio href="music/dont-count-on-me.mp3">Don't Count On Me</a>
+  <a data-dj-audio href="music/lose-control.mp3">Lose Control</a>
+  <a data-dj-audio href="music/behind-my-eyes.mp3">Behind My Eyes</a>
+</div>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>

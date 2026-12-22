@@ -9,6 +9,7 @@
     "jonblocked.color-connect.v1",
     "jonblocked.fruit-merge.v1",
     "jonblocked.jb-pool.v1",
+    "jonblocked.jon-royale.v1",
     "jonblocked.sound-memory.v1",
     "jonblocked.dj-booth.v1",
     "jonblocked.water-sort.v1",
