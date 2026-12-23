@@ -13,6 +13,7 @@
     "jonblocked.sound-memory.v1",
     "jonblocked.dj-booth.v1",
     "jonblocked.water-sort.v1",
+    "jonblocked.jb-football.v1",
     "jonblocked.count-control.v1",
     "jonblocked.prism-blocks.v1",
     "jonblocked.chess.v1",

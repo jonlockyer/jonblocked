@@ -123,6 +123,11 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 <details class="patch-notes" id="patchNotes">
 <summary>Patch Notes</summary>
 <article>
+<h3>JB Football &amp; Water Sort 3D</h3>
+<time datetime="2026-12-23">December 23, 2026</time>
+<ul><li>Build a franchise in JB Football. Call plays, lead receivers, return kicks and manage your salary cap through an 11-game season and the playoffs. Team colors follow your site theme.</li><li>Water Sort 3D adds glass tubes, flowing liquid, drag controls, redo and saved puzzles. Try 72 levels or a new daily challenge.</li></ul>
+</article>
+<article>
 <h3>Play a friend</h3>
 <time datetime="2026-12-23">December 23, 2026</time>
 <ul><li>Invite a friend by code or link in Chess, Checkers, JB Pool, Tetris, JB Slope and Jon Royale. For room discovery, open the same local lobby on both devices.</li><li>Both players need the same build. Download the latest offline edition from GitHub under Offline edition and backups.</li></ul>
@@ -321,6 +326,7 @@ const API_URL = "https://jonblockedai.jrlockyer0.workers.dev/api/chat";
 const games = [
 {id:"jon-royale",title:"Jon Royale",cat:"Survival",emoji:"★",c1:"#ffcf48",c2:"#15203d",art:"games/jon-royale-card.webp",desc:"Battle 49 bots across three islands, climb the ranks or face a friend online or in split screen.",tags:["multiplayer","online","lan","pirate","treasure","3d","ranked","battle royale","survival","bots","split screen","2 player"],url:"games/jon-royale/index.html"},
 {id:"jb-slope",title:"JB Slope",cat:"Arcade",emoji:"◉",c1:"#e9a9cf",c2:"#252031",art:"games/jb-slope-card.webp",desc:"Roll down 3D sky bridges in a time trial or challenge a friend to an online or split-screen race.",tags:["multiplayer","online","lan","slope","3d","runner","time trial","reflex"],url:"games/jb-slope/index.html"},
+{id:"jb-football",title:"JB Football",cat:"Sports",emoji:"🏈",c1:"#ffb17b",c2:"#291934",art:"games/jb-football-card.webp",desc:"Call plays, lead receivers and build a franchise in a 12-team pixel football league.",tags:["football","sports","management","franchise","season","pixel","retro"],url:"games/jb-football/index.html"},
 {id:"neon-drop",title:"Tetris",cat:"Puzzle",emoji:"▥",c1:"#fa9e97",c2:"#37254a",art:"games/neon-drop-card.webp",desc:"Stack blocks in four solo modes or play two-player versus locally or online.",tags:["multiplayer","online","lan","tetris","falling blocks","puzzle","arcade","strategy"],url:"games/neon-drop/index.html"},
 {id:"count-control",title:"Count Control",cat:"Arcade",emoji:"×",c1:"#7de0c8",c2:"#24405c",art:"games/count-control-card.webp",desc:"Steer a drone fleet through 64 escalating tracks with shields, toll gates, and high-speed slaloms.",tags:["numbers","math","strategy","runner","progression"],url:"games/count-control/index.html"},
 {id:"prism-blocks",title:"Block Blast",cat:"Puzzle",emoji:"◆",c1:"#f0ac94",c2:"#442848",art:"games/prism-blocks-card.webp",desc:"Fit glass blocks into an eight-by-eight board. Clear full rows and columns, and link clears for bigger scores.",tags:["block blast","blocks","puzzle","strategy","relaxing"],url:"games/prism-blocks/index.html"},
@@ -331,7 +337,7 @@ const games = [
 {id:"jb-pool",title:"JB Pool",cat:"Sports",emoji:"●",c1:"#64edff",c2:"#102747",art:"games/jb-pool-card.webp",desc:"Play 3D 8-ball against JonAI or a friend online or on one device. Master spin in Shot School or beat your best in Time Rush.",tags:["multiplayer","online","lan","billiards","8-ball","sports","jonai","practice","3d","pool","local","time rush"],url:"games/jb-pool/index.html"},
 {id:"sound-memory",title:"Sound Memory",cat:"Puzzle",emoji:"♫",c1:"#e6aaf2",c2:"#30213e",art:"games/sound-memory-card.webp",desc:"Repeat four-color sequences drawn from six public-domain melodies across 24 levels.",tags:["music","sound","memory","puzzle"],url:"games/sound-memory/index.html"},
 {id:"dj-booth",title:"DJ Booth",cat:"Puzzle",emoji:"♫",c1:"#65e4cd",c2:"#302047",art:"games/dj-booth-card.webp",desc:"Mix 16 electronic and house tracks with two decks, beat sync, and an effects touchpad.",tags:["dj","music","house","edm","soundboard","mixing"],url:"games/dj-booth/index.html"},
-{id:"water-sort",title:"Water Sort",cat:"Puzzle",emoji:"◒",c1:"#8dcbf1",c2:"#263c53",art:"games/water-sort-card.webp",desc:"Sort colorful liquids into glass tubes across 48 puzzles with animated pours, undo, and hints.",tags:["water","color","sorting","puzzle"],url:"games/water-sort/index.html"},
+{id:"water-sort",title:"Water Sort 3D",cat:"Puzzle",emoji:"◒",c1:"#8dcbf1",c2:"#263c53",art:"games/water-sort-card.webp",desc:"Pour by color in 72 glass puzzles, earn stars and try a daily challenge.",tags:["water","color","color sort","sorting","puzzle","3d","daily"],url:"games/water-sort/index.html"},
 {id:"mechanic-simulator",title:"Jon Motor Works",cat:"Simulation",emoji:"🔧",c1:"#b87946",c2:"#29353c",desc:"Run a repair shop. Change oil, inspect brakes, diagnose electrical faults, and unlock fleet work.",tags:["cars","mechanic","garage","strategy","simulation"],url:"games/mechanic-simulator.html"},
 {id:"rooftop-radio",title:"Rooftop Radio",cat:"Idle",emoji:"📻",c1:"#d78592",c2:"#4b4464",art:"games/rooftop-radio.webp",desc:"Run a radio station. Schedule shows, build neighborhood relays, and earn while you're away.",tags:["idle","tycoon","simulation","radio","strategy"],url:"games/rooftop-radio.html"},
 {id:"slope",title:"Slope",cat:"Arcade",emoji:"🟢",c1:"#4ce2bd",c2:"#103e54",art:"games/slope-card.webp",desc:"Steer a ball down an endless neon slope.",tags:["quick","reflex","runner","challenge"],url:"https://catfoolyou.github.io/Slope/"},
