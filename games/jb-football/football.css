@@ -598,7 +598,8 @@ body.playing #match {
   }
   .banner:after {
     background:
-      linear-gradient(0deg, var(--ground) 26%, transparent 76%), linear-gradient(90deg, #091020a6, transparent 82%);
+      linear-gradient(0deg, var(--ground) 26%, transparent 76%),
+      linear-gradient(90deg, #091020a6, transparent 82%);
   }
   .banner p {
     font-size: 14px;
@@ -725,5 +726,289 @@ body.playing #match {
   .banner .row button {
     font-size: 12px;
     padding-inline: 8px;
+  }
+}
+/* Sideline playbook and live receiver controls */
+#controls .flip {
+  min-height: 24px;
+  padding: 1px 9px;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+#controls .spread .tag {
+  margin-right: auto;
+}
+#controls .flip[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--deep);
+}
+.playbook button {
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(130deg, var(--panel), var(--ground));
+  gap: 3px;
+}
+.playbook button small {
+  display: block;
+  margin-bottom: 2px;
+}
+.playbook button svg {
+  width: 38%;
+  max-width: 54px;
+  min-width: 0;
+}
+#controls:has(.flip[aria-pressed="true"]) svg {
+  transform: scaleY(-1);
+}
+.playbook [aria-pressed="true"] {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--glow) 65%, var(--panel)), var(--ground));
+  box-shadow: inset 0 -2px var(--accent);
+}
+#controls {
+  gap: 7px;
+  padding: 8px 11px 10px;
+}
+#controls p {
+  font-size: 13px;
+}
+#controls .receivers {
+  display: grid;
+  grid-template-columns: repeat(3, 1.25fr) 0.85fr 1fr;
+  gap: 7px;
+}
+#controls .receivers button {
+  padding: 6px 3px;
+  min-width: 0;
+}
+.receivers button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.receivers i {
+  font: 700 12px monospace;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--route);
+  color: #111423;
+}
+.receivers small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+[data-read="Open"] {
+  color: var(--good);
+}
+[data-read="Window"] {
+  color: #ffd075;
+}
+[data-read="Tight"] {
+  color: var(--bad);
+}
+[data-action="arc"] {
+  color: var(--accent);
+}
+.meter {
+  border-radius: 3px;
+  overflow: hidden;
+  height: 4px;
+  background: var(--line);
+}
+#focus {
+  width: 100%;
+  height: 4px;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--accent), var(--t3));
+}
+body.playing main {
+  padding-bottom: 4px;
+}
+body.playing #match {
+  margin-bottom: 0;
+  max-width: min(100%, calc((100dvh - 275px) * 2));
+}
+#controls:empty {
+  display: none;
+}
+@media (max-width: 930px) {
+  .playbook button svg {
+    width: 31%;
+  }
+  #controls .playbook button {
+    font-size: 13px;
+    padding: 4px 5px;
+  }
+  .playbook button small {
+    font-size: 9px;
+  }
+  #controls .receivers {
+    gap: 4px;
+  }
+}
+@media (max-width: 510px) {
+  #controls .receivers {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #controls .receivers button {
+    grid-column: span 2;
+    font-size: 15px;
+  }
+  #controls .receivers button:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+  #controls .playbook button {
+    min-height: 49px;
+    font-size: 14px;
+  }
+  #controls .primary {
+    min-width: 104px;
+  }
+  #controls {
+    padding: 10px;
+  }
+  #controls.live .row .primary {
+    min-width: 58px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  body.playing #match {
+    max-width: none;
+  }
+  #controls {
+    padding: 5px;
+    gap: 5px;
+  }
+  #controls .spread {
+    gap: 6px;
+  }
+  #controls .spread .tag {
+    display: none;
+  }
+  #controls .receivers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #controls .receivers button:nth-child(3) {
+    grid-column: span 2;
+  }
+  #controls .primary {
+    min-width: 76px;
+  }
+  #controls .playbook button small {
+    font-size: 9px;
+  }
+  #controls p {
+    font-size: 12px;
+  }
+  #controls .playbook button {
+    min-height: 38px;
+  }
+  .game-strip {
+    margin-bottom: 0;
+  }
+}
+.challenge-card {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.25fr repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px;
+}
+.challenge-card h3 {
+  margin-top: 4px;
+}
+.challenge-card button {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  gap: 6px;
+}
+.challenge-card b {
+  font: 24px var(--font);
+}
+.challenge-card small,
+.entry small {
+  display: block;
+}
+.entry {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 66px 1fr auto;
+  gap: 12px;
+  padding: 10px 0;
+  align-items: center;
+}
+.entries {
+  max-height: 300px;
+  overflow: auto;
+}
+.entry strong {
+  font-size: 16px;
+}
+#toast {
+  text-align: center;
+  max-width: 94%;
+}
+#toast small {
+  display: block;
+  text-transform: none;
+  color: inherit;
+  white-space: normal;
+  margin-top: 3px;
+}
+@media (max-width: 850px) {
+  .challenge-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .challenge-card > div {
+    grid-column: 1 / -1;
+  }
+  .challenge-card h3 {
+    display: inline;
+    font-size: 17px;
+    margin-left: 10px;
+  }
+  .challenge-card button {
+    padding: 8px;
+    line-height: 1.2;
+  }
+  .challenge-card small {
+    font-size: 12px;
+    margin-top: 5px;
+  }
+}
+@media (max-width: 510px) {
+  .challenge-card {
+    padding: 10px;
+    gap: 6px;
+  }
+  .challenge-card button {
+    font-size: 13px;
+    align-self: stretch;
+  }
+  .challenge-card b {
+    display: none;
+  }
+  #toast small {
+    font-size: 11px;
+  }
+  #toast {
+    white-space: normal;
+    width: max-content;
+  }
+  .entry {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .entry small {
+    font-size: 12px;
   }
 }

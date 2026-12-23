@@ -1,5 +1,5 @@
 import { random } from "../studio/studio.mjs";
-import { route, downLabel } from "./drive.mjs";
+import { route, downLabel, ballAt } from "./drive.mjs";
 import { teams } from "./league.mjs";
 
 export function mix(a, b, t) {
@@ -127,7 +127,8 @@ export function stadium(c, w, h, theme, time = 0) {
     const x = frac * w;
     box(c, x, by - 38, 2, 44, black);
     box(c, x - 12, by - 41, 26, 12, black);
-    for (let a = 0; a < 6; a++) for (let b = 0; b < 2; b++) box(c, x - 11 + a * 4, by - 40 + b * 5, 3, 4, white);
+    for (let a = 0; a < 6; a++)
+      for (let b = 0; b < 2; b++) box(c, x - 11 + a * 4, by - 40 + b * 5, 3, 4, white);
     const g = c.createRadialGradient(x, by - 35, 0, x, by - 35, 22);
     g.addColorStop(0, "#fffeddaa");
     g.addColorStop(1, "#fffae000");
@@ -138,7 +139,8 @@ export function stadium(c, w, h, theme, time = 0) {
     box(c, i, y, 1, h, black);
     box(c, i, y, 1, 1, theme.accent);
     for (let j = y + 3; j < h * 0.86; j += 3)
-      if (rng() > 0.4) box(c, i, j, 1, 1, [theme.glow, theme.accent, "#685f89", "#c3ae98"][Math.floor(rng() * 4)]);
+      if (rng() > 0.4)
+        box(c, i, j, 1, 1, [theme.glow, theme.accent, "#685f89", "#c3ae98"][Math.floor(rng() * 4)]);
   }
   box(c, 0, h * 0.84, w, h * 0.17, mix(theme.glow, black, 0.68));
   box(c, 0, h * 0.84, w, 2, white);
@@ -181,11 +183,27 @@ const frames = [
     [4, -2],
   ],
 ];
-export function sprite(c, x, y, color, right, time, number, moving, ball, down) {
+export function sprite(
+  c,
+  x,
+  y,
+  color,
+  right,
+  time,
+  number,
+  moving,
+  ball,
+  down,
+  throwing = false,
+  striped = false,
+) {
   c.save();
   c.translate(Math.round(x), Math.round(y));
   if (!right) c.scale(-1, 1);
-  if (down) c.rotate(1.15);
+  if (down) {
+    c.translate(-4 * down, -4 * down);
+    c.rotate(1.45 * down);
+  }
   const frame = moving ? Math.floor(time * 10 + number) % 4 : 0;
   const dark = mix(color, black, 0.51);
   box(c, -5, 0, 12, 2, "#0d172760");
@@ -200,7 +218,11 @@ export function sprite(c, x, y, color, right, time, number, moving, ball, down) 
   box(c, -3, -5, 6, 1, dark);
   box(c, -5, -9, 3, 3, dark);
   box(c, -5, -6, 2, 2, "#c87d4e");
-  box(c, 3, -8, 3, 2, "#ffc48d");
+  if (throwing) {
+    box(c, 3, -10, 6, 2, "#ffbb79");
+    box(c, 8, -11, 2, 2, white);
+  } else box(c, 3, -8, 3, 2, "#ffc48d");
+  if (striped) box(c, -5, -9, 3, 1, white);
   box(c, -1, -8, 1, 2, black);
   box(c, 1, -8, 1, 2, black);
   box(c, -3, -15, 8, 6, black);
@@ -208,6 +230,8 @@ export function sprite(c, x, y, color, right, time, number, moving, ball, down) 
   box(c, -3, -14, 7, 4, color);
   box(c, -2, -15, 5, 1, color);
   box(c, -2, -14, 3, 1, "#ffffff99");
+  box(c, -3, -11, 3, 1, dark);
+  if (striped) box(c, -1, -15, 1, 4, white);
   box(c, 1, -12, 4, 2, black);
   box(c, 3, -14, 1, 2, white);
   box(c, 3, -10, 3, 1, white);
@@ -220,72 +244,223 @@ export function football(c, x, y) {
   box(c, x - 2, y - 1, 5, 3, "#b85426");
   box(c, x - 1, y - 1, 3, 1, white);
 }
-export function field(c, s, g, theme, t, ready = false) {
+// Sideline staff, camera flashes, team pennants and a moving chain crew.
+function sideline(c, w, h, t, theme, rival, scroll) {
+  for (const lower of [false, true]) {
+    const y = lower ? h - 21 : 0;
+    box(c, 0, y, w, 21, "#122238");
+    const row = lower ? y + 10 : y;
+    for (let x = -2; x < w + 4; x += 4) {
+      for (let j = 0; j < 3; j++) {
+        const n = Math.abs(x * 101 + j * 57 + Math.floor(x * 0.26)),
+          xx = x + (j % 2) * 2;
+        const bounce = Math.sin(t * 4 + n * 0.7 + x * 0.05) > 0.53 ? 1 : 0;
+        const yy = row + 3 * j + bounce;
+        box(c, xx, yy, 2, 1, ["#f5b181", "#bd835f", "#865142", "#fcda99"][n % 4]);
+        box(
+          c,
+          xx - 1,
+          yy + 1,
+          3,
+          2,
+          [theme.accent, "#4c7897", theme.glow, rival.color, "#172d46", white][n % 6],
+        );
+      }
+    }
+    const flash = Math.floor(t * 3);
+    if (!theme.reduced && t * 3 - flash < 0.17) {
+      const x = (flash * 157 + (lower ? 296 : 43)) % w;
+      box(c, x - 2, row + 4, 5, 1, white);
+      box(c, x, row + 2, 1, 5, white);
+    }
+    const base = lower ? y + 9 : 16;
+    box(c, 0, lower ? y : y + 17, w, 4, white);
+    for (let i = 0; i < 14; i++) {
+      const x = ((((i * 36 - Math.round(scroll * 8)) % 504) + 504) % 504) - 10;
+      if (i % 5 === 1) {
+        box(c, x - 6, base - 6, 14, 6, black);
+        box(c, x - 5, base - 5, 12, 3, i % 2 ? theme.glow : rival.color);
+        box(c, x - 4, base - 4, 10, 1, white);
+      } else {
+        for (let a = 0; a < 3; a++) {
+          box(c, x + a * 6, base - 6, 3, 2, white);
+          box(c, x + a * 6 - 1, base - 4, 5, 3, lower ? theme.accent : rival.color);
+          box(c, x + a * 6, base - 1, 3, 1, black);
+        }
+      }
+    }
+  }
+}
+export function routeColor(i) {
+  return [white, sun, "#8cfaff"][i];
+}
+function guidePath(c, s, f, X, Y) {
+  const endX = X(f.x),
+    endY = Y(f.y);
+  const out = Math.abs(f.y) > 18 || f.x > 106;
+  const color = out ? "#ff8176" : sun;
+  for (let i = 1; i <= 18; i++) {
+    const p = ballAt(s, f, i / 18);
+    const x = X(p.x),
+      y = Math.max(1, Y(p.y) - 7 - p.height);
+    box(c, x - 1, y, 3, 3, black);
+    box(c, x - 1, y, 2, 2, color);
+  }
+  c.beginPath();
+  c.strokeStyle = white;
+  c.lineWidth = 1.5;
+  c.ellipse(endX, endY, 9, 4, 0, 0, 2 * Math.PI);
+  c.stroke();
+  box(c, endX - 5, endY, 11, 1, color);
+  box(c, endX, endY - 4, 1, 9, color);
+  const title = out ? "OUT" : (f.loft ? "LOB " : "ZIP ") + Math.round(f.x - s.spot) + " YD";
+  const cx = Math.max(32, Math.min(416, endX)),
+    cy = endY > 170 ? endY - 23 : endY + 9;
+  box(c, cx - 26, cy, 53, 12, black);
+  label(c, title, cx, cy + 9, color, 9);
+}
+function dust(c, x, y, t, wet) {
+  for (let i = 0; i < 10; i++) {
+    const dx = Math.cos(i * 14.6) * (4 + i) * t * 1.6,
+      dy = Math.sin(i * 7.3) * t * 4 - Math.sin(t * Math.PI) * (4 + (i % 4) * 3);
+    box(c, x + dx, y + dy, 2, 2, wet ? "#b6e8f7" : ["#aaca70", "#f4df9a", "#a7de8e"][i % 3]);
+  }
+}
+
+export function field(c, s, g, theme, t, ready = false, preview = null, impact = 0) {
   const { width: w, height: h } = c.canvas;
   const p = s.runner,
     scale = w / 56,
     sy = (h - 44) / 36;
-  const scroll = Math.min(68, Math.max(-9, ready ? s.spot - 16 : p.x - 15));
+  const scroll = s.scroll;
   const X = (x) => Math.round((x - scroll) * scale),
     Y = (y) => Math.round(h * 0.5 + y * sy);
-  const dark = mix("#1a744e", theme.glow, 0.23),
-    light = mix(dark, "#b7f08c", 0.09);
-  const rival = teams[g.opp];
+  const rain = s.weather === 4;
+  const dark = mix(rain ? "#1b634e" : "#187548", theme.glow, 0.16),
+    light = mix(dark, "#a8ed7c", 0.105);
+  const rival = teams[g.opp],
+    home = teams[g.team];
   box(c, 0, 0, w, h, theme.deep);
-  for (let i = -10; i < 110; i += 5)
-    box(c, X(i), 22, X(i + 5) - X(i), h - 44, i < 0 || i >= 100 ? theme.glow : i % 10 ? dark : light);
-  for (let y of [0, h - 21]) {
-    box(c, 0, y, w, 21, "#12273a");
-    for (let a = 0; a < w; a += 3)
-      for (let j = 0; j < 3; j++)
-        box(
-          c,
-          a,
-          y + j * 3 + 1,
-          2,
-          2,
-          [theme.accent, "#64859b", "#935f7c", rival.color, "#233446"][
-            (a * 17 + j * 13 + a * j + Math.floor(a * 0.37)) % 5
-          ],
-        );
-    box(c, 0, y + (y ? 0 : 17), w, 4, white);
-    for (let n = 0; n < 30; n++)
-      box(c, ((X(n * 8) % w) + w) % w, y + (y ? 6 : 12), 3, 3, n % 2 ? theme.accent : rival.color);
+  for (let i = -10; i < 110; i += 5) {
+    const turf = i < 0 ? mix(rival.color, black, 0.47) : i >= 100 ? theme.glow : i % 10 ? dark : light;
+    box(c, X(i), 22, X(i + 5) - X(i), h - 44, turf);
+    if (i < 0 || i >= 100) continue;
+    for (let n = 0; n < 13; n++) {
+      const x = X(i) + ((n * 47 + i * 17) % 40);
+      box(c, x, 24 + ((i * 13 + n * 63) % 173), 2 + (n % 4), 1, n % 2 ? "#edffcd13" : "#0b271c19");
+    }
+  }
+  // A painted midfield shield in club colors.
+  const mid = X(50);
+  if (mid > -45 && mid < w + 45) {
+    c.save();
+    c.globalAlpha = 0.53;
+    for (const [dx, dy, color] of [
+      [27, 27, white],
+      [25, 25, theme.deep],
+      [22, 22, theme.glow],
+    ]) {
+      poly(
+        c,
+        [
+          [mid - dx, 111 - dy * 0.74],
+          [mid + dx, 111 - dy * 0.74],
+          [mid + dx * 0.86, 111 + dy * 0.55],
+          [mid, 111 + dy],
+          [mid - dx * 0.86, 111 + dy * 0.55],
+        ],
+        color,
+      );
+    }
+    label(c, home.code, mid, 118, theme.accent, 21);
+    c.restore();
   }
   for (let j = 0; j <= 100; j++) {
     if (j % 5 === 0) box(c, X(j), 22, j % 10 ? 1 : 2, h - 44, j % 10 ? "#ffffff4d" : "#ffffffa0");
     if (!(j % 10) && j > 0 && j < 100) {
-      for (const y of [-13, 14]) label(c, Math.min(j, 100 - j), X(j), Y(y), "#e9ffe0ab", 13);
+      for (const y of [-13, 14]) {
+        label(c, Math.min(j, 100 - j), X(j), Y(y), "#eefed5aa", 13);
+        if (j !== 50) {
+          const dx = j < 50 ? -1 : 1,
+            x = X(j) + 10 * dx;
+          poly(
+            c,
+            [
+              [x, Y(y) - 6],
+              [x + 3 * dx, Y(y) - 4],
+              [x, Y(y) - 2],
+            ],
+            "#eeffdec0",
+          );
+        }
+      }
     }
-    for (const y of [-6, 6]) box(c, X(j), Y(y), 1, 3, "#ffffffa0");
+    for (const y of [-17, -6, 6, 17]) box(c, X(j), Y(y), 1, 3, "#ffffffa0");
   }
   for (let n of [-5, 105]) {
+    const team = n < 0 ? rival : home;
     c.save();
     c.translate(X(n), h / 2);
     c.rotate(-Math.PI / 2);
-    label(c, teams[g.team].name.toUpperCase(), 0, 8, theme.accent, 24);
+    for (const y of [-30, 30]) box(c, -80, y, 160, 2, "#ffffff55");
+    label(c, team.name.toUpperCase(), 1, 10, black, 24);
+    label(c, team.name.toUpperCase(), 0, 8, n < 0 ? white : theme.accent, 24);
     c.restore();
   }
+  // Goalposts and runoff beyond the end zone.
+  for (const n of [-10, 110]) {
+    const x = X(n),
+      side = n === 110 ? 1 : -1;
+    box(c, x + side * 5, 22, 2, h - 44, "#364553");
+    box(c, x + side * 8, 70, 4, 86, black);
+    box(c, x, 75, 2, 73, sun);
+    for (const y of [75, 146]) box(c, x - (side < 0 ? 10 : 0), y, 12, 2, sun);
+    box(c, x + side * 4 - 2, 103, 6, 16, sun);
+  }
+  sideline(c, w, h, theme.reduced ? 0 : t, theme, rival, scroll);
+  for (const n of [0, 100]) for (const y of [20, h - 24]) box(c, X(n) - 1, y, 3, 6, "#ff7924");
   if (!s.returning) {
     box(c, X(g.spot), 22, 2, h - 44, "#7adeff");
     box(c, X(g.line), 22, 2, h - 44, "#ffe16b");
-    box(c, X(g.spot) - 3, 17, 6, 5, "#ff902b");
-    box(c, X(g.line) - 3, h - 22, 6, 5, "#ff902b");
+    for (const n of [g.spot, g.line]) {
+      const x = X(n);
+      box(c, x - 1, h - 24, 3, 10, "#ff9240");
+      box(c, x - 4, h - 19, 9, 9, black);
+      box(c, x - 3, h - 18, 7, 7, "#ff9240");
+      box(c, x - 1, h - 16, 3, 3, black);
+    }
   }
   if (ready && s.play.routes && !s.returning) {
     for (let i = 0; i < 3; i++) {
       c.beginPath();
-      c.setLineDash([4, 3]);
-      c.lineWidth = 1.65;
-      c.strokeStyle = [white, sun, "#a0f4ff"][i];
-      for (let n = 0; n <= 35; n++) {
+      c.setLineDash([5, 3]);
+      c.lineDashOffset = theme.reduced ? 0 : -t * 13;
+      c.lineWidth = 1.8;
+      c.strokeStyle = routeColor(i);
+      for (let n = 0; n <= 45; n++) {
         const pos = route(s, i, n / 10);
         c.lineTo(X(pos.x), Y(pos.y));
       }
       c.stroke();
       c.setLineDash([]);
-      const end = route(s, i, 4);
-      label(c, "➤", X(end.x), Y(end.y) + 3, white, 10);
+      const end = route(s, i, 5);
+      const pos = route(s, i, 0.13),
+        dx = X(end.x) - X(pos.x),
+        dy = Y(end.y) - Y(pos.y);
+      c.save();
+      c.translate(X(end.x), Y(end.y));
+      c.rotate(Math.atan2(dy, dx * 0.55));
+      poly(
+        c,
+        [
+          [4, 0],
+          [-4, -4],
+          [-2, 0],
+          [-4, 4],
+        ],
+        routeColor(i),
+      );
+      c.restore();
     }
   } else if (ready && !s.returning) {
     c.strokeStyle = sun;
@@ -295,64 +470,129 @@ export function field(c, s, g, theme, t, ready = false) {
     c.lineTo(X(s.spot + 1), Y(s.play.lane * 0.65));
     c.lineTo(X(s.spot + 10), Y(s.play.lane));
     c.stroke();
+    const x = X(s.spot + 10),
+      y = Y(s.play.lane);
+    poly(
+      c,
+      [
+        [x + 5, y],
+        [x - 4, y - 4],
+        [x - 4, y + 4],
+      ],
+      sun,
+    );
   }
   const us = theme.accent,
-    them = mix(rival.color, black, 0.16);
+    them = mix(rival.color, black, 0.23);
+  const active = !ready && !theme.reduced,
+    caught = s.catchTime != null && s.seconds - s.catchTime < 0.18;
+  const handoff = active && !s.returning && !s.flight && !s.ended && s.seconds < (p.id === 1 ? 0.32 : 0.14);
+  if (active && s.phase === "run" && (s.sprinting || s.boost > 0)) {
+    for (let i = 0; i < 5; i++) {
+      const k = (i * 7 + t * 35) % 12;
+      box(c, X(p.x) - k - 6, Y(p.y) - 2 - 2 * i, 5 - k * 0.23, 1, s.boost > 0 ? sun : "#e4efddaa");
+    }
+  }
   for (const a of [...s.offense, ...s.defense].sort((a, b) => a.y - b.y)) {
     const own = s.offense.includes(a),
       x = X(a.x),
       y = Y(a.y);
-    if (x < -14 || x > w + 14) continue;
-    if (a === p) {
+    if (x < -16 || x > w + 16) continue;
+    const num = own ? a.id : s.defense.indexOf(a);
+    const fallen = a.beaten && a.delay > 0.12;
+    const tackle = impact > 0 && (a === p || (!own && num === s.ended?.contact));
+    const carrier = a === p && !s.flight;
+    if (carrier && !tackle) {
       c.strokeStyle = sun;
       c.lineWidth = 1.5;
       c.beginPath();
       c.ellipse(x, y, 9, 3, 0, 0, Math.PI * 2);
       c.stroke();
     }
+    const jump = active && a === p && caught ? 4 * (1 - (s.seconds - s.catchTime) / 0.18) : 0;
+    const passing = own && a.id === 0 && s.flight?.time < 0.17;
+    const stride = !ready && !a.delay && (!own || a === p || (a.id !== 5 && a.id !== 0));
     sprite(
       c,
       x,
-      y,
+      y - jump,
       own ? us : them,
       own,
       t,
-      own ? a.id : s.defense.indexOf(a),
-      !ready && !a.delay && (!own || a === p || a.id !== 5),
-      a === p && !s.flight,
-      a.delay > 0.1,
+      num,
+      stride,
+      carrier && !handoff,
+      fallen ? 1 : tackle ? impact : 0,
+      passing,
+      !own || a.id === 5,
     );
-    if (own && s.phase === "pass" && a.id >= 2 && a.id <= 4) {
-      box(c, x - 5, y - 28, 11, 10, black);
-      label(c, a.id - 1, x, y - 20, white, 9);
+  }
+  if (handoff) {
+    const snap = s.seconds < 0.14;
+    const ratio = snap ? s.seconds / 0.14 : (s.seconds - 0.14) / 0.18;
+    const from = snap ? { x: s.spot, y: 0 } : s.qb;
+    const to = snap ? s.qb : p;
+    const x = X(from.x + (to.x - from.x) * ratio),
+      y = Y(from.y + (to.y - from.y) * ratio);
+    football(c, x + 3, y - 6 - Math.sin(ratio * Math.PI) * 3);
+  }
+  if (s.phase === "pass" && !s.returning && !impact) {
+    for (const a of s.offense.filter((a) => a.id >= 2 && a.id <= 4)) {
+      const x = X(a.x),
+        y = Y(a.y),
+        col = routeColor(a.id - 2);
+      const text = ready ? a.id - 1 + " " + s.names[a.id].toUpperCase() : String(a.id - 1);
+      const width = ready ? Math.round(text.length * 4.85) + 6 : 11;
+      const xx = ready ? Math.max(width / 2 + 2, x - 9 - width / 2) : x,
+        yy = ready ? y - 12 : y - 30;
+      box(c, xx - width / 2, yy, width, 11, black);
+      box(c, xx - width / 2, yy, width, 1, col);
+      label(c, text, xx, yy + 8, col, ready ? 8 : 9);
     }
   }
   if (s.flight) {
     const f = s.flight,
       r = f.time / f.duration,
-      x = X(s.qb.x + (f.x - s.qb.x) * r),
-      y = Y(s.qb.y + (f.y - s.qb.y) * r);
+      b = ballAt(s, f, r),
+      x = X(b.x),
+      y = Y(b.y);
     c.strokeStyle = sun;
     c.lineWidth = 1;
     c.beginPath();
-    c.arc(X(f.x), Y(f.y), 6, 0, 7);
+    c.ellipse(X(f.x), Y(f.y), 7, 3, 0, 0, Math.PI * 2);
     c.stroke();
     box(c, x - 3, y, 7, 2, "#0005");
-    football(c, x, y - 7 - Math.sin(r * Math.PI) * 30);
+    if (!theme.reduced)
+      for (let n = 1; n <= 4; n++) {
+        const trail = ballAt(s, f, r - 0.023 * n);
+        box(c, X(trail.x), Math.max(1, Y(trail.y) - 7 - trail.height), 2, 1, "#fff3c989");
+      }
+    football(c, x, Math.max(3, y - 7 - b.height));
   }
-  if (s.weather === 4 && !theme.reduced)
+  if (preview) guidePath(c, s, preview, X, Y);
+  if (active && impact > 0 && impact < 1) dust(c, X(p.x), Y(p.y), impact, rain);
+  if (s.lastBreak && s.seconds - s.lastBreak.time < 0.48) {
+    const u = (s.seconds - s.lastBreak.time) / 0.48;
+    if (active) dust(c, X(s.lastBreak.x), Y(s.lastBreak.y), u, rain);
+    label(c, "SHED!", X(p.x), Y(p.y) - 20 - (active ? 6 * u : 0), sun, 10);
+  }
+  if (rain && !theme.reduced)
     for (let i = 0; i < 65; i++)
       box(c, (i * 47 + Math.floor(t * 31)) % w, (i * 97 + t * 126) % h, 1, 4, "#d6efff88");
   if (ready) {
-    box(c, 6, 28, 93, 14, "#101427cc");
-    label(
-      c,
-      s.returning ? "KICK RETURN" : g.mode === "convert" ? "TWO-POINT TRY" : downLabel(g),
-      52,
-      38,
-      white,
-      10,
-    );
+    const title = s.returning
+      ? "KICK RETURN"
+      : g.mode === "convert"
+        ? "TWO-POINT TRY"
+        : downLabel(g).toUpperCase();
+    const width = title.length * 6 + 17;
+    box(c, 6, 26, width, 14, black);
+    box(c, 6, 26, 3, 14, sun);
+    label(c, title, 6 + width / 2 + 1, 36, white, 10);
+  } else if (!impact && !s.flight && !s.returning && s.phase === "run") {
+    const gain = Math.floor(p.x + 0.4) - s.spot;
+    box(c, 8, 27, 55, 13, black);
+    label(c, (gain >= 0 ? "+" : "") + gain + " YD", 35, 37, p.x >= g.line ? sun : white, 10);
   }
 }
 export function goalposts(c, theme, needle, wind, zone) {

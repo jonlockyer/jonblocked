@@ -20,6 +20,8 @@ import {
 } from "./league.mjs";
 import {
   plays,
+  challenges,
+  lastDrive,
   game,
   endPlay,
   defend,
@@ -32,11 +34,23 @@ import {
   punt,
   snap,
   aim,
+  leadPoint,
+  trajectory,
+  coverage,
   tick,
   lead,
   cut,
 } from "./drive.mjs";
-import { helmet, banner, field, goalposts, defensiveSeries, kickFlight, celebrate } from "./art.mjs";
+import {
+  helmet,
+  banner,
+  field,
+  routeColor,
+  goalposts,
+  defensiveSeries,
+  kickFlight,
+  celebrate,
+} from "./art.mjs";
 
 const theme = appearance(),
   key = "jonblocked.jb-football.v1",
@@ -44,6 +58,7 @@ const theme = appearance(),
 const state = {
   career: validate(old.career) ? old.career : null,
   sound: old.sound !== false,
+  bestDrives: challenges.map((_, i) => (Number.isInteger(old.bestDrives?.[i]) ? old.bestDrives[i] : null)),
   length: [45, 75, 120].includes(old.length) ? old.length : 75,
   difficulty: stages[old.difficulty] ? old.difficulty : 1,
 };
@@ -130,7 +145,32 @@ function sound(pitch, delay = 0, length = 0.08, type = "triangle") {
     });
   } catch {}
 }
+// Short filtered noise swells for the stands and pad contact.
+let crowdNoise;
+function crowd(duration, volume) {
+  if (!state.sound || !ctx || ctx.state !== "running") return;
+  if (!crowdNoise) {
+    crowdNoise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const samples = crowdNoise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter(),
+    gain = ctx.createGain();
+  src.buffer = crowdNoise;
+  filter.type = "bandpass";
+  filter.frequency.value = duration < 0.25 ? 230 : 720;
+  filter.Q.value = 0.65;
+  const now = ctx.currentTime;
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + duration * 0.15);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  src.connect(filter).connect(gain).connect(ctx.destination);
+  src.start(now);
+  src.stop(now + duration);
+}
 function fanfare() {
+  crowd(1.7, 0.15);
   [55, 62, 67, 71, 74, 79].forEach((n, i) => sound(n, i * 0.087, 0.17));
 }
 function message(text) {
@@ -185,6 +225,81 @@ function rosterCard(p, i, action) {
     "</span></button>"
   );
 }
+function challengesCard() {
+  return (
+    '<section class="card challenge-card"><div><span class="tag">Last drive</span><h3>One possession. Win it.</h3></div>' +
+    challenges
+      .map((level, i) => {
+        const best = state.bestDrives[i];
+        return (
+          '<button data-action="challenge-' +
+          i +
+          '"><span><strong>' +
+          level.name +
+          "</strong><small>" +
+          (100 - level.spot) +
+          " yd · " +
+          clock(level.clock) +
+          (best != null ? " · Best " + best + "s" : "") +
+          "</small></span><b>›</b></button>"
+        );
+      })
+      .join("") +
+    "</section>"
+  );
+}
+function challengeIntro(i) {
+  const level = challenges[i];
+  modal(
+    "Last drive · " + level.name,
+    metrics([
+      ["Down by", level.lead + " pts"],
+      ["Time left", clock(level.clock)],
+      ["Distance", 100 - level.spot + " yd"],
+      ["Weather", level.weather === 4 ? "Rain" : "Clear"],
+    ]) +
+      "<p>Score a touchdown before time runs out. A turnover ends the challenge. You have one timeout to change the defensive look. The clock only runs during plays.</p><p>Each challenge uses a separate team. Your career stays saved.</p>" +
+      button("Start drive", "startdrive-" + i, true),
+  );
+}
+function recap() {
+  const events = g.events || [];
+  if (!events.length) return "";
+  return (
+    '<section class="card recap"><h3>Play by play</h3><div class="entries">' +
+    [...events]
+      .reverse()
+      .map((e) => {
+        const title = e.actor == null ? e.action : slots[e.actor] + " " + g.names[e.actor] + " · " + e.action;
+        const result =
+          e.gain == null
+            ? e.result
+            : String(e.result).replace(/(?: · )?[+-]?\d+ yd$/, "") || e.finish || "Tackled";
+        const text = [
+          result,
+          e.yac > 0 ? e.yac + " after catch" : "",
+          e.broken > 0 ? e.broken + " broken tackle" + (e.broken === 1 ? "" : "s") : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          '<div class="entry"><small>' +
+          esc(e.quarter > 4 ? "OT" : "Q" + e.quarter) +
+          " " +
+          esc(clock(e.clock)) +
+          "</small><div><strong>" +
+          esc(title) +
+          "</strong><small>" +
+          esc(text) +
+          "</small></div><b>" +
+          (e.gain == null ? "" : (e.gain > 0 ? "+" : "") + esc(e.gain) + " yd") +
+          "</b></div>"
+        );
+      })
+      .join("") +
+    "</div></section>"
+  );
+}
 function home() {
   phase = "menu";
   g = null;
@@ -192,6 +307,7 @@ function home() {
   quick = practice = false;
   film = [];
   paused = false;
+  controls("");
   sheet.close();
   $("match").hidden = true;
   $("club").hidden = false;
@@ -199,7 +315,8 @@ function home() {
   $("tabs").hidden = !club;
   $("tabs").innerHTML = tabs
     .map(
-      (name, i) => '<button data-action="tab-' + i + '" aria-current="' + (i === tab) + '">' + name + "</button>",
+      (name, i) =>
+        '<button data-action="tab-' + i + '" aria-current="' + (i === tab) + '">' + name + "</button>",
     )
     .join("");
   const id = club?.team ?? choice,
@@ -226,8 +343,13 @@ function home() {
         "Gridiron League  /  Franchise",
         t.city + "<br><span>" + t.name + "</span>",
         "Call plays. Run the front office. Win the Crown.",
-        [button("Start career →", "create", true), button("Quick game", "quick"), button("Practice", "practice")],
+        [
+          button("Start career →", "create", true),
+          button("Quick game", "quick"),
+          button("Practice", "practice"),
+        ],
       ) +
+      challengesCard() +
       '<section class="card">' +
       picker +
       '<div class="grid">' +
@@ -294,6 +416,7 @@ function home() {
         ["Fans", club.fans + "%"],
         ["Credits", club.credits],
       ]) +
+      challengesCard() +
       '<div class="split"><section class="card"><div class="spread"><h3>Playoff race</h3>' +
       button("League →", "tab-3") +
       "</div>" +
@@ -573,7 +696,7 @@ function options() {
 function guide() {
   modal(
     "Field guide",
-    "<p>Return the kick or take a touchback at the 25. You have four downs to reach the gold line. The blue line marks where the play starts.</p><p>Pick a route card and snap. Tap the field to lead a receiver, or press 1, 2 or 3 for an assisted pass. Watch the pocket and scramble before the rush gets there.</p><p>Steer with ↑ / ↓, W / S or drag on the field. Shift sprints, Space cuts, D dives and R replays the previous snap. Start a cut just before contact to break a tackle.</p><p>Kick when the meter hits green. Timeouts force a new defensive look. On defense read the scout report and call a counter. The defense plays out automatically. In overtime each team gets a chance from the 25.</p><p>Career saves after each play. Win credits to train players and improve facilities. Finish in the top four to reach the playoffs.</p>",
+    "<p>Return the kick or take a touchback at the 25. You have four downs to reach the gold line. The blue line marks where the play starts.</p><p>Choose a play and press F or Flip to mirror it. Snap with Space. Hold the field to slow time briefly, drag the dotted arc, then release to throw. A tap throws immediately. Use L to switch from a fast zip to a high lob over defenders.</p><p>Tap a receiver or press 1, 2 or 3 to lead them automatically. Open, Window and Tight show how close a defender is to the projected catch. Space lets your quarterback scramble.</p><p>Steer with ↑ / ↓, W / S or drag on the field. Shift sprints, Space cuts, D dives and R replays the previous snap. Start a cut just before contact to break a tackle.</p><p>Kick when the meter hits green. Timeouts force a new defensive look. On defense read the scout report and call a counter. The defense plays out automatically. In overtime each team gets a chance from the 25.</p><p>Career saves after each play. Win credits to train players and improve facilities. Finish in the top four to reach the playoffs.</p>",
   );
 }
 $("settings").onclick = options;
@@ -587,6 +710,8 @@ sheet.addEventListener("close", () => {
 let keys = new Set(),
   steer = 0,
   drag = null,
+  aiming = null,
+  flipped = false,
   diving = false,
   scrambling = false,
   needle = 0,
@@ -597,18 +722,21 @@ let keys = new Set(),
   routeTime = 0,
   transition = 0,
   prev = "";
-function openGame(exhibition = false, opponent = 0, drill = false) {
+function openGame(exhibition = false, opponent = 0, drill = false, challenge = null) {
   practice = drill;
   film = [];
   $("notice").hidden = true;
   prev = "";
   quick = exhibition;
   session = quick ? career(choice, Date.now(), state.difficulty) : club;
+  if (challenge != null) session.game = lastDrive(session, challenge);
   if (!session.game) {
     session.difficulty = state.difficulty;
     session.game = game(session, quick ? opponent : rival(session), state.length);
   }
   g = session.game;
+  // Older in-progress seasons predate the play log.
+  g.names ??= slots.map((_, i) => rosterName(i));
   save();
   if (practice) {
     g.mode = "play";
@@ -618,29 +746,40 @@ function openGame(exhibition = false, opponent = 0, drill = false) {
     g.weather = 0;
   }
   $("club").hidden = true;
+  page.replaceChildren();
   $("match").hidden = false;
   document.body.classList.add("playing");
   window.scrollTo(0, 0);
   index = 0;
+  flipped = false;
   sheet.close();
   setup();
 }
 function scoreboard() {
-  const text = [...g.score, g.q, g.clock, g.mode, g.down, g.line, g.spot, g.team, g.opp, g.outs].join("-");
-  if (text === prev) return;
+  const text = [...g.score, g.q, g.ot, g.clock, g.mode, g.down, g.line, g.spot, g.team, g.opp, g.outs].join(
+    "-",
+  );
+  if (text === prev) {
+    if ($("gameClock") && g.q < 5) $("gameClock").textContent = clock(g.clock);
+    return;
+  }
   prev = text;
   const [a, b] = g.score;
   const summary = practice
     ? "Practice"
     : g.mode === "play"
-      ? downLabel(g) + " · " + (g.spot > 50 ? "Opp " + (100 - g.spot) : "Own " + g.spot)
+      ? (g.challenge != null ? "Last drive · " : "") +
+        downLabel(g) +
+        " · " +
+        (g.spot > 50 ? "Opp " + (100 - g.spot) : "Own " + g.spot)
       : { kickoff: "Kick return", convert: "Conversion", defend: "Defense", final: "Final" }[g.mode];
   $("scoreboard").innerHTML =
     row(badge(g.team), teams[g.team].code, "<strong>" + a + "</strong>") +
     "<center>" +
     heading(g) +
-    "　" +
+    '　<span id="gameClock">' +
     (g.q === 5 ? "RD " + g.ot : clock(g.clock)) +
+    "</span>" +
     "<small>" +
     summary +
     "</small></center>" +
@@ -659,6 +798,7 @@ function clear() {
   held.clear();
   steer = 0;
   drag = null;
+  aiming = null;
   diving = scrambling = false;
 }
 function setup() {
@@ -667,7 +807,7 @@ function setup() {
   scoreboard();
   $("toast").hidden = true;
   if (g.mode === "final") return result();
-  play = snap(g, session, index);
+  play = snap(g, session, index, flipped);
   phase = "ready";
   call(g.last);
   $("replay").hidden = !film.length;
@@ -696,10 +836,12 @@ function setup() {
     const extra = g.mode === "convert";
     controls(
       '<div class="spread"><span class="tag">' +
-        (extra ? "Go for two or kick" : "Choose a play") +
-        "</span><small>Read · " +
+        (extra ? "Two-point try" : "Playbook") +
+        "</span><small>" +
         schemes[g.defense] +
-        '</small></div><div class="playbook">' +
+        ' coverage</small><button class="flip" data-action="flip" aria-pressed="' +
+        flipped +
+        '">⇄ Flip</button></div><div class="playbook">' +
         plays
           .map(
             (p, i) =>
@@ -707,10 +849,14 @@ function setup() {
               (i === index) +
               '" data-action="route-' +
               i +
-              '"><small>' +
+              '"><span><small>' +
+              (i + 1) +
+              " · " +
               p.type +
               "</small>" +
               p.name +
+              "</span>" +
+              diagram(p) +
               "</button>",
           )
           .join("") +
@@ -719,10 +865,17 @@ function setup() {
           button(extra ? "Try for two" : "Snap ball", "snap", true),
           practice
             ? button("Red zone", "redzone")
-            : extra
-              ? button("Kick +1", "kick")
-              : button("FG · " + (117 - g.spot) + " yd", "kick", false, !fieldGoal(g, skills(session).rank[9])),
-          practice ? button("Midfield", "mid") : extra ? "" : button("Punt", "punt"),
+            : g.challenge != null
+              ? button("Retry", "retry")
+              : extra
+                ? button("Kick +1", "kick")
+                : button(
+                    "FG · " + (117 - g.spot) + " yd",
+                    "kick",
+                    false,
+                    !fieldGoal(g, skills(session).rank[9]),
+                  ),
+          practice ? button("Midfield", "mid") : extra || g.challenge != null ? "" : button("Punt", "punt"),
           practice
             ? button("Exit", "home")
             : extra || g.q === 5
@@ -734,27 +887,100 @@ function setup() {
   if (g.mode === "defend") defensiveSeries(screen, g, theme, null, 0);
   else field(screen, play, g, theme, elapsed, true);
 }
+// Match each play card to the route shown on the field.
+function diagram(p) {
+  const paths = (p.routes || [[11, p.lane]])
+    .map(([depth, veer], i) => {
+      const y = p.routes ? [5, 29, 19][i] : 17;
+      const color = p.routes ? routeColor(flipped && i < 2 ? 1 - i : i) : routeColor(1);
+      const x = 6 + depth * 2,
+        end = y + veer;
+      return (
+        '<path stroke="' +
+        color +
+        '" d="M5 ' +
+        y +
+        " H" +
+        x * 0.5 +
+        " L" +
+        x +
+        " " +
+        end +
+        '"/><circle fill="' +
+        color +
+        '" cx="' +
+        x +
+        '" cy="' +
+        end +
+        '" r="2.5"/>'
+      );
+    })
+    .join("");
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 53 34" fill="none" stroke-width="1.8" stroke-linecap="round"><path stroke="currentColor" opacity=".38" d="M5 1v32"/>' +
+    paths +
+    "</svg>"
+  );
+}
+function rosterName(id) {
+  const who = session.roster[id];
+  return who && !who.injury ? who.name.split(" ").at(-1) : slots[id];
+}
+function passHint() {
+  const available = play.focus > 0;
+  const text = aiming
+    ? available
+      ? "Focus · Release to throw"
+      : "At full speed · Release to throw"
+    : "Hold and drag to aim · Release to throw";
+  if ($("call").textContent !== text) call(text);
+  const bar = $("focus");
+  if (!bar) return;
+  bar.style.transform = "scaleX(" + play.focus + ")";
+  for (let i = 0; i < 3; i++) {
+    const el = $("read" + i),
+      read = coverage(play, g, i);
+    if (el && el.textContent !== read) {
+      el.textContent = read;
+      el.dataset.read = read;
+    }
+  }
+}
 function activeControls() {
   const pass = play.phase === "pass";
   if (pass) {
-    call("Tap the field to throw, or pick a receiver");
     controls(
-      "<p>Lead a moving target. Numbered throws aim for you.</p>" +
-        row(
-          ...play.targets.map((a, i) =>
+      '<div class="meter"><div id="focus"></div></div><div class="receivers">' +
+        play.targets
+          .map((a, i) =>
             button(
-              i + 1 + " · " + esc(session.roster[a.id]?.name.split(" ").at(-1) || slots[a.id]),
+              '<span><i style="--route:' +
+                routeColor(i) +
+                '">' +
+                (i + 1) +
+                "</i>" +
+                esc(rosterName(a.id)) +
+                '</span><small id="read' +
+                i +
+                '"></small>',
               "target-" + i,
             ),
-          ),
-          button("Scramble", "scramble"),
-        ),
+          )
+          .join("") +
+        button(play.loft ? "Lob ↑" : "Zip →", "arc") +
+        button("Scramble", "scramble") +
+        "</div><p>1–3 pass to a receiver · L switches zip and lob · Space scrambles</p>",
       true,
     );
+    passHint();
   } else {
-    call(play.phase === "air" ? "Ball in flight" : "Drag to steer · Lead the tackle with a cut");
+    call(
+      play.phase === "air"
+        ? (play.loft ? "Lob" : "Zip") + " · Ball in flight"
+        : rosterName(play.runner.id) + " · Drag to steer",
+    );
     controls(
-      '<div id="energy"></div>' +
+      '<div class="meter"><div id="energy"></div></div>' +
         row(
           button("↑", "up"),
           button("↓", "down"),
@@ -762,7 +988,7 @@ function activeControls() {
           button("Cut", "cut", true),
           button("Dive", "dive"),
         ) +
-        "<p>Hold ↑ / ↓ to steer. Sprint uses stamina. A dive ends the play.</p>",
+        "<p>Steer with ↑ / ↓ or W / S · Shift sprints · Space cuts · D dives</p>",
       true,
     );
   }
@@ -785,9 +1011,16 @@ function stopFilm() {
 function filmFrame() {
   // Store only the visible positions at 18 fps. No video capture or remote upload.
   const { runner, offense, defense, qb, flight, spot, returning, phase: kind, weather } = play;
-  const copy = (p) => ({ x: p.x, y: p.y, id: p.id, delay: p.delay });
+  const copy = (p) => ({ x: p.x, y: p.y, id: p.id, delay: p.delay, beaten: p.beaten });
   const players = offense.map(copy);
   film.push({
+    scroll: play.scroll,
+    seconds: play.seconds,
+    catchTime: play.catchTime,
+    lastBreak: play.lastBreak,
+    sprinting: play.sprinting,
+    boost: play.boost,
+    ended: play.ended,
     spot,
     phase: kind,
     weather,
@@ -831,13 +1064,13 @@ function stopPlay(r) {
   endPlay(g, r);
   if (oldScore < g.score[0]) {
     fanfare();
-    if (g.mode === "convert" && !theme.reduced) {
+    if ((g.mode === "convert" || g.challenge != null) && !theme.reduced) {
       phase = "celebrating";
       celebrationTime = 0;
       save();
       scoreboard();
       controls(row(button("Continue", "continue", true)));
-      call("Touchdown · +6");
+      call(rosterName(r.id) + " · Touchdown · +6");
       return;
     }
   } else sound(42, 0, 0.19, "sawtooth");
@@ -849,7 +1082,24 @@ function between() {
   save();
   scoreboard();
   $("toast").hidden = false;
+  const lastEvent = g.events?.at(-1);
+  const playNote =
+    film.length && !practice && lastEvent
+      ? [
+          rosterName(lastEvent.actor),
+          lastEvent.action,
+          lastEvent.yac ? lastEvent.yac + " after catch" : "",
+          lastEvent.broken ? lastEvent.broken + " broken tackle" + (lastEvent.broken === 1 ? "" : "s") : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
   $("toast").textContent = g.last.split(" · ")[0];
+  if (playNote) {
+    const info = document.createElement("small");
+    info.textContent = playNote;
+    $("toast").append(info);
+  }
   phase = "break";
   transition = theme.reduced ? 0.3 : 1.14;
   controls(row(button(g.mode === "final" ? "Box score" : "Next play", "continue", true)));
@@ -901,23 +1151,44 @@ function lock() {
 function result() {
   if (phase === "final") return;
   phase = "final";
+  controls("");
   const won = g.score[0] > g.score[1];
   if (won) fanfare();
   const reward = quick ? null : finishWeek(club, g);
   if (!quick) save();
-  const title = won
-    ? !quick && club.week === 14 && club.history.at(-1).champion === club.team
-      ? "Crown won!"
-      : "Victory"
-    : "Defeat";
-  const notes = reward
-    ? "<p>+" +
-      reward.reward +
-      " club credits · " +
-      club.fans +
-      "% fans</p>" +
-      reward.notes.map((n) => "<p>" + esc(n) + "</p>").join("")
-    : "<p>Exhibition complete. Career records are unchanged.</p>";
+  const challenge = g.challenge != null ? challenges[g.challenge] : null;
+  const elapsedClock = challenge ? challenge.clock - g.clock : 0;
+  if (challenge && won) {
+    state.bestDrives[g.challenge] = Math.min(elapsedClock, state.bestDrives[g.challenge] ?? Infinity);
+    save();
+  }
+  const title = challenge
+    ? won
+      ? "Drive won!"
+      : "Drive over"
+    : won
+      ? !quick && club.week === 14 && club.history.at(-1).champion === club.team
+        ? "Crown won!"
+        : "Victory"
+      : "Defeat";
+  const notes = challenge
+    ? "<p>" +
+      challenge.name +
+      " · " +
+      g.events.length +
+      " plays · " +
+      elapsedClock +
+      "s used · " +
+      (won ? "Best " + state.bestDrives[g.challenge] + "s" : esc(g.last)) +
+      "</p>"
+    : reward
+      ? "<p>+" +
+        reward.reward +
+        " club credits · " +
+        club.fans +
+        "% fans</p>" +
+        reward.notes.map((n) => "<p>" + esc(n) + "</p>").join("")
+      : "<p>Exhibition complete. Career records are unchanged.</p>";
   const summary = metrics([
     ["Passing", g.stats[0] + " / " + g.stats[1]],
     ["Yards", g.stats[2]],
@@ -940,12 +1211,17 @@ function result() {
     " – " +
     g.score[1] +
     "</span></h1>" +
-    row(button(quick ? "Back home" : "Club home", "home", true), button("Game stats", "box")) +
+    row(
+      button(quick ? "Back home" : "Club home", "home", !challenge),
+      challenge ? button("Retry", "retry", true) : "",
+      button("Game stats", "box"),
+    ) +
     "</div></div>" +
     summary +
     '<section class="card"><h3>Postgame</h3>' +
     notes +
-    "</section>";
+    "</section>" +
+    recap();
   banner($("sky").getContext("2d"), theme, 0, won ? g.team : g.opp);
   window.scrollTo(0, 0);
 }
@@ -964,11 +1240,16 @@ function pause() {
       " " +
       teams[g.opp].name +
       "</p><p>" +
-      (quick ? "Leaving ends this exhibition." : "Your franchise is saved through the last completed play.") +
+      (g.challenge != null
+        ? "Leaving ends this drive."
+        : quick
+          ? "Leaving ends this exhibition."
+          : "Your franchise is saved through the last completed play.") +
       "</p>" +
       button("Resume", "resume", true) +
       button("Field guide", "instructions") +
-      button(quick ? "End exhibition" : "Save and leave", "home"),
+      button(g.challenge != null ? "End drive" : quick ? "End exhibition" : "Save and leave", "home") +
+      recap(),
     "Resume",
   );
 }
@@ -1016,6 +1297,15 @@ function action(id) {
       return;
     case "quick":
       startQuick();
+      return;
+    case "challenge":
+      challengeIntro(i);
+      return;
+    case "startdrive":
+      openGame(true, 0, false, i);
+      return;
+    case "retry":
+      openGame(true, 0, false, g.challenge);
       return;
     case "practice":
       openGame(true, (choice + 1) % teams.length, true);
@@ -1140,6 +1430,16 @@ function action(id) {
     case "instructions":
       guide();
       return;
+    case "flip":
+      flipped = !flipped;
+      setup();
+      return;
+    case "arc":
+      if (play.phase === "pass") {
+        play.loft = !play.loft;
+        activeControls();
+      }
+      return;
     case "route":
       index = i;
       setup();
@@ -1180,17 +1480,19 @@ function action(id) {
       setup();
       return;
     case "target":
+      aiming = null;
       lead(play, g, i);
       activeControls();
       return;
     case "scramble":
+      aiming = null;
       scrambling = true;
       return;
     case "cut":
-      cut(play, direction());
+      if (phase === "live") cut(play, direction());
       return;
     case "dive":
-      diving = true;
+      if (phase === "live") diving = true;
       return;
     case "box":
       modal(
@@ -1200,6 +1502,8 @@ function action(id) {
             (pos, i) =>
               '<div class="spread"><b>' +
               pos +
+              " " +
+              esc(g.names[i]) +
               "</b><span>" +
               g.players[i].yards +
               " yards · " +
@@ -1237,33 +1541,51 @@ document.addEventListener("pointerdown", (e) => {
 });
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
   document.addEventListener(event, (e) => held.delete(e.pointerId));
-function aimAt(e) {
+function targetAt(pointer) {
   const rect = pitch.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / rect.width,
-    y = (e.clientY - rect.top) / rect.height;
-  if (play.phase === "pass") {
-    const spot = Math.min(68, Math.max(-9, play.runner.x - 15)) + x * 56,
-      side = (((y - 0.5) * 222) / 178) * 36;
-    const receiver = play.targets.findIndex((t) => Math.abs(t.x - spot) < 2.5 && Math.abs(side - t.y + 2) < 3);
-    if (receiver >= 0) lead(play, g, receiver);
-    else aim(play, g, spot, side);
-    activeControls();
-  } else {
-    drag = e.pointerId;
-    steer = clamp(((y - 0.5) * 45 - play.runner.y) / 3, -1, 1);
-  }
+  const x = (pointer.clientX - rect.left) / rect.width,
+    y = (pointer.clientY - rect.top) / rect.height;
+  return { x: play.scroll + 56 * x, y: (((y - 0.5) * 222) / 178) * 36 };
+}
+function throwPoint() {
+  if (!aiming || play.phase !== "pass") return null;
+  const pt = targetAt(aiming);
+  const i = play.targets.findIndex((t) => Math.abs(t.x - pt.x) < 2.15 && Math.abs(pt.y - t.y + 1.6) < 2.65);
+  return i < 0 ? pt : leadPoint(play, g, i);
+}
+function steerAt(e) {
+  steer = clamp((targetAt(e).y - play.runner.y) / 3, -1, 1);
 }
 pitch.onpointerdown = (e) => {
-  if (phase !== "live" || paused) return;
+  if (phase !== "live" || paused || e.button !== 0 || aiming || drag !== null) return;
   pitch.setPointerCapture(e.pointerId);
-  aimAt(e);
+  if (play.phase === "pass") aiming = e;
+  else {
+    drag = e.pointerId;
+    steerAt(e);
+  }
 };
 pitch.onpointermove = (e) => {
-  if (drag === e.pointerId && phase === "live") aimAt(e);
+  if (phase !== "live" || paused) return;
+  if (aiming?.pointerId === e.pointerId) aiming = e;
+  else if (drag === e.pointerId) steerAt(e);
 };
-pitch.onlostpointercapture = () => {
-  drag = null;
-  steer = 0;
+pitch.onpointerup = (e) => {
+  if (phase !== "live" || paused || aiming?.pointerId !== e.pointerId) return;
+  aiming = e;
+  const point = throwPoint();
+  aiming = null;
+  if (!point) return;
+  aim(play, g, point.x, point.y);
+  sound(65, 0.01, 0.1);
+  activeControls();
+};
+pitch.onpointercancel = pitch.onlostpointercapture = (e) => {
+  if (aiming?.pointerId === e.pointerId) aiming = null;
+  if (drag === e.pointerId) {
+    drag = null;
+    steer = 0;
+  }
 };
 document.addEventListener("keydown", (e) => {
   if (sheet.open || !g || phase === "final" || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1279,6 +1601,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (phase === "ready") {
+    if (e.code === "KeyF" && ["play", "convert"].includes(g.mode)) action("flip");
     if (e.code === "Enter" || e.code === "Space") action(g.mode === "defend" ? "def-1" : "snap");
     if (/^[1-6]$/.test(e.key)) {
       if (g.mode === "defend") {
@@ -1287,12 +1610,13 @@ document.addEventListener("keydown", (e) => {
     }
   } else if (phase === "kick" && ["Space", "Enter"].includes(e.code)) lock();
   else if (phase === "live") {
+    if (play.phase === "pass" && e.code === "KeyL") action("arc");
     if (play.phase === "pass" && /^[1-3]$/.test(e.key)) action("target-" + (+e.key - 1));
     if (e.code === "Space") {
-      if (play.phase === "pass") scrambling = true;
+      if (play.phase === "pass") action("scramble");
       else cut(play, direction());
     }
-    if (e.code === "KeyD") diving = true;
+    if (e.code === "KeyD" && play.phase !== "pass") diving = true;
   } else if (["break", "celebrating"].includes(phase) && e.code === "Enter") setup();
 });
 document.addEventListener("keyup", (e) => keys.delete(e.code));
@@ -1318,6 +1642,13 @@ function frame(now) {
     }
     return;
   }
+  if (phase === "ready") {
+    if (g.mode !== "defend" && !theme.reduced && now - painted > 55) {
+      field(screen, play, g, theme, elapsed, true);
+      painted = now;
+    }
+    return;
+  }
   if (phase === "replay") {
     filmTime += dt * 0.5;
     const frame = film[Math.floor(filmTime * 18)];
@@ -1325,7 +1656,16 @@ function frame(now) {
       stopFilm();
       return;
     }
-    field(screen, frame, frame.g, theme, filmTime);
+    field(
+      screen,
+      frame,
+      frame.g,
+      theme,
+      filmTime,
+      false,
+      null,
+      frame.ended?.dive || frame.ended?.contact != null ? 1 : 0,
+    );
   } else if (phase === "celebrating") {
     celebrationTime += dt;
     celebrate(screen, theme, celebrationTime, g.team);
@@ -1342,31 +1682,77 @@ function frame(now) {
     kickTime += dt;
     needle = -Math.cos(kickTime * (2.68 + 0.42 * session.difficulty));
     goalposts(screen, theme, needle, g.wind, zone);
+  } else if (phase === "impact") {
+    transition = Math.max(0, transition - dt);
+    const progress = 1 - transition / 0.24;
+    field(screen, play, g, theme, elapsed, false, null, Math.min(1, progress * 1.5));
+    if (!transition) stopPlay(play.ended);
   } else if (phase === "live") {
     const was = play.phase;
+    const broken = play.evaded;
+    const focusing = !!aiming && play.focus > 0;
     const input = {
       axis: direction(),
       sprint: keys.has("ShiftLeft") || keys.has("ShiftRight") || [...held.values()].includes("sprint"),
       scramble: scrambling,
       dive: diving,
+      focus: focusing,
     };
-    routeTime += dt;
+    routeTime += dt * (focusing ? 0.37 : 1);
     while (routeTime >= 1 / 90 && !play.ended) {
       tick(play, 1 / 90, input);
       if (play.seconds * 18 >= film.length) filmFrame();
       routeTime -= 1 / 90;
     }
-    field(screen, play, g, theme, elapsed);
-    if (play.phase !== was) activeControls();
+    if (!practice && g.q <= 4 && g.mode !== "convert") {
+      const left = Math.max(0, g.clock - Math.floor(play.seconds));
+      if ($("gameClock").textContent !== clock(left)) $("gameClock").textContent = clock(left);
+    }
+    const target = throwPoint();
+    field(screen, play, g, theme, play.seconds, false, target && trajectory(play, g, target.x, target.y));
+    if (play.phase !== was) {
+      aiming = null;
+      if (was === "air") {
+        sound(58, 0, 0.05);
+        sound(70, 0.05, 0.07);
+        crowd(0.3, 0.038);
+        // Keep a held sprint or direction active through the catch.
+        call(rosterName(play.runner.id) + " · Catch!");
+      } else activeControls();
+    }
+    if (broken < play.evaded) {
+      sound(48, 0, 0.055, "square");
+      sound(72, 0.055, 0.08);
+      crowd(0.4, 0.065);
+      call(rosterName(play.runner.id) + " breaks a tackle!");
+    }
+    if (play.phase === "pass") passHint();
     if ($("energy")) $("energy").style.width = play.energy * 100 + "%";
-    if (play.ended) stopPlay(play.ended);
+    if (play.ended) {
+      clear();
+      if (play.ended.contact != null || play.ended.dive) {
+        sound(32, 0, 0.13, "triangle");
+        crowd(0.18, 0.1);
+        if (!theme.reduced) {
+          phase = "impact";
+          transition = 0.24;
+          controls("");
+          filmFrame();
+          return;
+        }
+      }
+      stopPlay(play.ended);
+    }
   }
 }
 document.documentElement.toggleAttribute("data-quiet", theme.reduced);
 window.addEventListener("storage", () => {
   document.documentElement.toggleAttribute("data-quiet", theme.reduced);
   if (phase === "menu") home();
-  if (phase === "ready") setup();
+  if (phase === "ready") {
+    prev = "";
+    setup();
+  }
 });
 home();
 requestAnimationFrame(frame);
