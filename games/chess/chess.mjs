@@ -1,3 +1,5 @@
+import {room} from "../rooms/room.mjs";
+let net;
 import { Chess } from "./vendor/chess.mjs";
 import { chooseMove } from "./engine.mjs";
 import { levels, ratingChange, ratingKey, readRating, recordRating } from "./rating.mjs";
@@ -69,6 +71,7 @@ function appearance(){
   $("chrome").content=getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
 }
 function save(){
+  if(net?.connected)return;
   try{localStorage.setItem(saveKey,JSON.stringify({
     moves:game.history(),color:player,level,lesson:lessonIndex,palette:$("palette").value,
     rated:$("rated").checked,match:{id:matchId,level:matchLevel,resigned}
@@ -133,11 +136,11 @@ function updateStatus(c){
   document.querySelector(".state").toggleAttribute("data-thinking",mode==="compete"&&thinking);
   if(mode==="learn"){announce(solved?"Lesson complete":c.isCheck()?"White is in check":"Your move · White");return}
   if(resigned){announce("You resigned · JonAI wins");return}
-  if(c.isCheckmate()){announce((opposite(c.turn())===player?"You win":"JonAI wins")+" by checkmate");return}
+  if(c.isCheckmate()){announce((opposite(c.turn())===player?"You win":(net?.connected?"Friend wins":"JonAI wins"))+" by checkmate");return}
   if(c.isDraw()){announce(drawReason(c));return}
   if(matchId&&Object.hasOwn(rating.results,matchId)){announce("Rated match already completed");return}
   if(thinking){announce("JonAI is thinking…");return}
-  announce((c.turn()===player?"Your move":"JonAI’s move")+" · "+sideName(c.turn())+(c.isCheck()?" is in check":" to move"));
+  announce((c.turn()===player?"Your move":(net?.connected?"Friend’s move":"JonAI’s move"))+" · "+sideName(c.turn())+(c.isCheck()?" is in check":" to move"));
 }
 function createBoard(){
   const squares=[];
@@ -203,8 +206,8 @@ function render(){
   const top=flipped?"w":"b",bottom=opposite(top);
   for(const [where,color] of [["top",top],["bottom",bottom]]){
     $(where+"Name").closest(".player").toggleAttribute("data-turn",c.turn()===color && (mode==="learn"?!solved:!ended()));
-    $(where+"Name").textContent=mode==="learn"?(color==="w"?"You":"Practice position"):(color===player?"You":"JonAI");
-    $(where+"Side").textContent=sideName(color)+(mode==="compete"?" · "+(color===player?rating.elo:levels[matchLevel].elo)+" Elo":"");
+    $(where+"Name").textContent=mode==="learn"?(color==="w"?"You":"Practice position"):(color===player?"You":(net?.connected?"Friend":"JonAI"));
+    $(where+"Side").textContent=sideName(color)+(mode==="compete"&&!net?.connected?" · "+(color===player?rating.elo:levels[matchLevel].elo)+" Elo":"");
     $(where+"Avatar").textContent=color===player||mode==="learn"?"♟":"♞";
     const captured=moves.filter(move=>move.color===color&&move.captured).map(move=>glyphs[move.captured]);
     $(where+"Captured").textContent=captured.join("");
@@ -265,6 +268,7 @@ function animateMove(move){
 function commit(candidate){
   const c=current();
   const move=c.move(moveInput(candidate));
+  if(net?.connected && move.color===player)net.send(moveInput(move));
   if(mode==="learn"){
     const lesson=lessons[lessonIndex], exact=lesson.move.every((item,index)=>item===[move.from,move.to,move.promotion][index]);
     if(!(lesson.mate?c.isCheckmate():exact)){
@@ -338,6 +342,7 @@ function acceptReply(id,move){
   render();
 }
 function scheduleOpponent(){
+  if(net?.connected)return;
   if(mode!=="compete"||thinking||game.turn()===player||ended())return;
   thinking=true;pendingFen=game.fen();
   const id=++jobId;
@@ -370,6 +375,8 @@ function loadLesson(){
   save();render();
 }
 function changeMode(next){
+  if(net?.connected)return;
+  if(next==="online"){net.open();return;}
   if(mode===next)return;
   cancelOpponent();
   mode=next;selected=null;
@@ -452,3 +459,21 @@ reduced.addEventListener("change",()=>{
 });
 if(!saved)save();
 appearance();syncResult();render();scheduleOpponent();
+
+net=room("chess",{
+  start(){
+    cancelOpponent();
+    mode="compete";
+    player=net.host?"w":"b";flipped=!net.host;game=new Chess();matchId=null;resigned=false;selected=null;
+    $("play").hidden=false;
+    $("learnControls").hidden=true;
+    $("competeControls").hidden=true;
+    document.querySelector(".modes").hidden=true;
+    render();
+  },
+  receive(data){
+    if(!data || ended() || game.turn()===player)return;
+    const move=game.moves({verbose:true}).find(m=>m.from===data.from&&m.to===data.to&&m.promotion===data.promotion);
+    if(move)commit(move);
+  }
+});

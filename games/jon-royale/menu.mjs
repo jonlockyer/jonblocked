@@ -346,6 +346,10 @@ function modes() {
     prefs.mode === "ranked",
   );
   item(
+    "Online play", "Invite a friend. Two pirates, 48 bots, no career rewards.", svg("hit"),
+    () => {sheet.close();window.dispatchEvent(new Event("jb-room"));}, false,
+  );
+  item(
     "Split screen",
     "Two players and 48 bots. Shared keyboard. No career rewards.",
     svg("hit"),

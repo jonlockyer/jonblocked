@@ -34,7 +34,7 @@ export const profile={
   camera:choose(["table","top","cue"],old.camera),
 };
 export const reduced=()=>ui.theme.reduced||!profile.motion;
-export const save=()=>ui.save(profile);
+export const save=()=>!document.documentElement.dataset.room&&ui.save(profile);
 let audio;
 export function sound(hz,volume=.045,time=.09,type="sine"){
   if(!profile.sound||!window.AudioContext)return;
@@ -95,7 +95,7 @@ function modesPanel(){
   for(const [id,[label,icon,detail]] of Object.entries(modes)){
     item(label,detail,svg(icon),id===profile.mode,()=>{select("mode",id);sheet.close();});
   }
-  item("Online play","Coming soon",svg("people"),null,null);
+  item("Online play","Invite a friend to play 8-ball.",svg("people"),false,()=>{sheet.close();window.dispatchEvent(new Event("jb-room"));});
 }
 function variants(){
   if(profile.mode==="ai"){

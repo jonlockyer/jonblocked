@@ -123,6 +123,11 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 <details class="patch-notes" id="patchNotes">
 <summary>Patch Notes</summary>
 <article>
+<h3>Play a friend</h3>
+<time datetime="2026-12-23">December 23, 2026</time>
+<ul><li>Invite a friend by code or link in Chess, Checkers, JB Pool, Tetris, JB Slope and Jon Royale. For room discovery, open the same local lobby on both devices.</li><li>Both players need the same build. Download the latest offline edition from GitHub under Offline edition and backups.</li></ul>
+</article>
+<article>
 <h3>Jon Royale</h3>
 <time datetime="2026-12-22">December 22, 2026</time>
 <ul><li>Jon Royale sets sail with pixel art, three expanded islands and 49 rival bots. Smash chests, collect gold and grow stronger in Casual or Ranked. Your rank and XP carry over. Bolts become gold, skaters become pirates, and boards become weapons.</li><li>Ranked pirates now dodge charged attacks and punish missed swings. Watch a black-and-white Killcam or celebrate with a victory jig. The locker adds 16 items and eight ranks have new pixel badges. Play split screen with a friend and 48 bots on one keyboard.</li><li>JB Pool and Jon Royale share 11 songs with cover art, genre controls and support for system music players.</li></ul>
@@ -239,13 +244,13 @@ button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min
 <time datetime="2026-12-05">December 5, 2026</time>
 <ul>
 <li>Neon Drop launched with four modes, hold and swap, and remappable keys. It was renamed Tetris on December 6.</li>
-<li>Checkers includes three JonAI difficulty levels and seven guided lessons. Online Play is marked Coming Soon.</li>
+<li>Checkers includes three JonAI difficulty levels and seven guided lessons.</li>
 </ul>
 </article>
 </details>
 <details class="backup-tools"><summary>Offline edition and backups</summary>
-<p>Download one HTML file for offline play. Export favorites, settings, and game saves to move them between browsers or into the offline edition.</p>
-<div class="actions"><a class="btn" id="offlineDownload" href="Jonblocked-Offline.html" download>Download offline edition</a><button class="btn" id="exportSaves" type="button">Export saves</button><button class="btn" id="importSaves" type="button">Import saves</button><button class="btn primary" id="applyBackup" type="button" hidden>Apply backup</button></div>
+<p>Get the latest HTML file from GitHub. Updates and private rooms need internet. For local play, <a href="https://github.com/jonlockyer/jonblocked/blob/main/ROOMS.md" target="_blank" rel="noopener">start a Wi-Fi lobby</a>. Export favorites, settings, and game saves to move them between browsers or into the offline edition.</p>
+<div class="actions"><a class="btn" id="offlineDownload" href="https://github.com/jonlockyer/jonblocked/raw/refs/heads/main/Jonblocked-Offline.html" target="_blank" rel="noopener" data-latest-offline download>Download offline edition</a><button class="btn" id="exportSaves" type="button">Export saves</button><button class="btn" id="importSaves" type="button">Import saves</button><button class="btn primary" id="applyBackup" type="button" hidden>Apply backup</button></div>
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
 <p id="backupStatus" role="status"></p>
 </details>
@@ -314,16 +319,16 @@ const offlineBundle = window.jonblockedOfflineBundle;
 const REPO_URL = "https://github.com/jonlockyer/jonblocked";
 const API_URL = "https://jonblockedai.jrlockyer0.workers.dev/api/chat";
 const games = [
-{id:"jon-royale",title:"Jon Royale",cat:"Survival",emoji:"★",c1:"#ffcf48",c2:"#15203d",art:"games/jon-royale-card.webp",desc:"Battle 49 bots across three islands, climb the ranks or face a friend in local split screen.",tags:["pirate","treasure","3d","ranked","battle royale","survival","bots","split screen","2 player"],url:"games/jon-royale/index.html"},
-{id:"jb-slope",title:"JB Slope",cat:"Arcade",emoji:"◉",c1:"#e9a9cf",c2:"#252031",art:"games/jb-slope-card.webp",desc:"Roll down 3D sky bridges in a time trial or challenge a friend to a local split-screen race.",tags:["slope","3d","runner","time trial","reflex"],url:"games/jb-slope/index.html"},
-{id:"neon-drop",title:"Tetris",cat:"Puzzle",emoji:"▥",c1:"#fa9e97",c2:"#37254a",art:"games/neon-drop-card.webp",desc:"Stack blocks in four solo modes or play local two-player versus.",tags:["tetris","falling blocks","puzzle","arcade","strategy"],url:"games/neon-drop/index.html"},
+{id:"jon-royale",title:"Jon Royale",cat:"Survival",emoji:"★",c1:"#ffcf48",c2:"#15203d",art:"games/jon-royale-card.webp",desc:"Battle 49 bots across three islands, climb the ranks or face a friend online or in split screen.",tags:["multiplayer","online","lan","pirate","treasure","3d","ranked","battle royale","survival","bots","split screen","2 player"],url:"games/jon-royale/index.html"},
+{id:"jb-slope",title:"JB Slope",cat:"Arcade",emoji:"◉",c1:"#e9a9cf",c2:"#252031",art:"games/jb-slope-card.webp",desc:"Roll down 3D sky bridges in a time trial or challenge a friend to an online or split-screen race.",tags:["multiplayer","online","lan","slope","3d","runner","time trial","reflex"],url:"games/jb-slope/index.html"},
+{id:"neon-drop",title:"Tetris",cat:"Puzzle",emoji:"▥",c1:"#fa9e97",c2:"#37254a",art:"games/neon-drop-card.webp",desc:"Stack blocks in four solo modes or play two-player versus locally or online.",tags:["multiplayer","online","lan","tetris","falling blocks","puzzle","arcade","strategy"],url:"games/neon-drop/index.html"},
 {id:"count-control",title:"Count Control",cat:"Arcade",emoji:"×",c1:"#7de0c8",c2:"#24405c",art:"games/count-control-card.webp",desc:"Steer a drone fleet through 64 escalating tracks with shields, toll gates, and high-speed slaloms.",tags:["numbers","math","strategy","runner","progression"],url:"games/count-control/index.html"},
 {id:"prism-blocks",title:"Block Blast",cat:"Puzzle",emoji:"◆",c1:"#f0ac94",c2:"#442848",art:"games/prism-blocks-card.webp",desc:"Fit glass blocks into an eight-by-eight board. Clear full rows and columns, and link clears for bigger scores.",tags:["block blast","blocks","puzzle","strategy","relaxing"],url:"games/prism-blocks/index.html"},
-{id:"chess",title:"Chess",cat:"Strategy",emoji:"♞",c1:"#d3a486",c2:"#38243b",art:"games/chess-card.webp",desc:"Challenge JonAI or learn chess one move at a time. Online play is coming soon.",tags:["chess","board","strategy","learn","jonai"],url:"games/chess/index.html"},
-{id:"checkers",title:"Checkers",cat:"Strategy",emoji:"◉",c1:"#f1a17f",c2:"#352333",art:"games/checkers-card.webp",desc:"Challenge JonAI or practice jumps, kings, and tactics. Online play is coming soon.",tags:["checkers","draughts","board","strategy","learn","jonai"],url:"games/checkers/index.html"},
+{id:"chess",title:"Chess",cat:"Strategy",emoji:"♞",c1:"#d3a486",c2:"#38243b",art:"games/chess-card.webp",desc:"Challenge JonAI or learn chess one move at a time. Invite a friend to a private match.",tags:["multiplayer","online","lan","chess","board","strategy","learn","jonai"],url:"games/chess/index.html"},
+{id:"checkers",title:"Checkers",cat:"Strategy",emoji:"◉",c1:"#f1a17f",c2:"#352333",art:"games/checkers-card.webp",desc:"Challenge JonAI or practice jumps, kings, and tactics. Invite a friend to a private match.",tags:["multiplayer","online","lan","checkers","draughts","board","strategy","learn","jonai"],url:"games/checkers/index.html"},
 {id:"fruit-merge",title:"Fruit Merge",cat:"Puzzle",emoji:"●",c1:"#efcb8c",c2:"#253d32",art:"games/fruit-merge-card.webp",desc:"Drop and merge eleven illustrated fruits in a glass crate. Chase chain reactions and try the shared daily seed.",tags:["fruit","merge","physics","daily","puzzle","relaxing"],url:"games/fruit-merge/index.html"},
 {id:"color-connect",title:"Color Connect",cat:"Puzzle",emoji:"◆",c1:"#7ee8c2",c2:"#222942",art:"games/color-connect-card.webp",desc:"Connect each pair and fill the board across 36 puzzles, with hints and saved progress.",tags:["connections","logic","puzzle","levels"],url:"games/color-connect/index.html"},
-{id:"jb-pool",title:"JB Pool",cat:"Sports",emoji:"●",c1:"#64edff",c2:"#102747",art:"games/jb-pool-card.webp",desc:"Play 3D 8-ball against JonAI or a friend. Master spin in Shot School or beat your best in Time Rush.",tags:["billiards","8-ball","sports","jonai","practice","3d","pool","local","time rush"],url:"games/jb-pool/index.html"},
+{id:"jb-pool",title:"JB Pool",cat:"Sports",emoji:"●",c1:"#64edff",c2:"#102747",art:"games/jb-pool-card.webp",desc:"Play 3D 8-ball against JonAI or a friend online or on one device. Master spin in Shot School or beat your best in Time Rush.",tags:["multiplayer","online","lan","billiards","8-ball","sports","jonai","practice","3d","pool","local","time rush"],url:"games/jb-pool/index.html"},
 {id:"sound-memory",title:"Sound Memory",cat:"Puzzle",emoji:"♫",c1:"#e6aaf2",c2:"#30213e",art:"games/sound-memory-card.webp",desc:"Repeat four-color sequences drawn from six public-domain melodies across 24 levels.",tags:["music","sound","memory","puzzle"],url:"games/sound-memory/index.html"},
 {id:"dj-booth",title:"DJ Booth",cat:"Puzzle",emoji:"♫",c1:"#65e4cd",c2:"#302047",art:"games/dj-booth-card.webp",desc:"Mix 16 electronic and house tracks with two decks, beat sync, and an effects touchpad.",tags:["dj","music","house","edm","soundboard","mixing"],url:"games/dj-booth/index.html"},
 {id:"water-sort",title:"Water Sort",cat:"Puzzle",emoji:"◒",c1:"#8dcbf1",c2:"#263c53",art:"games/water-sort-card.webp",desc:"Sort colorful liquids into glass tubes across 48 puzzles with animated pours, undo, and hints.",tags:["water","color","sorting","puzzle"],url:"games/water-sort/index.html"},
@@ -678,7 +683,7 @@ if (offlineBundle) {
   window.jonblockedOfflineExit = source => {
     if (source === $("#gameFrame").contentWindow) closeGame();
   };
-  $("#offlineDownload").hidden = true;
+  $("#offlineDownload").textContent = "Download latest offline edition";
   if (window.jonblockedOfflineStorage.temporary) {
     $("#settingsWarning").hidden = false;
     $("#settingsWarning").textContent = "Browser storage is unavailable. Export a backup before closing this file.";
@@ -687,6 +692,7 @@ if (offlineBundle) {
 $("#repoLink").href=REPO_URL;$("#year").textContent=new Date().getFullYear();render();
 </script>
 <script src="jonai.js?v=game-dock"></script>
+<script src="games/rooms/download.js"></script>
 <script src="save-transfer.js"></script>
 </body>
 </html>

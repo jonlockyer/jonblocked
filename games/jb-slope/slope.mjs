@@ -1,3 +1,4 @@
+import {room} from "../rooms/room.mjs";
 import {$,appearance,clamp} from "../arcade-studio.mjs";
 import {setupFullscreen} from "./fullscreen.mjs";
 import {createRun,duelResult,finishDistance,modes,rushSeconds,speedCap,step,trialEnd} from "./track.mjs?v=race-hud";
@@ -259,7 +260,24 @@ function begin(rematch=false){
   $("announce").textContent=mode==="duel"?"Duel started. Player 1 uses A and D. Player 2 uses the arrow keys.":"Run started.";
   if($("sound").checked)enableSound();
 }
+let remoteSteer=0,sentSteer=0;
+const net=room("jb-slope",{
+  start(sharedSeed){
+    mode="duel";seed=sharedSeed;
+    begin(true);$("pause").hidden=true;$("restart").hidden=true;
+  },
+  receive(data){
+    if(state!=="playing")return;
+    if(net.host){
+      if(Number.isFinite(data))remoteSteer=clamp(data,-1,1);
+    }else if(Array.isArray(data)&&data.length===3&&data.every(Number.isFinite)&&Number.isInteger(data[0])&&data[0]>=1&&data[0]<=9){
+      advance(views,data[0],data.slice(1).map(x=>clamp(x,-1,1)));
+    }
+  }
+});
+$("roomTab").onclick=()=>{$("gameModes").close();net.open();};
 function pause(){
+  if(net.connected){clearSteer();return;}
   if(state!=="playing")return;
   setState("paused");clearSteer();hud();
   const text=right.root.hidden?"Resume when you’re ready.":"Both players are paused.";
@@ -295,7 +313,7 @@ function finish(winner){
     view.note.textContent="";view.banner.hidden=true;view.root.removeAttribute("data-boost");
     if(view.game.result==="crash")burst(view,"hazard",27);
   }
-  updateOverlay(title,caption,message,winner?"Rematch":"Run again");
+  updateOverlay(title,caption,message,net.connected?"Leave room":winner?"Rematch":"Run again");
   $("announce").textContent=winner?title+". "+message:
     title+". "+distance(run.z)+", "+run.orbCount+(run.orbCount===1?" crystal.":" crystals.");
   $("start").focus({preventScroll:true});
@@ -387,21 +405,35 @@ function paintSky(view) {
   else view.previousBackdrop=null;
   drawWeather(sky,backdrop.id,game.elapsed,theme.reduced,1-remaining,graphicsPresets[visuals.graphics].particles);
 }
+function advance(visible,count,inputs){
+  let winner=null;
+  while(count-->0&&!left.game.result&&!winner){
+    visible.forEach((view,index)=>step(view.game,1/120,inputs[index]));
+    if(visible.length===2)winner=duelResult(left.game,right.game);
+  }
+  const earned=visible.reduce((amount,view)=>amount+events(view),0);
+  if(earned&&!net.connected)persist(data=>{data.balance=Math.min(Number.MAX_SAFE_INTEGER,data.balance+earned);});
+  if(winner||left.game.result)finish(winner);
+}
 function frame(now){
   const dt=Math.min(.064,(now-(last||now))/1000);
   last=now;
   const visible=activeViews();
   if(state==="playing"){
-    carry+=dt;let winner=null;
     const inputs=visible.map(steering);
-    while(carry>=1/120&&!left.game.result&&!winner){
-      visible.forEach((view,index)=>step(view.game,1/120,inputs[index]));
-      if(visible.length===2)winner=duelResult(left.game,right.game);
-      carry-=1/120;
+    if(net.connected&&!net.host){
+      const own=inputs[1]||inputs[0];
+      if(own!==sentSteer){sentSteer=own;net.send(own);}
+    }else{
+      carry+=dt;
+      const count=Math.floor(carry*120);
+      carry-=count/120;
+      if(net.connected){
+        inputs[0]||=inputs[1];inputs[1]=remoteSteer;
+        if(count)net.send([count,...inputs]);
+      }
+      if(count)advance(visible,count,inputs);
     }
-    const earned=visible.reduce((amount,view)=>amount+events(view),0);
-    if(earned)persist(data=>{data.balance=Math.min(Number.MAX_SAFE_INTEGER,data.balance+earned);});
-    if(winner||left.game.result)finish(winner);
     hudTime+=dt;
     if(hudTime>.08){hud();hudTime=0;}
     if(state==="playing")for(const view of visible){
@@ -521,11 +553,12 @@ const store=createShop(theme,previewSkin,()=>profile,(category,id)=>persist(data
 $("playRun").onclick=()=>begin();
 $("pause").onclick=pause;
 $("start").onclick=()=>{
+  if(net.connected)return net.leave();
   if(state==="paused")enter();
   else begin(state==="finished"&&mode==="duel"&&!right.root.hidden);
 };
 $("restart").onclick=()=>begin(!right.root.hidden);
-$("backHome").onclick=home;
+$("backHome").onclick=()=>net.connected?net.leave():home();
 $("openGameSettings").onclick=()=>gameSettings.showModal();
 $("closeGameSettings").onclick=()=>gameSettings.close();
 $("openShop").onclick=()=>{

@@ -1,3 +1,4 @@
+import "./room-version.mjs";
 import {tracks as radioTracks} from "../games/radio/catalogue.mjs";
 import {readFile, writeFile} from "node:fs/promises";
 import {dirname, extname, resolve, sep} from "node:path";
@@ -179,7 +180,7 @@ const unpack = await build({
 const bootstrap = script(storage + "\n" + unpack.outputFiles[0].text);
 bootstrap.parentNode = mainScript.parentNode;
 mainScript.parentNode.childNodes.splice(mainScript.parentNode.childNodes.indexOf(mainScript),0,bootstrap);
-for (const [name, path] of [["Anton","games/jon-royale/vendor/LICENSE-anton"],["Permanent Marker","games/jon-royale/vendor/LICENSE-permanent-marker"],["Three.js","games/jb-pool/vendor/LICENSE-three"],["Barlow","games/jb-pool/vendor/LICENSE-barlow"],["chess.js","games/chess/vendor/LICENSE"],["fflate","node_modules/fflate/LICENSE"]]) {
+for (const [name, path] of [["PeerJS","games/rooms/LICENSE-peerjs"],["Anton","games/jon-royale/vendor/LICENSE-anton"],["Permanent Marker","games/jon-royale/vendor/LICENSE-permanent-marker"],["Three.js","games/jb-pool/vendor/LICENSE-three"],["Barlow","games/jb-pool/vendor/LICENSE-barlow"],["chess.js","games/chess/vendor/LICENSE"],["fflate","node_modules/fflate/LICENSE"]]) {
   const license = await readFile(resolve(root,path),"utf8");
   append(body,fragment("<!-- Bundled " + name + " license\n" + license + "-->"));
 }

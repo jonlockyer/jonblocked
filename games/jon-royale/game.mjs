@@ -1,10 +1,12 @@
+import { channel } from "./online.mjs";
+import { room } from "../rooms/room.mjs";
 import { recorder, killcam } from "./replay.mjs";
 import { celebration } from "./finale.mjs";
 import { $ } from "../arcade-studio.mjs";
 import { TAU, makeMatch, step, radius } from "./match.mjs?v=crew50";
 import { level, rank, settle, parks } from "./career.mjs?v=crew50";
-import { save, prefs, initMenu, motion, tone, panel, button, settings, help } from "./menu.mjs?v=crew50";
-import { createView } from "./view.mjs?v=crew50";
+import { save, prefs, initMenu, motion, tone, panel, button, settings, help } from "./menu.mjs?v=rooms1";
+import { createView } from "./view.mjs?v=rooms1";
 
 const canvas = $("world"),
   sheet = $("sheet"),
@@ -31,7 +33,20 @@ function reset() {
   stickId = null;
   $("stick").firstElementChild.style.transform = "";
 }
+const stream = channel();
+const net = room("jon-royale", {
+  options: () => prefs.park,
+  start(seed, park) {
+    start({ seed, park });
+  },
+  receive(data) {
+    if (!match || match.place) return;
+    if (net.host) stream.applyInput(second, data);
+    else stream.apply(match, data);
+  },
+});
 function home() {
+  if (net.connected) return net.leave();
   reset();
   match = clip = null;
   view?.reset();
@@ -40,7 +55,7 @@ function home() {
   $("lobby").hidden = false;
   $("play").focus({ preventScroll: true });
 }
-function start() {
+function start(config) {
   reset();
   sheet.close();
   $("match").hidden = false;
@@ -55,9 +70,14 @@ function start() {
     button("Return to lobby", home, true);
     return;
   }
-  match = makeMatch(prefs);
+  if (net.connected) {
+    const park = Number.isInteger(config.park) && parks[config.park] ? config.park : 0;
+    match = makeMatch({ ...prefs, mode: "split", park, skater: 0, deck: 0 }, config.seed);
+    match.remoteSeat = net.host ? 0 : 15;
+    $("pause").hidden = true;
+  } else match = makeMatch(prefs);
   clip = recorder(match);
-  $("match").classList.toggle("split", match.split);
+  $("match").classList.toggle("split", match.split && !net.connected);
   announcement = "";
   until = 0;
   carry = 0;
@@ -81,10 +101,10 @@ function finish() {
         match.place === 1 ? best.name + " wins!" : "Crew eliminated",
         [first, second]
           .map((p) => '<div class="stat">' + p.name + " · #" + p.place + "<b>" + p.kos + " KOs</b></div>")
-          .join("") + "<p>Local matches don’t affect your career.</p>",
+          .join("") + "<p>Friend matches don’t affect your career.</p>",
         home,
       );
-      button("Play again", start, true);
+      if (!net.connected) button("Play again", start, true);
       button("Return to lobby", home);
     });
     return;
@@ -170,6 +190,10 @@ function podium(results) {
   );
 }
 function pause() {
+  if (net.connected) {
+    reset();
+    return;
+  }
   if (!match || match.place) return;
   reset();
   panel("Paused");
@@ -220,7 +244,11 @@ window.addEventListener("keydown", (e) => {
     pause();
     return;
   }
-  if (match.split && (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "ShiftRight")) {
+  if (
+    match.split &&
+    !net.connected &&
+    (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "ShiftRight")
+  ) {
     e.preventDefault();
     if (!e.repeat) {
       if (e.code === "ShiftRight") second.dash = true;
@@ -315,7 +343,7 @@ function announce(text, seconds = 1.2) {
 function feedback() {
   for (const e of match.events) {
     view.effect(e, motion());
-    if (e.id !== 0) continue;
+    if (e.id !== (match.remoteSeat ?? 0)) continue;
     if (e.type === "ko") {
       announce("KO · " + e.amount);
       tone(873, 0.11, 0.32);
@@ -377,7 +405,7 @@ function update(id, value) {
   if (el.textContent !== String(value)) el.textContent = value;
 }
 function hud() {
-  const hero = match.players[0],
+  const hero = match.players[match.remoteSeat ?? 0],
     t = match.elapsed;
   if (match.split) {
     for (const id of [0, 15]) {
@@ -399,7 +427,7 @@ function hud() {
       $("local" + id).style.setProperty("--life", (p.hp / p.max) * 100 + "%");
     }
   }
-  const danger = !match.split && Math.hypot(hero.x, hero.z) > match.ring;
+  const danger = (!match.split || net.connected) && Math.hypot(hero.x, hero.z) > match.ring;
   $("vignette").classList.toggle("hot", danger);
   update("left", match.alive);
   update("kos", hero.kos);
@@ -429,13 +457,15 @@ function hud() {
   update("alert", alert);
   update(
     "tip",
-    match.split && !countdown
-      ? ""
+    match.split && !countdown && (!net.connected || !hero.alive)
+      ? net.connected
+        ? "Spectating · " + hero.name + " placed #" + hero.place
+        : ""
       : hero.hold
         ? "CHARGE " + Math.round((hero.hold / 0.78) * 100) + "%"
         : countdown > 0
           ? match.split
-            ? "Local · 2 players + 48 bots"
+            ? (net.connected ? "Friends" : "Local") + " · 2 players + 48 bots"
             : parks[match.park].name + " · " + (match.ranked ? "Ranked" : "Casual")
           : t < 5
             ? "Collect gold · Slash to open chests"
@@ -453,6 +483,12 @@ function hud() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (net.connected && !net.host && match?.place && !match.finished) {
+    match.finished = true;
+    hud();
+    finish();
+    return;
+  }
   if (!playable()) return;
   const dt = Math.min(0.125, Math.max(0, (now - last) / 1000));
   last = now;
@@ -464,11 +500,19 @@ function frame(now) {
     const pressed = (a, b) => Number(held.has(a) || held.has(b));
     input.x = joy.x + pressed("KeyD", "ArrowRight") - pressed("KeyA", "ArrowLeft");
     input.z = joy.z + pressed("KeyS", "ArrowDown") - pressed("KeyW", "ArrowUp");
-    if (match.split) {
+    if (match.split && !net.connected) {
       input.x = Number(held.has("KeyD")) - Number(held.has("KeyA"));
       input.z = Number(held.has("KeyS")) - Number(held.has("KeyW"));
       second.x = Number(held.has("ArrowRight")) - Number(held.has("ArrowLeft"));
       second.z = Number(held.has("ArrowDown")) - Number(held.has("ArrowUp"));
+    }
+    if (net.connected && !net.host) {
+      stream.controls(net, input);
+      if (prefs.killcam && motion()) clip.record();
+      feedback();
+      hud();
+      view.render(dt, prefs, motion(), countdown);
+      return;
     }
     carry += dt;
     while (carry >= 1 / 60 && !match.place) {
@@ -477,6 +521,7 @@ function frame(now) {
       input.release = input.dash = second.release = second.dash = false;
       carry -= 1 / 60;
     }
+    if (net.connected) stream.publish(net, match);
     feedback();
   }
   hud();

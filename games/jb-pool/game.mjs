@@ -1,7 +1,8 @@
+import {room} from "../rooms/room.mjs";
 import {$} from "../arcade-studio.mjs";
 import {active,drillAt,drillCount,finish,hit,limit,moving,place,plan,rack,rail,radius,simulate,spot,targets,validSpot} from "./engine.mjs?v=club2";
 import {ballColor} from "./art.mjs?v=club2";
-import {action,home,initMenu,panel,profile as prefs,reduced,save,settings,help,sound,title} from "./menu.mjs?v=club2";
+import {action,home,initMenu,panel,profile as prefs,reduced,save,settings,help,sound,title} from "./menu.mjs?v=rooms1";
 import {makeScene} from "./scene.mjs?v=club2";
 
 const canvas=$("table"),sheet=$("sheet"),power=$("power"),status=text=>$("status").textContent=text;
@@ -16,8 +17,25 @@ const solo=()=>practice()||rush();
 const bot=()=>prefs.mode==="ai"&&turn===1;
 const player=i=>prefs.mode==="ai"?(i?"JonAI":"You"):"Player "+(i+1);
 const legal=()=> (solo()?active(balls).filter(b=>b.id):targets(balls,groups[turn])).map(b=>b.id);
-const human=()=>!bot()&&phase==="aim";
-const canPlace=()=>!bot()&&phase==="hand";
+const mine=()=>!net.connected||turn===(net.host?0:1);
+const inbox=[];
+const net=room("jb-pool",{
+  start(){prefs.mode="local";start();},
+  receive(m){if(m&&inbox.length<8)inbox.push(m);}
+});
+function remoteShot(){
+  if(!inbox.length||!["aim","hand"].includes(phase))return;
+  const m=inbox.shift();
+  if(mine()||m.shots!==shots)return;
+  const {x,y}=m;
+  if(![x,y].every(Number.isFinite))return;
+  if(phase==="hand"&&m.place)setCue({x,y});
+  else if(phase==="aim"&&!m.place&&Math.hypot(x,y)<=1.001&&Number.isFinite(m.angle)&&m.power>=8&&m.power<=100&&Number.isInteger(m.power)){
+    angle=m.angle;power.value=m.power;spin={x,y};windUp();
+  }
+}
+const human=()=>mine()&&!bot()&&phase==="aim";
+const canPlace=()=>mine()&&!bot()&&phase==="hand";
 
 function markSpin(){
   $("pool").style.setProperty("--x",50+spin.x*36+"%");
@@ -92,12 +110,17 @@ function aimForNext(){
 }
 function setCue(point){
   if(!point||!place(balls,0,point)){status("Choose a clear spot inside the cushions.");return;}
+  if(mine())net.send({shots,place:true,x:point.x,y:point.y});
   aimForNext();status("Cue ball placed. Aim your shot.");hud();
 }
 function shoot(){
   if(sheet.open||replay)return;
   if(canPlace()){setCue(cursor);return;}
   if(!human())return;
+  net.send({shots,angle,power:Number(power.value),...spin});
+  windUp();
+}
+function windUp(){
   windup=reduced()?0:.23;phase="windup";pointer=held=null;
   hud();canvas.focus({preventScroll:true});
 }
@@ -112,6 +135,7 @@ function strike(){
 }
 function complete(heading,detail,next=false){
   phase="done";save();hud();
+  if(net.connected){panel(heading,"<p>"+detail+"</p>",net.leave);action("Leave room",net.leave,true);return;}
   panel(heading,"<p>"+detail+"</p>",home);
   if(next)action("Next drill",()=>{prefs.drill++;save();start();},true);
   action(practice()?"Retry drill":"Play again",start,!next);
@@ -210,6 +234,7 @@ function pause(){
   if(recording)action("Replay last shot",watchReplay);
   action("Settings",()=>settings(pause,scene.flat));
   action("How to play",()=>help(pause));
+  if(net.connected){action("Leave room",net.leave);return;}
   action("Restart",()=>confirm("Restart?",start));
   action("Back to lobby",()=>confirm("Leave game?",home));
 }
@@ -318,6 +343,7 @@ function animate(now){
   last=now;
   if($("match").hidden||sheet.open)return;
   if(replay){runReplay(dt);return;}
+  if(net.connected)remoteShot();
   if(rush()&&shots&&phase!=="done"){
     const prev=Math.ceil(clock);
     clock=Math.max(0,clock-frameTime);
@@ -339,7 +365,7 @@ function animate(now){
   if(phase==="rolling"){
     rollTime+=dt*1.34;dirty=true;
     const count=shot.potted.length;
-    while(rollTime>=1/240){
+    while(rollTime>=1/240&&(!net.connected||moving(balls))){
       simulate(balls,shot,1/240);rollTime-=1/240;
     }
     if(shot.impact>26){

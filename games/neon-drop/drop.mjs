@@ -1,5 +1,6 @@
+import {room} from "../rooms/room.mjs";
 import {$, appearance, clamp, display, number, read, rounded, write} from "../arcade-studio.mjs";
-import {duel} from "./duel.mjs";
+import {duel} from "./duel.mjs?v=rooms1";
 import {miniature} from "./preview.mjs";
 import {bag, blank, cols, fits, landing, lock, move, rotate, rows, shapes, spawn, surge} from "./rules.mjs";
 
@@ -7,6 +8,15 @@ const field = $("field");
 const W = 330, H = 600, unit = 27, ox = (W - cols * unit) / 2, oy = (H - rows * unit) / 2;
 const ctx = display(field, W, H), theme = appearance();
 const versus=duel(theme);
+const net=room("neon-drop",{
+  start(seed){
+    selectPlay(true);
+    $("soloTab").parentElement.hidden=true;
+    versus.online(net,seed);
+  },
+  receive(data){versus.receive(data);}
+});
+$("roomTab").onclick=net.open;
 let multiplayer=false;
 const prefs = "jonblocked.neon-drop.v1";
 const saved = read(prefs, {});
@@ -294,6 +304,7 @@ function keyAction(code) {
   return Object.keys(defaults).find(action=>(overrides[action]?[overrides[action]]:defaults[action]).includes(code));
 }
 document.addEventListener("keydown",event=>{
+  if(event.target.closest(".jb-room"))return;
   if(multiplayer){versus.key(event);return;}
   if(event.metaKey||event.ctrlKey||event.altKey)return;
   if($("keys").open){

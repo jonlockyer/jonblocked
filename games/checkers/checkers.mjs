@@ -1,3 +1,5 @@
+import {room} from "../rooms/room.mjs";
+let net;
 import {
   applyMove, darkSquare, legalMoves, matchStart, nextPosition, outcome, position,
   samePath, sideOf, squareIndex, squareName, squareNumber,
@@ -69,6 +71,7 @@ $("lesson").replaceChildren(...lessons.map((lesson, index) => new Option(lesson.
 if (window.self === window.top) $("siteHome").hidden = false;
 
 function save() {
+  if(net?.connected)return;
   try {
     localStorage.setItem(saveKey, JSON.stringify({
       player, level, lesson: lessonIndex, palette: $("palette").value, turns: turns.map(move => move.path),
@@ -206,7 +209,7 @@ function render() {
   }
   const bottom = flipped ? -1 : 1;
   for (const [where, side] of [["top", -bottom], ["bottom", bottom]]) {
-    $(where + "Name").textContent = mode === "learn" ? side === 1 ? "You" : "Practice position" : side === player ? "You" : "JonAI";
+    $(where + "Name").textContent = mode === "learn" ? side === 1 ? "You" : "Practice position" : side === player ? "You" : (net?.connected?"Friend":"JonAI");
     $(where + "Side").textContent = sideName(side);
     const avatar = $(where + "Avatar");
     if (avatar.dataset.side !== String(side)) {
@@ -225,11 +228,11 @@ function render() {
   }
   if (thinking) announce("JonAI is thinking…");
   else if (result?.winner) {
-    const name = result.winner === player ? "You win" : "JonAI wins";
+    const name = result.winner === player ? "You win" : (net?.connected?"Friend wins":"JonAI wins");
     announce(name + (snapshot.board.some(value => sideOf(value) === snapshot.side) ? " · No legal moves" : " · All pieces captured"));
   } else if (result) announce(result.reason === "repetition" ? "Draw · Threefold repetition" : "Draw · 40 moves without progress");
   else if (prefix) announce("Keep jumping with this checker");
-  else announce((snapshot.side === player ? "Your move" : "JonAI’s move") + " · " +
+  else announce((snapshot.side === player ? "Your move" : (net?.connected?"Friend’s move":"JonAI’s move")) + " · " +
     (legal[0]?.captured.length ? "Capture required" : sideName(snapshot.side)));
   showHistory();
   $("undo").textContent = prefix ? "Undo jump" : "Undo turn";
@@ -285,6 +288,7 @@ function playHuman(move, index) {
       solved = true;
       $("lessonFeedback").textContent = lessons[lessonIndex].done;
     } else {
+      if(net?.connected)net.send(move.path);
       turns = [...turns, move];
       positions.push(nextPosition(snapshot, move));
       save();
@@ -335,7 +339,8 @@ function cancelOpponent() {
   worker = null;
   thinking = false;
 }
-function scheduleOpponent() {
+function scheduleOpponent(remote) {
+  if(net?.connected&&!remote)return;
   const snapshot = current();
   if (mode !== "compete" || thinking || snapshot.side === player) return;
   const legal = legalMoves(snapshot.board, snapshot.side);
@@ -374,6 +379,7 @@ function scheduleOpponent() {
     if (motionOK()) hop(1);
     else finish();
   };
+  if(net?.connected){reply(remote);return;}
   timer = setTimeout(() => {
     if (request !== job) return;
     // A restrictive iframe can block module workers. Use the short search on the main thread as a fallback.
@@ -399,6 +405,8 @@ function loadLesson() {
   render();
 }
 function changeMode(next) {
+  if(net?.connected)return;
+  if(next==="online"){net.open();return;}
   if (mode === next) return;
   cancelOpponent();
   resetSelection();
@@ -450,8 +458,8 @@ $("copy").onclick = async () => {
   const moves = turns.map((move, index) => (index % 2 ? "" : (index / 2 + 1) + ". ") + record(move));
   const pdn = [
     '[Event "Jonblocked Checkers"]', '[GameType "21"]',
-    '[Black "' + (player === 1 ? "Player" : "JonAI") + '"]',
-    '[White "' + (player === -1 ? "Player" : "JonAI") + '"]',
+    '[Black "' + (player === 1 ? "Player" : (net?.connected?"Friend":"JonAI")) + '"]',
+    '[White "' + (player === -1 ? "Player" : (net?.connected?"Friend":"JonAI")) + '"]',
     '[Result "' + score + '"]', "", moves.join(" ") + " " + score,
   ].join("\n");
   try {
@@ -482,3 +490,20 @@ window.addEventListener("storage", event => { if (event.key === prefsKey || even
 appearance();
 render();
 scheduleOpponent();
+
+net=room("checkers",{
+  start(){
+    cancelOpponent();
+    mode="compete";
+    player=net.host?1:-1;flipped=!net.host;positions=[matchStart()];turns=[];resetSelection();
+    $("play").hidden=false;
+    $("learnControls").hidden=true;
+    $("competeControls").hidden=true;
+    document.querySelector(".modes").hidden=true;
+    render();
+  },
+  receive(data){
+    const s=current();
+    if(s.side!==player&&!thinking&&legalMoves(s.board,s.side).some(m=>samePath(m.path,data)))scheduleOpponent(data);
+  }
+});

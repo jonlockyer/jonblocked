@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../arcade-studio.css">
 <link rel="stylesheet" href="slope.css?v=race-telemetry">
+<link rel="stylesheet" href="../rooms/rooms.css">
+<script src="../rooms/download.js" defer></script>
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -138,6 +140,7 @@
 </main>
 <dialog class="mode-dialog" id="gameModes" aria-labelledby="gameModesTitle">
 <header class="modal-header"><h2 id="gameModesTitle">Choose a mode</h2><button type="button" id="closeModes" aria-label="Close mode selector">Close</button></header>
+<button id="roomTab" type="button">Online · Play a friend ↗</button>
 <div class="mode-cards">
   <button type="button" data-mode="descent"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Endless</span><strong>Descent</strong><span>Build speed across seven worlds and see how far you can ride.</span></span></button>
   <button type="button" data-mode="trial"><span class="mode-art"><canvas width="320" height="144" aria-hidden="true"></canvas></span><span class="mode-body"><span class="mode-kind">Solo · Timed</span><strong>Time Trial</strong><span>Race the same <span id="trialCourseLength">0.805 mi</span> course and chase your best time.</span></span></button>
@@ -183,6 +186,6 @@
   <div id="shopCatalog" class="shop-catalog" aria-label="Shop items"></div>
 </div>
 </dialog>
-<script type="module" src="slope.mjs?v=race-telemetry"></script>
+<script type="module" src="slope.mjs?v=rooms1"></script>
 </body>
 </html>

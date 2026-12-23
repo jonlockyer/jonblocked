@@ -84,8 +84,22 @@ export function duel(theme) {
       message("2 Players","Clear two or more rows at once to send debris. Last stack standing wins.","Start match");
     }
   }
-  function start(){
-    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+  let net;
+  function online(connection,seed){
+    net=connection;
+    start(seed);
+    $("duelPause").hidden=true;
+    seats[net.host?1:0].seat.querySelectorAll("button").forEach(b=>b.disabled=true);
+  }
+  // Apply actions in host order, with identical bag seeds and gravity intervals.
+  function receive(m){
+    if(!m||!running)return;
+    if(!net.host&&Number.isFinite(m.dt)&&m.dt>=0&&m.dt<=65){tick(m.dt);return;}
+    if(!Object.values(bindings[0]).includes(m.action))return;
+    if(net.host)perform(1,m.action,true);
+    else if(m.index===0||m.index===1)perform(m.index,m.action,true);
+  }
+  function start(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
     holes=random(seed^0x92af403);elapsed=0;round++;clear();
     for(const p of seats){
       Object.assign(p,{board:blank(),queue:[],pending:[],held:null,lines:0,lost:false,usedHold:false,random:random(seed),flash:0});
@@ -97,6 +111,7 @@ export function duel(theme) {
     seats[0].field.focus({preventScroll:true});
   }
   function pause(){
+    if(net)return;
     if(!running)return;
     clear();paused=!paused;
     $("duelPause").textContent=paused?"Resume":"Pause";
@@ -123,7 +138,12 @@ export function duel(theme) {
     }
     p.usedHold=false;next(p);hud(p);
   }
-  function perform(index,action){
+  function perform(index,action,remote=false){
+    if(net&&!remote){
+      if(!net.host){net.send({action});return;}
+      index=0;
+    }
+    if(net?.host)net.send({index,action});
     const p=seats[index];
     if(!running||paused||p.lost||!p.active)return;
     if(action==="drop"){
@@ -161,11 +181,13 @@ export function duel(theme) {
     if(!event.repeat)press(event.code,index,bindings[index][event.code]);
     return true;
   }
-  function tick(dt,now){
-    elapsed+=dt;
+  function repeat(now){
     for(const held of input.values())if(now>=held.next){
       perform(held.index,held.action);held.next=now+(held.action==="down"?47:36);
     }
+  }
+  function tick(dt){
+    elapsed+=dt;
     const pace=Math.max(155,805-Math.floor(elapsed/25000)*69);
     for(const p of seats){
       if(p.lost)continue;
@@ -191,6 +213,7 @@ export function duel(theme) {
       wins[winner]++;hud(seats[winner]);
       message("Player "+(winner+1)+" wins","Scoreboard · "+wins[0]+"–"+wins[1],"Rematch");
     }
+    if(net)$("duelStart").textContent="Leave room";
     $("duelStart").focus({preventScroll:true});
   }
   function render(p){
@@ -225,10 +248,13 @@ export function duel(theme) {
   }
   function frame(now){
     const dt=Math.min(65,now-(timestamp||now));timestamp=now;
-    if(running&&!paused)tick(dt,now);
+    if(running&&!paused){
+      repeat(now);
+      if(!net||net.host){net?.send({dt});tick(dt);}
+    }
     for(const p of seats)render(p);
   }
-  $("duelStart").onclick=()=>paused?pause():start();
+  $("duelStart").onclick=()=>net?net.leave():paused?pause():start();
   $("duelPause").onclick=pause;
-  return {show,frame,key,clear,release:code=>input.delete(code),suspend:()=>{if(running&&!paused)pause();}};
+  return {online,receive,show,frame,key,clear,release:code=>input.delete(code),suspend:()=>{if(running&&!paused)pause();}};
 }

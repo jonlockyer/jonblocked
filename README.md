@@ -2,6 +2,8 @@
 
 Responsive browser game library with mobile controls and AI chat.
 
+[Play a friend online or start a local Wi-Fi lobby](ROOMS.md)
+
 ## GitHub Pages
 In Settings → Pages, choose Deploy from a branch, main, / (root), then Save.
 

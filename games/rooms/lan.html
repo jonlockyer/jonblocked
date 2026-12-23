@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="/jb-mark.png" /><title>Jonblocked · Local rooms</title>
+  <style>
+    body {
+      background: radial-gradient(ellipse at top, #243553, #0d1120 70%) fixed;
+      color: #eef4ff;
+      font: 16px system-ui;
+      margin: 10vh auto;
+      padding: 20px;
+      max-width: 660px;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+    a {
+      padding: 22px 15px;
+      border-radius: 18px;
+      background: #ffffff12;
+      color: #fff;
+      text-decoration: none;
+      border: 1px solid #ffffff24;
+    }
+    a:hover {
+      background: #4864a5;
+    }
+    p,
+    small {
+      color: #b7c6db;
+    }
+    #list a {
+      background: #99f3de;
+      color: #102327;
+    }
+    h1 {
+      font-size: 2.5rem;
+      letter-spacing: -0.04em;
+    }
+  </style>
+  <body>
+    <small>JONBLOCKED &nbsp; / &nbsp; LOCAL NETWORK</small>
+    <h1>Join a room</h1>
+    <nav id="list"></nav>
+    <h2>Host a game</h2>
+    <p>Pick a game, then create a room. Everyone who opens this lobby on your Wi-Fi can request a seat.</p>
+    <nav id="catalog"></nav>
+    <script type="module">
+      import { games } from "/games/rooms/games.mjs";
+      const link = (game, code = "") => {
+        const a = document.createElement("a");
+        a.href = "/games/" + game + "/index.html?lan=1#room=" + code;
+        a.textContent = games[game] + (code ? " · " + code : "");
+        return a;
+      };
+      const list = document.querySelector("#list");
+      document.querySelector("#catalog").append(...Object.keys(games).map((game) => link(game)));
+      let last;
+      async function poll() {
+        try {
+          const rooms = await (await fetch("/rooms")).json();
+          const key = JSON.stringify(rooms);
+          if (key !== last) {
+            last = key;
+            list.replaceChildren(...rooms.map((r) => link(r.game, r.code)));
+            if (!rooms.length) list.textContent = "No open rooms yet.";
+          }
+        } catch {
+          last = null;
+          list.textContent = "Lobby offline. Reconnecting…";
+        }
+        setTimeout(poll, 2000);
+      }
+      poll();
+    </script>
+  </body>
+</html>

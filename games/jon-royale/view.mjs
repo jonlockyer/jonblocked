@@ -250,7 +250,7 @@ export function createView(canvas, overlay) {
   }
   function render(dt, prefs, motion, opening = 0, replay = null) {
     resize(prefs.quality, dt);
-    const split = m.split && !replay;
+    const split = m.split && m.remoteSeat==null && !replay;
     const stacked = split && w < h;
     const width = split && !stacked ? w / 2 : w,
       height = stacked ? h / 2 : h;
@@ -268,8 +268,8 @@ export function createView(canvas, overlay) {
       ctx.beginPath();
       ctx.rect(0, 0, width, height);
       ctx.clip();
-      const player = m.players[i ? 15 : 0];
-      const focus = replay ? m.players[replay.killer] : split && !player.alive ? m.players[i ? 0 : 15] : player;
+      const player = m.players[m.remoteSeat??(i ? 15 : 0)];
+      const focus = replay ? m.players[replay.killer] : m.split && !player.alive ? m.players[player.id ? 0 : 15] : player;
       if (!player.alive) trailsByPlayer[i].length = 0;
       drawView(focus, width, height, trailsByPlayer[i], prefs, motion, opening, replay);
       ctx.restore();

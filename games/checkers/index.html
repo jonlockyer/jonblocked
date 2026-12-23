@@ -10,7 +10,9 @@
 <link rel="stylesheet" href="../../site-navigation.css">
 <link rel="stylesheet" href="../chess/chess.css">
 <link rel="stylesheet" href="checkers.css">
-<script type="module" src="checkers.mjs"></script>
+<script type="module" src="checkers.mjs?v=rooms1"></script>
+<link rel="stylesheet" href="../rooms/rooms.css">
+<script src="../rooms/download.js" defer></script>
 </head>
 <body>
 <header class="site-game-bar ios-bar" id="siteHome" hidden>
@@ -19,9 +21,9 @@
 <main>
 <div class="mast">
 <h1>Checkers<span>.</span></h1>
-<nav class="modes" aria-label="Checkers modes"><button type="button" data-mode="compete" aria-pressed="true">Compete</button><button type="button" data-mode="learn" aria-pressed="false">Learn</button><button type="button" data-mode="online" aria-pressed="false">Online Play <small>Coming soon</small></button></nav>
+<nav class="modes" aria-label="Checkers modes"><button type="button" data-mode="compete" aria-pressed="true">Compete</button><button type="button" data-mode="learn" aria-pressed="false">Learn</button><button type="button" data-mode="online" aria-pressed="false">Online Play</button></nav>
 </div>
-<section id="online" class="panel online" hidden><span aria-hidden="true">◉</span><h2>Online Play</h2><p>Coming soon. For now, challenge JonAI or practice in Learn.</p><button class="primary" type="button" id="onlineBack">Play JonAI</button></section>
+<section id="online" class="panel online" hidden><span aria-hidden="true">◉</span><h2>Online Play</h2><p>Create or join a room to play a friend.</p><button class="primary" type="button" id="onlineBack">Play JonAI</button></section>
 <div class="layout" id="play">
 <section class="arena" aria-label="Checkerboard">
 <div class="player"><div class="avatar" id="topAvatar" aria-hidden="true">◉</div><div><strong id="topName">JonAI</strong><small id="topSide">Ivory</small></div><span class="captured" id="topCaptured"></span></div>
